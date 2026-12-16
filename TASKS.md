@@ -1,0 +1,219 @@
+# CyberLab Manager — Milestone Task Plan
+
+Kế hoạch này bám theo CyberLab Specification v2.0 trong `docs/architecture/project-structure.md` và `docs/09-roadmap.md`. Mỗi milestone chạy trên branch riêng. Chỉ thực hiện milestone vừa được người dùng phê duyệt; sau nghiệm thu phải dừng.
+
+## Tổng trạng thái
+
+- [ ] **M00 — Architecture Standardization & Documentation Synchronization:** nội dung tài liệu đã được người dùng nghiệm thu ngày 2026-12-17; branch đã dựa trên `origin/main`, 67 file M00 đã stage và rà soát; commit/push đang chờ bước cuối.
+- [ ] **M01 — Infrastructure:** người dùng đã phê duyệt; khảo sát đang tạm dừng để hoàn tất Git setup M00. Báo cáo M01 hiện là file cục bộ, chưa đưa vào thay đổi M00.
+- [ ] **M02–M14:** chưa bắt đầu; chờ milestone trước được nghiệm thu và được phê duyệt.
+
+## M00 — Architecture Standardization & Documentation Synchronization
+
+**Branch:** `feature/m00-architecture`
+
+**Phạm vi:** Chuẩn hóa Markdown, quy tắc Git và cấu hình editor; không đổi logic/hành vi ứng dụng, API contract, database schema hay hạ tầng thật. Chỉ chuẩn hóa whitespace trong snapshot source hiện có để kiểm tra Git sạch.
+
+### Tasks
+
+- [x] Đọc AGENTS, README, PROMPT, PROGRESS, TASKS hiện có và toàn bộ Markdown trong docs/ cùng tài liệu topology.
+- [x] Khảo sát source tree, dependency, cấu hình, Git hiện tại và môi trường.
+- [x] So khớp business requirements, API contract, database schema, security, UI, operations và roadmap; ghi rõ điểm mâu thuẫn.
+- [x] Định nghĩa Backend Layered Architecture và Frontend Hybrid Feature-based Architecture trong tài liệu chuẩn.
+- [x] Tạo cây thư mục đích và mô tả trách nhiệm, dependency direction, domain mapping, naming convention.
+- [x] Cập nhật AGENTS.md, PROMPT.md, README.md, docs/02-architecture.md, docs/05-ui.md, docs/09-roadmap.md và tài liệu legacy liên quan.
+- [x] Đánh dấu hướng dẫn Wazuh push/firewall cũ là legacy; không thay đổi endpoint code hoặc cấu hình mạng.
+- [x] Tạo/cập nhật `.gitignore`, `.gitattributes`, `.editorconfig` để loại secrets, DB, log và file lab cục bộ khỏi staging mặc định.
+- [x] Cập nhật quy tắc milestone branches, Conventional Commits, review/staging và không rewrite/merge trước nghiệm thu.
+- [x] Hoàn tất kiểm tra liên kết, milestone IDs, đường dẫn và tham chiếu kiến trúc trên toàn bộ tài liệu.
+- [x] Xác nhận branch hiện tại `feature/m00-architecture`, origin đúng và remote main chỉ có commit khởi tạo chứa README; không có thao tác lên remote.
+- [x] Cài GitHub CLI 2.106.1 theo user scope và hoàn tất GitHub device login; không ghi credential vào tài liệu.
+- [x] Rà soát 67 file M00 không bị ignore (loại báo cáo M01 khỏi commit dự kiến); không tìm thấy private-key marker hoặc token prefix phổ biến. Xác nhận database và file cấu hình VM local được ignore.
+- [x] Loại bỏ absolute path/VM UUID khỏi tài liệu chia sẻ và mẫu môi trường; bổ sung ignore cho VM config/disk/state files.
+- [x] Cập nhật AGENTS.md, PROMPT.md và tài liệu dự án để áp dụng Git Workflow tự động cho các milestone tiếp theo.
+- [x] Ghi Git identity cục bộ, đặt `feature/m00-architecture` trực tiếp trên `origin/main`, stage và rà soát 67 file M00; giữ `infrastructure/assessment.md` ở trạng thái local.
+- [ ] Commit và push `feature/m00-architecture` không force; chờ xác minh kết quả cuối.
+- [x] Cập nhật CHANGELOG.md và ghi kết quả thật vào PROGRESS.md.
+
+### Tiêu chí nghiệm thu
+
+- [x] Cây cấu trúc Backend/Frontend khớp master prompt; không tạo hàng loạt thư mục/file source rỗng.
+- [x] Tài liệu chỉ có một target architecture; source MVP cũ được ghi là trạng thái hiện tại, không phải phương án đích.
+- [x] API contract `docs/04-api.md`, database schema `docs/03-database.md` và toàn bộ business scope `docs/01-product.md` được giữ nguyên.
+- [x] Roadmap có M00–M14, mỗi milestone có tasks/exit criteria/dependency phù hợp và trạng thái chưa hoàn thành cho tới khi có bằng chứng.
+- [x] Các xung đột topology Metasploitable2 và Wazuh push/pull được ghi rõ, không tự ý đổi địa chỉ hay cấu hình.
+- [x] Markdown links và tham chiếu tài liệu kiểm tra được; Git hygiene files loại đúng local secrets/data.
+- [x] Không đổi logic/hành vi ứng dụng, DB, API hoặc hạ tầng từ M00; source hiện có chỉ được chuẩn hóa whitespace cuối file.
+- [x] Test/lint/type/build liên quan được ghi PASS/FAIL/NOT RUN trung thực; docs validation có kết quả thực tế.
+- [x] Remote main đã được kiểm tra; không force-push, không merge và không thay đổi remote history.
+- [ ] Có commit M00 trên `feature/m00-architecture` dựa trên remote main và push thành công để nghiệm thu trên GitHub — đang chờ commit/push.
+
+## M01 — Infrastructure
+
+**Branch:** `feature/m01-infrastructure`
+**Trạng thái:** đã được phê duyệt ở phiên làm việc hiện tại; đang tạm dừng. File khảo sát M01 không thuộc commit M00.
+
+- [ ] Lập inventory host/hypervisor/VM và ghi nguồn, thời điểm, trạng thái xác minh.
+- [ ] Đối chiếu IP, virtual switch, adapter và tài nguyên theo quan sát read-only.
+- [ ] Tách thông tin user-provided/configured khỏi thông tin guest đã xác minh.
+- [ ] Ghi hiện trạng connectivity/isolation và giới hạn, không thay đổi mạng hay VM.
+
+**Tiêu chí nghiệm thu:** có bảng inventory/evidence; mọi guest fact chưa đọc trực tiếp được ghi `unverified`; topology conflict được gửi người dùng quyết định; không có thay đổi hạ tầng.
+
+## M02 — Project Bootstrap
+
+**Branch:** `feature/m02-bootstrap`
+
+- [ ] Tạo quy trình khởi động backend/frontend riêng, environment samples riêng và tài liệu setup theo Windows.
+- [ ] Kiểm tra version và dependency compatibility; xin phép trước khi cài dependency thiếu.
+- [ ] Thêm Health API công khai theo `GET /api/v1/health`, phản hồi tối thiểu, không lộ host/mode/path/secret.
+- [ ] Bind mặc định loopback; validate cấu hình trước khi listen; Vite proxy chỉ tới backend local.
+- [ ] Thêm test cho config/health và kiểm tra setup từ môi trường sạch khi dependency đã được duyệt.
+- [ ] Thực hiện read-only Wazuh OS/version compatibility research sớm.
+
+**Tiêu chí nghiệm thu:** môi trường tái lập theo hướng dẫn; health trả 200; cấu hình an toàn; test/build pass; không thao tác VM/mạng và không lộ API tới guest.
+
+## M03 — Database and Authentication
+
+**Branch:** `feature/m03-authentication`
+
+- [ ] Thêm SQLAlchemy 2, Pydantic models/schemas, repository/service boundaries và Alembic trong `backend/migrations/`.
+- [ ] Tạo migration theo `docs/03-database.md`, SQLite foreign keys/WAL và UTC timestamps.
+- [ ] Bootstrap admin tương tác; không có mật khẩu mặc định; Argon2id password hash.
+- [ ] Sessions: opaque random token, DB lưu hash, expiry/revoke, HttpOnly SameSite cookie, CSRF/Origin, login rate limit.
+- [ ] Seed bốn roles/permissions đã đặc tả; enforce deny-by-default RBAC.
+- [ ] Test migration/auth/session/RBAC trên SQLite tạm.
+
+**Tiêu chí nghiệm thu:** migration không ghi đè local DB; login/401/403/CSRF/disabled-user tests pass; không lưu token/password rõ; audit auth được ghi.
+
+## M04 — Hypervisor Integration
+
+**Branch:** `feature/m04-hypervisors`
+
+- [ ] Xác định adapter interfaces và kết quả phân biệt running/not_running/unknown.
+- [ ] Xây fake adapters và kiểm tra VirtualBox/VMware executable/path qua allowlist cấu hình.
+- [ ] Gọi process bằng argv cố định, shell disabled, timeout và output giới hạn; per-VM lock.
+- [ ] Inventory sync không suy diễn tắt từ VM vắng trong `vmrun list`.
+- [ ] Thực hiện real inventory read-only chỉ khi người dùng duyệt.
+
+**Tiêu chí nghiệm thu:** fake tests cho kết quả/lỗi/timeout pass; input path/identifier nguy hiểm bị chặn; không có live VM action; trạng thái không biết được giữ unknown.
+
+## M05 — VM and Asset Management
+
+**Branch:** `feature/m05-vm-management`
+
+- [ ] API CRUD register/edit/unregister VM; unregister chỉ gỡ inventory.
+- [ ] VM start/stop/restart trả 202 operation job, trạng thái pending/running/succeeded/failed và lỗi đã lọc.
+- [ ] Groups/tags/criticality/owner/network metadata và audit.
+- [ ] Job serialization, conflict khi action trùng VM, refresh observed state.
+- [ ] Test permissions, validation, fake adapters, job states và bảo đảm không xóa disk.
+
+**Tiêu chí nghiệm thu:** contract `docs/04-api.md` được tuân thủ; action không trả thành công giả; conflict/404/422 đúng; audit đầy đủ.
+
+## M06 — Frontend Foundation
+
+**Branch:** `feature/m06-frontend`
+
+- [ ] Chuyển UI sang React/TypeScript/Vite/Tailwind theo hybrid feature structure.
+- [ ] Tạo shell/layout/routes/providers, shared accessible components và central API client.
+- [ ] Xây Login, VM Management và Users theo API thật; state permission phù hợp RBAC.
+- [ ] Dùng TanStack Query cho server state; Zustand chỉ khi cần client shared state.
+- [ ] Thêm Vitest/React Testing Library, type check và production build.
+
+**Tiêu chí nghiệm thu:** type check/build/UI tests pass; UI tiếng Anh; responsive/accessibility cơ bản; không dùng fake live data.
+
+## M07 — Wazuh Deployment
+
+**Branch:** `feature/m07-wazuh`
+
+- [ ] Xác minh supported Wazuh version và manager/agent OS bằng nguồn chính thức.
+- [ ] Xác minh disk/resource budget và phương án OS thay thế nếu cần.
+- [ ] Chỉ deploy manager sau khi người dùng duyệt thay đổi guest/software.
+- [ ] Không triển khai Indexer/Dashboard trong MVP.
+
+**Tiêu chí nghiệm thu:** deployment tương thích có bằng chứng; manager health xác minh được; không phơi backend ra guest; mọi VM change được duyệt trước.
+
+## M08 — Security Agent and Lab
+
+**Branch:** `feature/m08-security-lab`
+
+- [ ] Chốt topology Metasploitable2 và phạm vi thử nghiệm với người dùng.
+- [ ] Kiểm tra cô lập/no forwarding trước khi agent/lab changes.
+- [ ] Enroll agent được duyệt và xác minh status/heartbeat từ Wazuh.
+- [ ] Thực hiện một benign event thủ công đã được duyệt; không attack automation.
+
+**Tiêu chí nghiệm thu:** isolation và quyền sở hữu target được ghi nhận; alert thật có source/time/evidence; không có hoạt động ngoài phạm vi.
+
+## M09 — Security Alert Management
+
+**Branch:** `feature/m09-security-alerts`
+
+- [ ] Collector host-initiated read-only với pinned host key, least privilege, bounded polling/backoff.
+- [ ] Checkpoint, partial-line/rotation handling, quarantine lỗi, size caps, stable dedup.
+- [ ] Atomic transaction cho alert/checkpoint; normalized alert API list/filter/page/detail/triage.
+- [ ] Fixtures có nhãn test và storage riêng khỏi live records.
+- [ ] Test idempotency, recovery, schema validation, authorization và real event evidence.
+
+**Tiêu chí nghiệm thu:** fake fixture tests pass; collector health/lag quan sát được; real alert chỉ đánh dấu đạt khi có evidence; không push API ra guest network.
+
+## M10 — Incident and Policy Management
+
+**Branch:** `feature/m10-incidents-policies`
+
+- [ ] Incident CRUD/link alerts/assignee/comments/history/transition rules.
+- [ ] Severity policies và at-most-one auto-incident per alert.
+- [ ] Enforce analyst/admin roles, ownership, transactions và audit.
+- [ ] Test valid/invalid transitions, duplicates, ownership và rollback.
+
+**Tiêu chí nghiệm thu:** resolve cần resolution; close từ resolved; reopen cần reason; auto-incident idempotent; audit/history không thiếu.
+
+## M11 — Real-time Notifications
+
+**Branch:** `feature/m11-notifications`
+
+- [ ] Persist notification theo user/read state/preferences.
+- [ ] Authenticated same-origin WebSocket; Origin validation; broadcast sau commit.
+- [ ] Reconnect/backoff và REST reconciliation; một shared frontend connection manager.
+- [ ] Test quyền sở hữu, duplicate events, reconnect và commit ordering.
+
+**Tiêu chí nghiệm thu:** không đọc chéo user; không phát raw log; notification phục hồi sau reconnect; latency được đo.
+
+## M12 — System Integration
+
+**Branch:** `feature/m12-system-integration`
+
+- [ ] Tích hợp Dashboard/Monitoring, hypervisors/VMs, assets/networks, agents/alerts, incidents/policies, notifications, audit, reports và simulations.
+- [ ] Implement filtering/pagination/loading/error/empty states theo contract.
+- [ ] CSV formula safety; simulation correlation theo thời gian/target/source và manual confirmation.
+- [ ] E2E workflow bằng fake integrations; authorized live workflow chỉ sau phê duyệt.
+
+**Tiêu chí nghiệm thu:** API/UI flow end-to-end đạt; live/demo được phân tách; không có attack claim thiếu evidence; export an toàn.
+
+## M13 — Testing and Optimization
+
+**Branch:** `feature/m13-testing`
+
+- [ ] Chạy unit/integration/frontend/type/build suites; khắc phục regressions.
+- [ ] Review security controls, permissions, error leakage, secrets, command/path validation, CSV and logging.
+- [ ] Đo latency/performance với sample count và môi trường cụ thể.
+- [ ] Thu thập evidence cho live acceptance L01–L04 chỉ khi đã duyệt.
+
+**Tiêu chí nghiệm thu:** kết quả PASS/FAIL/NOT RUN có lệnh/output; không fake evidence; blocker có owner/action; regression không còn lỗi nghiêm trọng chưa ghi nhận.
+
+## M14 — Final Delivery
+
+**Branch:** `feature/m14-final-delivery`
+
+- [ ] Hoàn thiện setup/troubleshooting, kiến trúc, security, demo/report và hướng dẫn tiếng Việt.
+- [ ] Tạo backup và xác minh restore trên bản sao tạm.
+- [ ] Quét staged diff để loại secrets, DB, VMX path, UUID và lab details chưa duyệt công khai.
+- [ ] Chuẩn bị GitHub sync/PR không force-push; merge chỉ sau user acceptance.
+
+**Tiêu chí nghiệm thu:** operator khác có thể setup; backup/restore đã kiểm chứng; public files đã rà soát; báo cáo và demo có evidence thật.
+
+## Quy tắc cập nhật trạng thái
+
+- Chỉ milestone hiện tại được chuyển sang `in progress`.
+- Check task/exit criterion chỉ khi có bằng chứng; ghi PASS/FAIL/NOT RUN thực tế.
+- Kết thúc milestone: cập nhật PROGRESS.md và CHANGELOG.md, báo blocker/manual steps, rồi dừng chờ nghiệm thu.
+- Không stage secrets/local inventory; không push/merge milestone chưa được duyệt.

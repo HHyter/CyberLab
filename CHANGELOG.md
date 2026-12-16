@@ -1,0 +1,16 @@
+# Changelog
+
+Project changes are recorded by milestone. Entries describe committed or locally prepared work only; they do not imply a milestone has been accepted.
+
+## Unreleased
+
+### Milestone 00 — Architecture Standardization
+
+- Added the canonical v2.0 project tree and layer responsibilities.
+- Synchronized agent instructions, prompts, README, system architecture, UI architecture, roadmap, and legacy integration/network references.
+- Added Git ignore, line-ending, editor, branch, review, and Conventional Commit guidance.
+- Added automatic per-milestone identity, authentication, staged-file review, commit, and feature-branch push steps; merges to `main` still require user acceptance.
+- Sanitized host-specific executable/VM paths from shared samples and ignored local hypervisor configuration, disks, and VM state files.
+- Normalized Markdown metadata and trailing blank lines in the existing JSX snapshot so `git diff --cached --check` passes; no runtime behavior changed.
+- Preserved the existing product requirements, API contract, database schema, and observed infrastructure values.
+- No application behavior, dependency, database schema, VM, or network configuration was changed.

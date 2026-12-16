@@ -1,0 +1,4 @@
+.topology-lane-heading em{display:inline-flex;margin-top:7px;padding:3px 6px;border-radius:4px;background:#fff4df;color:#a4782d;font-size:8px;font-style:normal}
+.topology-lane-heading em.adapter-verified{background:#e4f6ee;color:#168362}
+.network-verification-note{display:flex;align-items:flex-start;gap:6px;margin-top:10px;padding-top:9px;border-top:1px solid #edf0f4;color:#8693a2;font-size:8px;line-height:1.4}
+.network-verification-note svg{flex:none;color:#4b987e}
