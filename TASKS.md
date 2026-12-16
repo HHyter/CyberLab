@@ -26,13 +26,14 @@ Kế hoạch này bám theo CyberLab Specification v2.0 trong `docs/architecture
 - [x] Tạo/cập nhật `.gitignore`, `.gitattributes`, `.editorconfig` để loại secrets, DB, log và file lab cục bộ khỏi staging mặc định.
 - [x] Cập nhật quy tắc milestone branches, Conventional Commits, review/staging và không rewrite/merge trước nghiệm thu.
 - [x] Hoàn tất kiểm tra liên kết, milestone IDs, đường dẫn và tham chiếu kiến trúc trên toàn bộ tài liệu.
-- [x] Xác nhận branch hiện tại `feature/m00-architecture`, origin đúng và remote main chỉ có commit khởi tạo chứa README; không có thao tác lên remote.
+- [x] Trước publication, xác nhận `origin/main` là commit khởi tạo `d3ad9c0`; sau đó GitHub tạo merge commit PR #1 `b380e58` với M00 làm parent. Lịch sử được giữ nguyên.
 - [x] Cài GitHub CLI 2.106.1 theo user scope và hoàn tất GitHub device login; không ghi credential vào tài liệu.
 - [x] Rà soát 67 file M00 không bị ignore (loại báo cáo M01 khỏi commit dự kiến); không tìm thấy private-key marker hoặc token prefix phổ biến. Xác nhận database và file cấu hình VM local được ignore.
 - [x] Loại bỏ absolute path/VM UUID khỏi tài liệu chia sẻ và mẫu môi trường; bổ sung ignore cho VM config/disk/state files.
 - [x] Cập nhật AGENTS.md, PROMPT.md và tài liệu dự án để áp dụng Git Workflow tự động cho các milestone tiếp theo.
+- [x] Tạo `docs/development/technical-debt.md`, ghi TD-001–TD-004 và gán milestone xử lý; phân loại riêng PASS, FAIL, BLOCKED và NOT RUN.
 - [x] Ghi Git identity cục bộ, đặt `feature/m00-architecture` trực tiếp trên `origin/main`, stage và rà soát 67 file M00; giữ `infrastructure/assessment.md` ở trạng thái local.
-- [x] Commit và push `feature/m00-architecture` không force; xác minh remote trỏ tới commit `5a58d48`.
+- [x] Commit và push `feature/m00-architecture` không force; xác minh M00 commits `5a58d48`/`b89de8e` trên remote.
 - [x] Cập nhật CHANGELOG.md và ghi kết quả thật vào PROGRESS.md.
 
 ### Tiêu chí nghiệm thu
@@ -44,8 +45,9 @@ Kế hoạch này bám theo CyberLab Specification v2.0 trong `docs/architecture
 - [x] Các xung đột topology Metasploitable2 và Wazuh push/pull được ghi rõ, không tự ý đổi địa chỉ hay cấu hình.
 - [x] Markdown links và tham chiếu tài liệu kiểm tra được; Git hygiene files loại đúng local secrets/data.
 - [x] Không đổi logic/hành vi ứng dụng, DB, API hoặc hạ tầng từ M00; source hiện có chỉ được chuẩn hóa whitespace cuối file.
-- [x] Test/lint/type/build liên quan được ghi PASS/FAIL/NOT RUN trung thực; docs validation có kết quả thực tế.
-- [x] Remote main đã được kiểm tra; không force-push, không merge và không thay đổi remote history.
+- [x] Test/lint/type/build liên quan được ghi PASS/FAIL/BLOCKED/NOT RUN trung thực; docs validation có kết quả thực tế.
+- [x] Remote history được kiểm tra; agent không force-push, rewrite hoặc merge vào `main`. PR #1 merge commit do GitHub ghi nhận có chứa feature M00.
+- [x] Rà soát lại ancestry sau khi GitHub tạo merge commit PR #1 `b380e58`; feature M00 là parent branch trong lịch sử đó. Fast-forward local branch không tạo merge commit hoặc viết lại lịch sử.
 - [x] Có commit M00 trên `feature/m00-architecture` dựa trên remote main và push thành công để nghiệm thu trên GitHub.
 
 ## M01 — Infrastructure
@@ -69,6 +71,7 @@ Kế hoạch này bám theo CyberLab Specification v2.0 trong `docs/architecture
 - [ ] Thêm Health API công khai theo `GET /api/v1/health`, phản hồi tối thiểu, không lộ host/mode/path/secret.
 - [ ] Bind mặc định loopback; validate cấu hình trước khi listen; Vite proxy chỉ tới backend local.
 - [ ] Thêm test cho config/health và kiểm tra setup từ môi trường sạch khi dependency đã được duyệt.
+- [ ] Xử lý TD-001; tạo automated backend tests theo TD-003; kiểm tra lại quyền ghi bytecode `compileall` theo TD-004.
 - [ ] Thực hiện read-only Wazuh OS/version compatibility research sớm.
 
 **Tiêu chí nghiệm thu:** môi trường tái lập theo hướng dẫn; health trả 200; cấu hình an toàn; test/build pass; không thao tác VM/mạng và không lộ API tới guest.
@@ -94,6 +97,7 @@ Kế hoạch này bám theo CyberLab Specification v2.0 trong `docs/architecture
 - [ ] Xây fake adapters và kiểm tra VirtualBox/VMware executable/path qua allowlist cấu hình.
 - [ ] Gọi process bằng argv cố định, shell disabled, timeout và output giới hạn; per-VM lock.
 - [ ] Inventory sync không suy diễn tắt từ VM vắng trong `vmrun list`.
+- [ ] Xử lý TD-002: trạng thái VMware chưa xác nhận là `unknown`/unavailable; không suy diễn `poweredOff` khi VM vắng trong listing.
 - [ ] Thực hiện real inventory read-only chỉ khi người dùng duyệt.
 
 **Tiêu chí nghiệm thu:** fake tests cho kết quả/lỗi/timeout pass; input path/identifier nguy hiểm bị chặn; không có live VM action; trạng thái không biết được giữ unknown.
