@@ -1,0 +1,60 @@
+# Secrets and local environment files. Keep sanitized samples tracked.
+**/.env
+**/.env.*
+!/.env.example
+!/backend/.env.example
+!/frontend/.env.example
+
+# Python environments, bytecode and test/tool caches.
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Frontend dependencies and generated output.
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+
+# Local databases, logs and caches.
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.db
+*.log
+*.pid
+.cache/
+logs/
+
+# Machine-specific lab files contain local VM paths, UUIDs, network details,
+# or MVP demo records. Publish sanitized examples only after review.
+config/inventory.json
+config/lab_networks.json
+config/demo_alerts.json
+
+# Local hypervisor configuration and VM disk/state files.
+*.vmx
+*.vbox
+*.vdi
+*.vmdk
+*.vhd
+*.vhdx
+*.nvram
+*.vmsd
+*.vmsn
+*.vmem
+*.sav
+
+# Editor and operating-system noise.
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini

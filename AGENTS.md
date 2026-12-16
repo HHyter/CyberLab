@@ -1,0 +1,62 @@
+# CyberLab Manager — Coding Agent Rules
+
+These rules apply to every agent working in this repository. The user’s milestone approval and the documents below define the active scope.
+
+## Source of truth
+
+- Read `README.md`, `PROMPT.md`, `TASKS.md`, `PROGRESS.md`, and all Markdown specifications under `docs/` before changing files.
+- `docs/01-product.md` owns business requirements; `docs/03-database.md` owns the database schema; `docs/04-api.md` owns REST and WebSocket contracts; `docs/06-security.md` owns security controls; `docs/09-roadmap.md` owns milestone order and exit criteria.
+- `docs/architecture/project-structure.md` is the canonical repository and layer structure. `docs/02-architecture.md` is the canonical system architecture.
+- If two canonical specifications disagree about business behavior, API, schema, or actual infrastructure, record the conflict and ask the user before changing either requirement.
+
+## Approved technology and deployment
+
+- Monorepo; modular monolith deployment.
+- Backend: Python, FastAPI, Pydantic, SQLAlchemy 2, Alembic, SQLite.
+- Frontend: React, TypeScript, Vite, Tailwind CSS. Recharts is used for charts where required by the approved UI specification.
+- Backend architecture: technical layers with API endpoints, schemas, services, repositories, models/database, integrations, events, realtime, workers, middleware, core, and utilities.
+- Frontend architecture: shared technical directories plus domain features; route pages compose features.
+- Use REST under `/api/v1` and the documented WebSocket contract. Do not add microservices, Kubernetes, Kafka, RabbitMQ, cloud dependencies, Wazuh Indexer, or Proxmox to the MVP without approval.
+- Prefer installed Python 3.14 only after dependency compatibility is verified; otherwise report the need for Python 3.12 or 3.13. Do not install dependencies or system software without explicit approval.
+
+## Architecture and implementation rules
+
+- Follow `docs/architecture/project-structure.md`; create a directory when an approved milestone first needs it. Do not generate empty scaffolding or placeholder implementations.
+- Endpoints handle HTTP, schemas validate and serialize, services coordinate business rules, repositories own database access, integrations implement typed adapters, and workers/events/realtime have separate responsibilities.
+- Use dependency injection and fake adapters in automated tests. Keep database access out of endpoints and feature business logic out of generic UI pages.
+- Keep SQLAlchemy models and Pydantic schemas separate. Use Alembic migrations in `backend/migrations/`; never silently change `docs/03-database.md`.
+- Use typed interfaces, UTC timestamps, validated inputs, pagination, allowlisted filters/sorts, and centralized safe errors. Protected routes enforce server-side RBAC.
+- Never invent VM status, alerts, metrics, or test results. Test/demo fixtures must be labeled and isolated from live records.
+
+## Security and infrastructure boundaries
+
+- Never hardcode credentials or commit `.env`, keys, local databases, local VM inventories, or machine-specific paths. Review all staged files before commit or push.
+- Do not accept arbitrary commands, use `shell=True`, trust user-supplied executable paths, or expose VM disk operations. Use fixed approved executables, argument arrays, timeouts, bounded output, and per-VM locking.
+- Do not expose the backend to guest networks. The target Wazuh collector is host-initiated and read-only with verified SSH host keys and least privilege.
+- Do not change host networking, firewall, VM configuration, or operate real VMs; do not run attack/security simulations without explicit user approval. Never bridge a vulnerable VM to the physical network.
+- Do not push to or rewrite GitHub history when local and remote histories differ. Keep each milestone on its named feature branch; merge to `main` only after user acceptance.
+
+## Frontend and language
+
+- Application UI and source identifiers use English. Explain work and write project documentation in Vietnamese unless the user asks otherwise.
+- Keep the UI accessible, responsive, and explicit about loading, errors, empty states, permissions, stale data, and demo data. Do not show fake live KPIs or inferred attack paths.
+
+## Milestone workflow
+
+1. Read the active milestone requirements and inspect repository state, dependencies, and relevant code.
+2. Before implementation, list scope, files, tasks, and measurable acceptance criteria in Vietnamese.
+3. Implement only the user-approved milestone. Preserve existing working source and user changes.
+4. Run applicable tests, lint, type checks, and build. Clearly mark each as PASS, FAIL, or NOT RUN with its command and result. Do not install missing tools unless approved.
+5. Review the change for secrets, unsafe paths/commands, API/schema drift, and scope creep.
+6. Update `TASKS.md`, `PROGRESS.md`, and `CHANGELOG.md` with verified facts.
+7. Report files, behavior, checks, blockers, and manual review steps. Stop and wait for user acceptance before the next milestone.
+
+## Git workflow
+
+- Default branch: `main`. Use the milestone branch names in `PROMPT.md` and `TASKS.md`; do all milestone work on its named feature branch.
+- Before each milestone, inspect `git status`, current branch, `origin`, remote refs/history, and GitHub authentication. If the remote already has history and the local milestone branch is unborn, base that branch on the existing remote history while preserving the working tree. Stop if reconciliation would overwrite files or require rewriting history.
+- Configure `user.name` and `user.email` in this repository only. If the email is missing, ask the user for an address; do not infer or publish it in project documentation.
+- If GitHub CLI is needed and absent, install it only with the user's authorization. Use `gh auth login --web` for authentication; never ask the user to paste a password, access token, or device code into chat. The user completes the browser flow.
+- After applicable checks pass, review all candidate files, run `git diff --check` and `git diff --cached --check`, stage only intended files, and inspect the complete staged diff for secrets, local paths, databases, VM inventory, generated output, API/schema drift, and scope creep.
+- Commit each completed milestone using an English Conventional Commit message that describes the actual change. Push the named feature branch to `origin` for review; this does not authorize a merge.
+- Never force-push or rewrite remote history. Merge to `main` only after user acceptance. If authentication, identity, history, or workspace permissions block Git writes, stop the Git operation and report the exact blocker; do not bypass it through another API.

@@ -1,0 +1,7 @@
+from fastapi import APIRouter
+
+from .routes import alerts, audit, dashboard, health, networks, resources, vms
+
+api_router = APIRouter()
+for feature_router in (health.router, dashboard.router, vms.router, resources.router, alerts.router, networks.router, audit.router):
+    api_router.include_router(feature_router)
