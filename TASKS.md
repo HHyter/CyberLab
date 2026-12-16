@@ -4,8 +4,8 @@ Kế hoạch này bám theo CyberLab Specification v2.0 trong `docs/architecture
 
 ## Tổng trạng thái
 
-- [ ] **M00 — Architecture Standardization & Documentation Synchronization:** nội dung tài liệu đã được người dùng nghiệm thu ngày 2026-12-17; branch đã dựa trên `origin/main`, 67 file M00 đã stage và rà soát; commit/push đang chờ bước cuối.
-- [ ] **M01 — Infrastructure:** người dùng đã phê duyệt; khảo sát đang tạm dừng để hoàn tất Git setup M00. Báo cáo M01 hiện là file cục bộ, chưa đưa vào thay đổi M00.
+- [x] **M00 — Architecture Standardization & Documentation Synchronization:** tài liệu đã được nghiệm thu và commit `5a58d48` đã push lên `feature/m00-architecture` ngày 2026-12-17; nhánh dựa trên `origin/main`, không force-push/merge.
+- [ ] **M01 — Infrastructure:** đã được phê duyệt trước đó nhưng vẫn tạm dừng theo chỉ dẫn mới nhất. Báo cáo M01 hiện là file cục bộ, không thuộc M00.
 - [ ] **M02–M14:** chưa bắt đầu; chờ milestone trước được nghiệm thu và được phê duyệt.
 
 ## M00 — Architecture Standardization & Documentation Synchronization
@@ -32,7 +32,7 @@ Kế hoạch này bám theo CyberLab Specification v2.0 trong `docs/architecture
 - [x] Loại bỏ absolute path/VM UUID khỏi tài liệu chia sẻ và mẫu môi trường; bổ sung ignore cho VM config/disk/state files.
 - [x] Cập nhật AGENTS.md, PROMPT.md và tài liệu dự án để áp dụng Git Workflow tự động cho các milestone tiếp theo.
 - [x] Ghi Git identity cục bộ, đặt `feature/m00-architecture` trực tiếp trên `origin/main`, stage và rà soát 67 file M00; giữ `infrastructure/assessment.md` ở trạng thái local.
-- [ ] Commit và push `feature/m00-architecture` không force; chờ xác minh kết quả cuối.
+- [x] Commit và push `feature/m00-architecture` không force; xác minh remote trỏ tới commit `5a58d48`.
 - [x] Cập nhật CHANGELOG.md và ghi kết quả thật vào PROGRESS.md.
 
 ### Tiêu chí nghiệm thu
@@ -46,7 +46,7 @@ Kế hoạch này bám theo CyberLab Specification v2.0 trong `docs/architecture
 - [x] Không đổi logic/hành vi ứng dụng, DB, API hoặc hạ tầng từ M00; source hiện có chỉ được chuẩn hóa whitespace cuối file.
 - [x] Test/lint/type/build liên quan được ghi PASS/FAIL/NOT RUN trung thực; docs validation có kết quả thực tế.
 - [x] Remote main đã được kiểm tra; không force-push, không merge và không thay đổi remote history.
-- [ ] Có commit M00 trên `feature/m00-architecture` dựa trên remote main và push thành công để nghiệm thu trên GitHub — đang chờ commit/push.
+- [x] Có commit M00 trên `feature/m00-architecture` dựa trên remote main và push thành công để nghiệm thu trên GitHub.
 
 ## M01 — Infrastructure
 

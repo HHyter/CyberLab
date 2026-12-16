@@ -12,5 +12,6 @@ Project changes are recorded by milestone. Entries describe committed or locally
 - Added automatic per-milestone identity, authentication, staged-file review, commit, and feature-branch push steps; merges to `main` still require user acceptance.
 - Sanitized host-specific executable/VM paths from shared samples and ignored local hypervisor configuration, disks, and VM state files.
 - Normalized Markdown metadata and trailing blank lines in the existing JSX snapshot so `git diff --cached --check` passes; no runtime behavior changed.
+- Published M00 on `feature/m00-architecture` as commit `5a58d48`, preserving the `origin/main` parent and leaving M01 assessment local.
 - Preserved the existing product requirements, API contract, database schema, and observed infrastructure values.
 - No application behavior, dependency, database schema, VM, or network configuration was changed.

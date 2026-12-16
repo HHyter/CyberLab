@@ -2,11 +2,11 @@
 
 ## Trạng thái hiện tại
 
-- **Milestone hiện tại:** Hoàn tất phần tài liệu M00; đang hoàn thiện GitHub publication theo yêu cầu mới.
-- **Trạng thái triển khai:** Nội dung M00 đã được người dùng nghiệm thu ngày 2026-12-17. Nhánh đã dựa trên `origin/main`; 67 file M00 đã stage và rà soát. Commit/push đang chờ bước cuối.
+- **Milestone hiện tại:** M00 hoàn tất và đã publish trên nhánh feature; dừng chờ người dùng nghiệm thu trước milestone tiếp theo.
+- **Trạng thái triển khai:** Nội dung M00 đã được nghiệm thu ngày 2026-12-17; commit `5a58d48` đã push thành công lên GitHub.
 - **Branch:** feature/m00-architecture. **Remote:** origin = https://github.com/HHyter/CyberLab.git.
-- **Commit/push:** chưa thực hiện; 67 file M00 đã stage, `infrastructure/assessment.md` vẫn untracked và không nằm trong index. Không force-push/merge.
-- **M01:** đã được người dùng phê duyệt; khảo sát được tạm dừng để xử lý Git M00. Báo cáo M01 hiện là file cục bộ và không thuộc thay đổi M00.
+- **Commit/push:** `5a58d48f3bde408415f419e4fd6252b54e5aa5b7` đã push lên `origin/feature/m00-architecture`; parent là `d3ad9c0d0c19147dfcd4dcfc27551387c8fb0a8b`. Không force-push/merge.
+- **M01:** chưa triển khai theo chỉ dẫn hiện tại. Báo cáo `infrastructure/assessment.md` vẫn untracked/local và không thuộc thay đổi M00.
 - **Source ứng dụng:** source MVP hiện có được giữ nguyên hành vi và đưa vào snapshot baseline; chỉ bỏ dòng trống dư ở cuối 8 file JSX để `git diff --check` đạt. Rà soát ghi nhận `AlertsPage.jsx` đang thiếu import `useState` và VMware list có thể suy diễn VM vắng mặt là đã tắt; không sửa các vấn đề ngoài phạm vi M00.
 - **Hạ tầng:** không cài dependency/phần mềm; không thao tác VM, mạng, firewall hoặc Wazuh.
 
@@ -17,7 +17,7 @@
 - Chuẩn hóa Backend Layered Architecture, Frontend Hybrid Feature-based Architecture, modular monolith, Repository/Service/Adapter patterns và internal events.
 - Giữ nguyên business requirements trong docs/01-product.md, API contract trong docs/04-api.md, database schema trong docs/03-database.md và các giá trị hạ tầng đã ghi nhận.
 - Cập nhật .gitignore, .gitattributes và .editorconfig; cấu hình local branch và origin.
-- Không tạo cây source đích, không đổi API/schema, không cài package; 67 file M00 đã stage và rà soát, báo cáo M01 giữ local. Commit/push chưa thực hiện.
+- Không tạo cây source đích, không đổi API/schema, không cài package; 67 file M00 đã stage, rà soát và publish. Báo cáo M01 giữ local.
 
 ## Kết quả kiểm tra thực tế
 
@@ -35,23 +35,23 @@
 - `origin` đúng. `git ls-remote` và `git show origin/main` xác nhận remote main có một commit `d3ad9c0d0c19147dfcd4dcfc27551387c8fb0a8b`, chỉ chứa README.md. Quyền ghi repository được xác minh; remote chưa bị thay đổi.
 - Git identity (`user.name=HHyter`) đã được lưu cục bộ trong `.git/config`; email không ghi vào tài liệu.
 - Quyền ghi Git metadata được kiểm tra thành công qua quyền nâng cao. `feature/m00-architecture` hiện trỏ trực tiếp tới `origin/main` tại `d3ad9c0d0c19147dfcd4dcfc27551387c8fb0a8b`; working tree không bị checkout/reset.
-- 67 file M00 đã stage; báo cáo M01 vẫn local. `git diff --cached --check` PASS, secret marker scan PASS, file ignored không bị stage. Chưa commit/push/merge.
+- 67 file M00 đã stage; báo cáo M01 vẫn local. `git diff --cached --check` PASS, secret marker scan PASS, file ignored không bị stage. Commit `5a58d48` đã push; không merge.
 - Rà soát 67 file M00 không bị ignore (loại báo cáo M01 khỏi commit dự kiến): không thấy private-key marker hoặc prefix token phổ biến. Database `backend/data/cyberlab.sqlite3` và các JSON inventory local đều được `.gitignore` loại trừ.
 - Đã loại absolute host paths/VM UUID khỏi `docs/02-architecture.md` và `.env.example`; mẫu executable path/ingest token để trống. `.gitignore` bổ sung VM config, disk và state artifacts.
-- Chưa commit/push; staged diff đã qua rà soát. Bước kế tiếp là commit Conventional Commit và push nhánh feature không force; tuyệt đối không merge main.
+- Commit `5a58d48` (`chore: publish M00 architecture and MVP baseline`) đã push thành công. Branch: https://github.com/HHyter/CyberLab/tree/feature/m00-architecture. Không force-push hoặc merge main.
 
 ## Mâu thuẫn còn mở
 
 1. **Metasploitable2:** docs/02-architecture.md ghi 192.168.200.10 trên segment cô lập, còn topology ảnh và infrastructure/network-topology.md ghi 192.168.184.30 trên VMnet1. Cần người dùng quyết định trước M08; không thay đổi mạng/VM trong M00.
 2. **Wazuh:** endpoint push hiện có được giữ trong source và ghi rõ là legacy. Kiến trúc đích dùng collector host-initiated/read-only theo docs/02, docs/06 và docs/07; không mở backend ra guest network.
-3. **GitHub synchronization:** remote main đã được đọc và giữ nguyên; GitHub CLI đã cài/đăng nhập, Git identity đã lưu cục bộ và 67 file M00 đã stage. Commit/push chưa thực hiện; không force-push hoặc merge main.
+3. **GitHub synchronization:** remote main đã được giữ nguyên; commit M00 `5a58d48` dựa trên `d3ad9c0` và đã push thành công lên branch feature. Không force-push hoặc merge main.
 
 ## Nhật ký
 
 | Ngày | Milestone | Kết quả | Trở ngại / bước tiếp |
 |---|---|---|---|
-| 2026-12-17 | M00 — Architecture Standardization / GitHub setup | M00 đã được nghiệm thu; identity và nhánh feature được thiết lập an toàn trên remote main; 67 file M00 đã stage, secret scan/build/AST/diff checks đã ghi nhận. | Commit/push đang chờ bước cuối. Topology Metasploitable2 vẫn cần quyết định; M01 chưa triển khai. |
+| 2026-12-17 | M00 — Architecture Standardization / GitHub setup | M00 đã được nghiệm thu; identity và nhánh feature được thiết lập trên remote main; 67 file M00 đã stage, secret scan/build/AST/diff checks PASS; commit `5a58d48` đã push. | Topology Metasploitable2 vẫn cần quyết định trước M08; M01 chưa triển khai. |
 
 ## Cổng phê duyệt
 
-M00 tài liệu đã được nghiệm thu; GitHub publication còn chờ commit/push nhánh feature. M01 đã được phê duyệt nhưng đang tạm dừng, chưa triển khai hạ tầng và báo cáo M01 không nằm trong staged diff.
+M00 đã được nghiệm thu và publish trên `feature/m00-architecture`. Dừng tại đây chờ người dùng nghiệm thu; M01 chưa triển khai và báo cáo M01 vẫn local.
