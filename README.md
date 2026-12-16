@@ -35,7 +35,7 @@ The current repository contains an earlier MVP. Documentation standardization do
 
 ## Local development
 
-See docs/10-operations.md for the current MVP commands. Backend and frontend will have separate dependency, environment, setup, and testing instructions in the target structure. Do not expose the local API to guest networks or bridge vulnerable VMs to the physical network.
+Làm theo hướng dẫn Windows riêng tại [backend/README.md](backend/README.md), [frontend/README.md](frontend/README.md) và phần tổng quan ở [docs/10-operations.md](docs/10-operations.md). Cấu hình backend đặt trong `backend/.env`; frontend gọi API cùng origin qua Vite proxy tới `127.0.0.1`. Operator phải chủ động cài dependency. Không mở API local ra guest network hoặc bridge VM dễ tổn thương ra mạng vật lý.
 
 ## GitHub
 

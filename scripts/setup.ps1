@@ -11,7 +11,7 @@ if (-not (Test-Path (Join-Path $Backend '.venv\Scripts\python.exe'))) {
   if ($LASTEXITCODE -ne 0) { throw 'Python virtual environment creation failed.' }
 }
 $VenvPython = Join-Path $Backend '.venv\Scripts\python.exe'
-& $VenvPython -m pip install --cache-dir (Join-Path $ProjectRoot '.cache\pip') -r (Join-Path $Backend 'requirements.txt')
+& $VenvPython -m pip install --cache-dir (Join-Path $ProjectRoot '.cache\pip') -r (Join-Path $Backend 'requirements-dev.txt')
 if ($LASTEXITCODE -ne 0) { throw 'Python dependency installation failed.' }
 
 Write-Host '[2/2] Installing frontend packages into the project...'

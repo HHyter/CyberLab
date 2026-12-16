@@ -4,11 +4,19 @@ Project changes are recorded by milestone. Entries describe committed or locally
 
 ## Unreleased
 
+### Milestone 02 — Project Bootstrap
+
+- Tách hướng dẫn setup Windows và environment samples backend/frontend; thêm settings validation, runner backend và kiểm tra cấu hình trước khi listen.
+- Thêm health route tối giản `/api/v1/health`, giới hạn backend/Vite ở loopback, cố định Vite proxy vào backend local.
+- Sửa thiếu import `useState` trong trang alerts; thêm automated tests cho settings và health.
+- Ghi nhận compileall mặc định bị Windows chặn và workaround bytecode cache đã kiểm chứng; thêm kết quả nghiên cứu tương thích Wazuh chính thức.
+- Không cài dependency, sửa schema/database hoặc thay đổi VM/mạng/firewall.
+
 ### Milestone 01 — Infrastructure
 
-- Reviewed the existing read-only infrastructure assessment and recorded its verification limits and unresolved topology conflict in project progress.
-- Added an ignore rule for the local detailed host/VM inventory so it remains on the host and is not staged by default.
-- No VM, network, firewall, or guest configuration was changed.
+- Rà soát báo cáo hạ tầng chỉ đọc hiện có và ghi giới hạn xác minh cùng xung đột topology chưa giải quyết vào tiến độ.
+- Thêm ignore rule cho inventory host/VM chi tiết để dữ liệu local không bị stage mặc định.
+- Không thay đổi VM, mạng, firewall hoặc cấu hình guest.
 
 ### Milestone 00 — Architecture Standardization
 

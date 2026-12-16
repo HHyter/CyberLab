@@ -16,20 +16,15 @@ $BackendErr = Join-Path $LogDir 'backend-error.log'
 $FrontendOut = Join-Path $LogDir 'frontend.log'
 $FrontendErr = Join-Path $LogDir 'frontend-error.log'
 
-$EnvPath = Join-Path $ProjectRoot '.env'
-if (Test-Path $EnvPath) {
-  foreach ($Line in Get-Content -LiteralPath $EnvPath -Encoding utf8) {
-    if ($Line -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$') {
-      $Key = $Matches[1]
-      $Value = $Matches[2].Trim().Trim('"').Trim("'")
-      if (-not (Test-Path "Env:$Key")) { Set-Item -Path "Env:$Key" -Value $Value }
-    }
-  }
+$BindHost = '127.0.0.1'
+Push-Location $Backend
+try {
+  $BindPort = [int](& $Python -c "from app.core.config import load_dotenv; from app.core.settings import get_settings; load_dotenv(); print(get_settings().port)")
+  if ($LASTEXITCODE -ne 0) { throw 'Backend settings validation failed.' }
+} finally {
+  Pop-Location
 }
-
-$BindHost = if ($env:CYBERLAB_HOST) { $env:CYBERLAB_HOST } else { '127.0.0.1' }
-$BindPort = if ($env:CYBERLAB_PORT) { $env:CYBERLAB_PORT } else { '8000' }
-$ApiArgs = @('-m','uvicorn','main:app','--host',$BindHost,'--port',$BindPort)
+$ApiArgs = @('-m','app.run')
 $BackendProcess = Start-Process -FilePath $Python -ArgumentList $ApiArgs -WorkingDirectory $Backend -WindowStyle Hidden -PassThru -RedirectStandardOutput $BackendOut -RedirectStandardError $BackendErr
 $FrontendProcess = Start-Process -FilePath $Node -ArgumentList @($Vite,'--host','127.0.0.1','--port','5173') -WorkingDirectory $Frontend -WindowStyle Hidden -PassThru -RedirectStandardOutput $FrontendOut -RedirectStandardError $FrontendErr
 

@@ -1,7 +1,7 @@
 # REST and event contract
 > CyberLab Specification v2.0. This is the authoritative API contract and is unchanged by M00.
 
-Base /api/v1. JSON, UTC ISO8601. List response {items,total,page,page_size}; default 20 max 100; allowlisted sort/filter. Errors {code,message,request_id,details?}; 401 unauthenticated, 403 forbidden, 404 absent, 409 conflict, 422 validation, 503 dependency unavailable. Never leak paths/secrets in errors. OpenAPI generated from typed schemas.
+Base path là `/api/v1`; dùng JSON và UTC ISO8601. Public `GET /health` chỉ trả `{"status":"ok"}`, không lộ host, mode, paths hoặc secrets. List response có dạng `{items,total,page,page_size}`, mặc định 20 và tối đa 100; sort/filter phải allowlist. Error có dạng `{code,message,request_id,details?}`; dùng 401 khi chưa xác thực, 403 khi thiếu quyền, 404 khi không tồn tại, 409 khi conflict, 422 khi validation lỗi và 503 khi dependency unavailable. Không để lộ paths/secrets trong lỗi. OpenAPI được sinh từ typed schemas.
 | Route | Methods | Permission |
 |---|---|---|
 | /health | GET | public minimal |

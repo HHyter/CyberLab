@@ -2,11 +2,11 @@
 
 ## Trạng thái hiện tại
 
-- **Milestone hiện tại:** M01 Infrastructure hoàn tất; M02 Project Bootstrap được phê duyệt tiếp ngay sau M01.
-- **Trạng thái triển khai:** M00 được nghiệm thu ngày 2026-12-17; M01 khảo sát chỉ đọc đã hoàn tất cùng ngày. M02 chưa bắt đầu trong commit M01 này.
-- **Branch:** đang làm M01 trên `feature/m01-infrastructure`; nhánh M00 đã được nghiệm thu. **Remote:** origin = https://github.com/HHyter/CyberLab.git.
+- **Milestone hiện tại:** M02 Project Bootstrap hoàn tất sau M01 theo phê duyệt liên tiếp của người dùng.
+- **Trạng thái triển khai:** M00 được nghiệm thu ngày 2026-12-17; M01 khảo sát chỉ đọc và M02 bootstrap đã hoàn thành trong cùng phiên.
+- **Branch:** M02 trên `feature/m02-bootstrap`, nối tiếp M01 commit `ba438e6`; M01 đã push lên `origin/feature/m01-infrastructure`. **Remote:** origin = https://github.com/HHyter/CyberLab.git.
 - **Commit/push:** `5a58d48f3bde408415f419e4fd6252b54e5aa5b7` đã push lên `origin/feature/m00-architecture`; parent là `d3ad9c0d0c19147dfcd4dcfc27551387c8fb0a8b`. Không force-push/merge.
-- **M01:** branch `feature/m01-infrastructure`; khảo sát chi tiết có tại local `infrastructure/assessment.md`, được ignore vì chứa inventory host/VM. Báo cáo không bị sửa hoặc đưa vào commit.
+- **M01:** commit `ba438e6` đã push trên branch `feature/m01-infrastructure`; khảo sát chi tiết có tại local `infrastructure/assessment.md`, được ignore vì chứa inventory host/VM. Báo cáo không bị sửa hoặc đưa vào commit.
 - **Source ứng dụng:** source MVP hiện có được giữ nguyên hành vi và đưa vào snapshot baseline; chỉ bỏ dòng trống dư ở cuối 8 file JSX để `git diff --check` đạt. Các phát hiện TD-001/TD-002 được ghi trong `docs/development/technical-debt.md`; không sửa chức năng ngoài phạm vi M00.
 - **Hạ tầng:** không cài dependency/phần mềm; không thao tác VM, mạng, firewall hoặc Wazuh.
 
@@ -20,6 +20,24 @@
 - **NOT RUN — Application tests/lint/build:** M01 chỉ ghi nhận hạ tầng; không có thay đổi source.
 - **PASS — Infrastructure safety:** không cài phần mềm, không đổi VM/NIC/route/firewall và không chạy simulation.
 
+## M02 — Project Bootstrap
+
+- Tạo cấu hình backend có validate: chỉ nhận `127.0.0.1`, port từ 1 đến 65535; runner `python -m app.run` đọc backend `.env` trước root `.env` legacy. Vite bind `127.0.0.1` và proxy `/api`, `/api/v1` tới `127.0.0.1:8000`.
+- Thêm `GET /api/v1/health` response đúng `{"status":"ok"}`; legacy `/api/health` cũng không trả host/mode/path/secret. Test dùng app factory với DB initializer no-op, không ghi database local.
+- Tạo README/setup Windows riêng cho backend và frontend, env samples riêng và development requirements. Cập nhật root README, operations guide, API contract, test plan và startup script.
+- Sửa TD-001 bằng import `useState` còn thiếu. Backend test suite có 6 test; compileall workaround và frontend build được kiểm tra bên dưới.
+- **PASS — Backend automated tests:** `backend\.venv\Scripts\python.exe -m unittest discover -s tests -v` (chạy từ `backend`) — 6 tests PASS, gồm HTTP health qua loopback.
+- **PASS — Python compileall với cache redirect:** `backend\.venv\Scripts\python.exe -X pycache_prefix=<cache> -m compileall -q backend\app backend\tests backend\main.py`; dùng `.cache\python-bytecode` như lệnh mẫu trong `docs/10-operations.md`, bytecode nằm trong cache ignored.
+- **BLOCKED — Python compileall mặc định:** `backend\.venv\Scripts\python.exe -m compileall -q backend\app backend\main.py` bị WinError 5 khi Windows replace `.pyc` trong `__pycache__`. Không đổi ACL; dùng cache redirect đã PASS. TD-004 được MITIGATED.
+- **PASS — Frontend build:** `npm.cmd run build --prefix frontend -- --configLoader runner --outDir ..\\.cache\\m02-frontend-final-70a2c922697a4126a9bf06c32bbd3ec4 --emptyOutDir=false` — Vite 6.4.6, 1,587 modules, 3.27s. TD-001 được RESOLVED.
+- **PASS — PowerShell syntax:** AST parse `scripts/start.ps1` và `scripts/setup.ps1`.
+- **NOT RUN — Pytest runner:** chưa cài trong venv; không cài dependency. Sáu test đã chạy bằng `unittest`. `requirements-dev.txt` yêu cầu pytest từ 8.4 vì tài liệu chính thức xác nhận hỗ trợ Python 3.14 từ phiên bản này; [pytest changelog](https://docs.pytest.org/en/stable/changelog.html), [Python compatibility policy](https://docs.pytest.org/en/stable/backwards-compatibility.html).
+- **NOT RUN — Clean-room dependency install:** không cài dependency trong M02; setup được ghi hướng dẫn nhưng chưa kiểm tra từ venv sạch.
+- **NOT RUN — Lint/type check:** chưa có scripts/tool tương ứng. Không có test/build nào báo FAIL; compileall mặc định được phân loại BLOCKED.
+- **Wazuh compatibility (read-only, 2026-12-17):** tài liệu Wazuh 5.0.0 hiện liệt kê Ubuntu 24.04/26.04; yêu cầu manager tối thiểu 8 GB RAM, 4 CPU, 20 GB disk. Quickstart all-in-one 1–25 agents nêu 8 GB RAM, 4 vCPU, 120 GB storage. Manager cần indexer credentials/certificates, mâu thuẫn với MVP Manager-only. Tài nguyên guest hiện ghi nhận trong local inventory thấp hơn mức manager; guest OS và free disk chưa xác minh bên trong. Cần user decision trước M07; không cài hoặc đổi cấu hình.
+- **Nguồn chính thức:** [Wazuh Manager requirements](https://documentation.wazuh.com/current/installation-guide/wazuh-manager/index.html), [Wazuh Quickstart requirements](https://documentation.wazuh.com/current/quickstart.html).
+- Không cài dependency, không sửa database/schema, không thao tác VM/mạng/firewall; không triển khai M03.
+
 ## M00 đã thực hiện
 
 - Tạo docs/architecture/project-structure.md làm nguồn chuẩn cho cây repo, layer responsibilities, dependency direction, domain mapping và naming.
@@ -30,7 +48,7 @@
 - Tạo `docs/development/technical-debt.md`, ghi TD-001–TD-004, trạng thái xác minh và milestone xử lý; không sửa chức năng.
 - Không tạo cây source đích, không đổi API/schema, không cài package; 67 file M00 đã stage, rà soát và publish. Báo cáo M01 giữ local.
 
-## Kết quả kiểm tra thực tế
+## Kết quả kiểm tra thực tế — M00
 
 - **PASS — Markdown consistency:** audit M00 trước đây kiểm tra 21 files và 77 tham chiếu tới 13 file docs/infrastructure. Liên kết của debt register mới được kiểm tra riêng trước commit.
 - **PASS — Frontend build qua thư mục output mới:** `npm run build -- --configLoader runner --outDir .build-verification --emptyOutDir=false`; Vite 6.4.6, 1,587 modules, built in 3.81s. Thư mục output tạm đã được xóa.

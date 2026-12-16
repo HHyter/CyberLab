@@ -73,4 +73,4 @@ Review thay đổi của milestone hiện tại như một code/documentation re
 
 ## Current Assignment
 
-Current task: complete the Git/GitHub setup and publish M00 on `feature/m00-architecture`. Keep application behavior and M01 assessment out of this change. Preserve remote history, do not force-push or merge `main`, and stop after reporting the pushed branch URL or the exact workspace permission blocker.
+Current task: M00 is accepted. M01 Infrastructure and M02 Project Bootstrap were authorized as one continuous sequence and completed on their named feature branches without an acceptance pause between them. Do not start M03 until separately authorized. Preserve remote history, do not force-push or merge `main`; keep detailed local VM inventory ignored.

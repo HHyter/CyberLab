@@ -38,7 +38,7 @@ function App() {
     if (!quiet) setLoading(true);
     try {
       const [h, dashboard, vms, resources, alerts, networks, audit] = await Promise.all([
-        api('/api/health'), api('/api/dashboard'), api('/api/vms'), api('/api/resources'),
+        api('/api/v1/health'), api('/api/dashboard'), api('/api/vms'), api('/api/resources'),
         api('/api/alerts'), api('/api/networks'), api('/api/audit-logs'),
       ]);
       setHealth(h);
@@ -59,6 +59,7 @@ function App() {
   }, [loadData]);
 
   const current = NAV.find((item) => item.id === page) || NAV[0];
+  const currentMode = data.dashboard?.mode;
   const openAlerts = useMemo(() => (data.alerts || []).filter((item) => item.status === 'open').length, [data.alerts]);
 
   async function vmAction(vm, action) {
@@ -146,7 +147,7 @@ function App() {
               <p>{pageDescription(page)}</p>
             </div>
             <div className="page-meta">
-              <span className={`mode-badge ${health?.mode === 'live' ? 'mode-live' : ''}`}><span />{health?.mode === 'live' ? 'LIVE' : 'DEMO'}</span>
+              <span className={`mode-badge ${currentMode === 'live' ? 'mode-live' : ''}`}><span />{currentMode === 'live' ? 'LIVE' : currentMode === 'demo' ? 'DEMO' : 'CONNECTED'}</span>
               <span className="updated-at"><Clock3 size={14} /> Cập nhật {formatDate(lastUpdate)}</span>
             </div>
           </div>
@@ -174,8 +175,8 @@ function pageDescription(page) {
 function PageView({ page, data, health, busy, onNavigate, onVmAction, onAcknowledge }) {
   if (!health) return <div className="connect-card"><div className="connect-icon"><Server size={23} /></div><h2>Chưa kết nối được backend</h2><p>Khởi động API tại <code>http://127.0.0.1:8000</code>, sau đó tải lại trang.</p><div className="connect-command">cd backend <span>→</span> uvicorn main:app --reload</div></div>;
   switch (page) {
-    case 'vms': return <VMPage vms={data.vms || []} mode={health.mode} busy={busy} onAction={onVmAction} />;
-    case 'resources': return <ResourcesPage resources={data.resources || {}} vms={data.vms || []} mode={health.mode} />;
+    case 'vms': return <VMPage vms={data.vms || []} mode={data.dashboard?.mode} busy={busy} onAction={onVmAction} />;
+    case 'resources': return <ResourcesPage resources={data.resources || {}} vms={data.vms || []} mode={data.dashboard?.mode} />;
     case 'alerts': return <AlertsPage alerts={data.alerts || []} busy={busy} onAcknowledge={onAcknowledge} />;
     case 'networks': return <NetworksPage networks={data.networks || []} notice={data.networkNotice} uplink={data.networkUplink} host={data.networkHost} />;
     case 'audit': return <AuditPage logs={data.audit || []} />;

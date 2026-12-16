@@ -6,7 +6,7 @@ Kế hoạch này bám theo CyberLab Specification v2.0 trong `docs/architecture
 
 - [x] **M00 — Architecture Standardization & Documentation Synchronization:** tài liệu đã được nghiệm thu và commit `5a58d48` đã push lên `feature/m00-architecture` ngày 2026-12-17; nhánh dựa trên `origin/main`, không force-push/merge.
 - [x] **M01 — Infrastructure:** hoàn tất khảo sát chỉ đọc ngày 2026-12-17; báo cáo inventory chi tiết được giữ local/ignored theo quy tắc bảo vệ dữ liệu VM.
-- [ ] **M02 — Project Bootstrap:** được phê duyệt tiếp ngay sau M01; sẽ triển khai trên branch riêng `feature/m02-bootstrap`.
+- [x] **M02 — Project Bootstrap:** hoàn tất bootstrap trên `feature/m02-bootstrap`; commit/push sau kiểm tra cuối.
 - [ ] **M03–M14:** chưa bắt đầu; ngoài phạm vi hiện tại.
 
 ## M00 — Architecture Standardization & Documentation Synchronization
@@ -67,15 +67,16 @@ Kế hoạch này bám theo CyberLab Specification v2.0 trong `docs/architecture
 
 **Branch:** `feature/m02-bootstrap`
 
-- [ ] Tạo quy trình khởi động backend/frontend riêng, environment samples riêng và tài liệu setup theo Windows.
-- [ ] Kiểm tra version và dependency compatibility; xin phép trước khi cài dependency thiếu.
-- [ ] Thêm Health API công khai theo `GET /api/v1/health`, phản hồi tối thiểu, không lộ host/mode/path/secret.
-- [ ] Bind mặc định loopback; validate cấu hình trước khi listen; Vite proxy chỉ tới backend local.
-- [ ] Thêm test cho config/health và kiểm tra setup từ môi trường sạch khi dependency đã được duyệt.
-- [ ] Xử lý TD-001; tạo automated backend tests theo TD-003; kiểm tra lại quyền ghi bytecode `compileall` theo TD-004.
-- [ ] Thực hiện read-only Wazuh OS/version compatibility research sớm.
+- [x] Tạo quy trình chạy backend/frontend riêng, environment samples riêng và tài liệu setup Windows.
+- [x] Xác minh Python 3.14.3/FastAPI/Pydantic/Uvicorn và Node/npm hiện có; không cài hoặc cập nhật dependency.
+- [x] Thêm Health API công khai `GET /api/v1/health`, response chỉ `{ "status": "ok" }`.
+- [x] Khóa backend/Vite vào loopback; validate host/port trước listen; proxy chỉ tới backend local.
+- [x] Thêm và chạy test cho config/health.
+- [ ] Kiểm tra setup từ môi trường sạch: **NOT RUN** vì không cài dependency trong M02.
+- [x] Xử lý TD-001; thêm automated backend tests cho TD-003; kiểm tra compileall và ghi workaround cho TD-004.
+- [x] Thực hiện read-only Wazuh OS/version compatibility research từ tài liệu chính thức và ghi conflict cần quyết định trước M07.
 
-**Tiêu chí nghiệm thu:** môi trường tái lập theo hướng dẫn; health trả 200; cấu hình an toàn; test/build pass; không thao tác VM/mạng và không lộ API tới guest.
+**Tiêu chí nghiệm thu:** hướng dẫn tái lập môi trường riêng đã có; test health trả 200 trên loopback; host sai bị từ chối; backend tests/frontend build PASS; compileall PASS khi cache được chuyển tới `.cache` (lệnh mặc định bị BLOCKED bởi WinError 5); không cài dependency hoặc thao tác VM/mạng. Kiểm tra cài đặt clean-room chưa chạy.
 
 ## M03 — Database and Authentication
 

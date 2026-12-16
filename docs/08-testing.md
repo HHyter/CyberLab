@@ -28,6 +28,7 @@ pytest unit/integration with temp SQLite and fake adapters; Vitest/React Testing
 | T22 | audit | actor/action/result persisted |
 | T23 | restart backend | data survives |
 | T24 | frontend build | passes |
+| T25 | bootstrap settings / health | non-loopback host and invalid port rejected before listen; `/api/v1/health` returns only `{"status":"ok"}` over loopback without initializing the local database |
 | L01 | approved real VM start/stop each platform | verified observed state |
 | L02 | isolated Kali SSH test | real Wazuh alert + toast |
 | L03 | analyst incident workflow | resolved/closed with audit |
