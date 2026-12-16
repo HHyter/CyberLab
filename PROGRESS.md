@@ -2,13 +2,23 @@
 
 ## Trạng thái hiện tại
 
-- **Milestone hiện tại:** M00 hoàn tất và đã publish trên nhánh feature; dừng chờ người dùng nghiệm thu trước milestone tiếp theo.
-- **Trạng thái triển khai:** Nội dung M00 đã được nghiệm thu ngày 2026-12-17; commit `5a58d48` đã push thành công lên GitHub.
-- **Branch:** feature/m00-architecture. **Remote:** origin = https://github.com/HHyter/CyberLab.git.
+- **Milestone hiện tại:** M01 Infrastructure hoàn tất; M02 Project Bootstrap được phê duyệt tiếp ngay sau M01.
+- **Trạng thái triển khai:** M00 được nghiệm thu ngày 2026-12-17; M01 khảo sát chỉ đọc đã hoàn tất cùng ngày. M02 chưa bắt đầu trong commit M01 này.
+- **Branch:** đang làm M01 trên `feature/m01-infrastructure`; nhánh M00 đã được nghiệm thu. **Remote:** origin = https://github.com/HHyter/CyberLab.git.
 - **Commit/push:** `5a58d48f3bde408415f419e4fd6252b54e5aa5b7` đã push lên `origin/feature/m00-architecture`; parent là `d3ad9c0d0c19147dfcd4dcfc27551387c8fb0a8b`. Không force-push/merge.
-- **M01:** chưa triển khai theo chỉ dẫn hiện tại. Báo cáo `infrastructure/assessment.md` vẫn untracked/local và không thuộc thay đổi M00.
+- **M01:** branch `feature/m01-infrastructure`; khảo sát chi tiết có tại local `infrastructure/assessment.md`, được ignore vì chứa inventory host/VM. Báo cáo không bị sửa hoặc đưa vào commit.
 - **Source ứng dụng:** source MVP hiện có được giữ nguyên hành vi và đưa vào snapshot baseline; chỉ bỏ dòng trống dư ở cuối 8 file JSX để `git diff --check` đạt. Các phát hiện TD-001/TD-002 được ghi trong `docs/development/technical-debt.md`; không sửa chức năng ngoài phạm vi M00.
 - **Hạ tầng:** không cài dependency/phần mềm; không thao tác VM, mạng, firewall hoặc Wazuh.
+
+## M01 — Infrastructure
+
+- Báo cáo local ghi nhận host, hypervisor, inventory VM, tài nguyên khai báo, adapter/subnet, route, forwarding và trạng thái firewall từ các nguồn read-only; mỗi nhóm dữ liệu có nguồn và thời điểm.
+- Thông tin lấy từ sơ đồ/config được phân biệt với guest facts. Guest OS/IP, reachability, guest-to-guest và guest-to-Internet vẫn `unverified` hoặc **NOT RUN** khi không có quan sát trực tiếp.
+- Topology Metasploitable2 còn mâu thuẫn giữa tài liệu; không tự chọn cấu hình hoặc thay đổi VM/mạng. Cần quyết định trước M08.
+- **PASS — Report review:** báo cáo hiện có được rà soát, có timestamp, lệnh/nguồn và trạng thái xác minh; nội dung host/VM chi tiết được giữ local theo quy tắc bảo vệ inventory.
+- **NOT RUN — Guest/network isolation tests:** không đăng nhập guest, không khởi động VM, không ping/reachability test; không đánh dấu isolation end-to-end là đạt.
+- **NOT RUN — Application tests/lint/build:** M01 chỉ ghi nhận hạ tầng; không có thay đổi source.
+- **PASS — Infrastructure safety:** không cài phần mềm, không đổi VM/NIC/route/firewall và không chạy simulation.
 
 ## M00 đã thực hiện
 

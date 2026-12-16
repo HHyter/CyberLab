@@ -5,8 +5,9 @@ Kế hoạch này bám theo CyberLab Specification v2.0 trong `docs/architecture
 ## Tổng trạng thái
 
 - [x] **M00 — Architecture Standardization & Documentation Synchronization:** tài liệu đã được nghiệm thu và commit `5a58d48` đã push lên `feature/m00-architecture` ngày 2026-12-17; nhánh dựa trên `origin/main`, không force-push/merge.
-- [ ] **M01 — Infrastructure:** đã được phê duyệt trước đó nhưng vẫn tạm dừng theo chỉ dẫn mới nhất. Báo cáo M01 hiện là file cục bộ, không thuộc M00.
-- [ ] **M02–M14:** chưa bắt đầu; chờ milestone trước được nghiệm thu và được phê duyệt.
+- [x] **M01 — Infrastructure:** hoàn tất khảo sát chỉ đọc ngày 2026-12-17; báo cáo inventory chi tiết được giữ local/ignored theo quy tắc bảo vệ dữ liệu VM.
+- [ ] **M02 — Project Bootstrap:** được phê duyệt tiếp ngay sau M01; sẽ triển khai trên branch riêng `feature/m02-bootstrap`.
+- [ ] **M03–M14:** chưa bắt đầu; ngoài phạm vi hiện tại.
 
 ## M00 — Architecture Standardization & Documentation Synchronization
 
@@ -53,14 +54,14 @@ Kế hoạch này bám theo CyberLab Specification v2.0 trong `docs/architecture
 ## M01 — Infrastructure
 
 **Branch:** `feature/m01-infrastructure`
-**Trạng thái:** đã được phê duyệt ở phiên làm việc hiện tại; đang tạm dừng. File khảo sát M01 không thuộc commit M00.
+**Trạng thái:** hoàn tất khảo sát chỉ đọc ngày 2026-12-17. Báo cáo chi tiết `infrastructure/assessment.md` là local/ignored vì chứa inventory host/VM; không đưa inventory cục bộ lên Git.
 
-- [ ] Lập inventory host/hypervisor/VM và ghi nguồn, thời điểm, trạng thái xác minh.
-- [ ] Đối chiếu IP, virtual switch, adapter và tài nguyên theo quan sát read-only.
-- [ ] Tách thông tin user-provided/configured khỏi thông tin guest đã xác minh.
-- [ ] Ghi hiện trạng connectivity/isolation và giới hạn, không thay đổi mạng hay VM.
+- [x] Lập inventory host/hypervisor/VM và ghi nguồn, thời điểm, trạng thái xác minh trong báo cáo local.
+- [x] Đối chiếu IP, virtual switch, adapter và tài nguyên theo quan sát read-only.
+- [x] Tách thông tin user-provided/configured khỏi thông tin guest đã xác minh; giữ guest facts là `unverified` nếu chưa đọc trực tiếp.
+- [x] Ghi hiện trạng connectivity/isolation và giới hạn; không thay đổi mạng hay VM.
 
-**Tiêu chí nghiệm thu:** có bảng inventory/evidence; mọi guest fact chưa đọc trực tiếp được ghi `unverified`; topology conflict được gửi người dùng quyết định; không có thay đổi hạ tầng.
+**Tiêu chí nghiệm thu:** có bảng inventory/evidence trong báo cáo local; guest facts chưa xác minh được gắn `unverified`; topology conflict được giữ mở để người dùng quyết định trước M08; không có thay đổi hạ tầng.
 
 ## M02 — Project Bootstrap
 
