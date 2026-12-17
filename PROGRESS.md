@@ -40,7 +40,7 @@
 - **PASS — Browser logout/protected route:** Sign out chuyển về `/login`; điều hướng trực tiếp tới `/profile` khi logout vẫn ở `/login`.
 - **PASS — Browser audit verification:** Audit Logs hiển thị bootstrap/login, user create/update/disable và hai lần roles permission update; không có password hay session token.
 - **PASS — Final staged review:** 83 file intended; `git diff --cached --check` PASS. Secret scan không tìm thấy private key/token/credential thật; không stage `.env`, SQLite, `.cache` hoặc inventory VM. Staged diff đã được rà lại về scope, local paths và API/schema.
-- **PASS — Git commit/push:** commit `3779396026e4a8a57dd0f730c82c2d81eb4be3ad` được push lên `origin/feature/m03-authentication`; `git ls-remote` xác nhận hash khớp local. `origin/main` vẫn ở `88253817c43c8d53de1d2b9e03e702e8e5190f13`; không force-push/merge main.
+- **PASS — Git commit/push:** M03 implementation và cập nhật tiến độ đã push lên `origin/feature/m03-authentication`; sau lần push cuối, `git ls-remote` xác nhận remote hash khớp local HEAD. `origin/main` vẫn ở `88253817c43c8d53de1d2b9e03e702e8e5190f13`; không force-push/merge main.
 
 ## M01 — Infrastructure
 
