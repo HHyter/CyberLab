@@ -6,14 +6,14 @@ CyberLab Manager is a monorepo project for managing a VMware Workstation and Vir
 
 ## Architecture
 
-The approved target is a modular monolith with a layered FastAPI backend and a React/TypeScript hybrid feature-based frontend. It uses SQLAlchemy, Pydantic, Alembic, SQLite, Vite, and Tailwind CSS, with REST under /api/v1 and the documented WebSocket channel. The canonical directory responsibilities are in docs/architecture/project-structure.md; system architecture is in docs/02-architecture.md.
+The approved target is a modular monolith with a layered FastAPI backend and a React/TypeScript hybrid feature-based frontend. It uses SQLAlchemy 2, Pydantic, Alembic, PostgreSQL with Psycopg 3, Vite, and Tailwind CSS, with REST under /api/v1 and the documented WebSocket channel. PostgreSQL is the primary application database; SQLite is retained only as a read-only legacy migration source. The canonical directory responsibilities are in docs/architecture/project-structure.md; system architecture is in docs/02-architecture.md.
 
-The current repository contains an earlier MVP. Documentation standardization does not migrate source code or create empty target directories. Source changes happen one approved milestone at a time.
+The repository includes a legacy MVP and the active M03 authentication vertical slice. M03 uses PostgreSQL at runtime with a restricted `cyberlab_app` role and a separate `cyberlab_migrator` role for explicit Alembic changes; the previous SQLite file is retained as read-only migration input. Existing VM/alert records are not imported automatically, and sample fixtures are used only inside isolated tests.
 
 ## Working rules
 
 1. Read AGENTS.md, PROMPT.md, TASKS.md, PROGRESS.md and the relevant docs before a milestone.
-2. Implement only the milestone the user approved. State scope, changed files, tasks and acceptance criteria first.
+2. From M03 onward, implement approved user workflows end-to-end across persistence, backend, frontend, security, tests and operating instructions. State scope, changed files, tasks and acceptance criteria first.
 3. Do not alter agreed business requirements, API contracts, database schema or real infrastructure without explicit approval.
 4. Run applicable checks and report actual PASS, FAIL, and NOT RUN results.
 5. Update TASKS.md, PROGRESS.md and CHANGELOG.md; stop for user acceptance before the next milestone.
@@ -35,7 +35,7 @@ The current repository contains an earlier MVP. Documentation standardization do
 
 ## Local development
 
-See docs/10-operations.md for the current MVP commands. Backend and frontend will have separate dependency, environment, setup, and testing instructions in the target structure. Do not expose the local API to guest networks or bridge vulnerable VMs to the physical network.
+Làm theo hướng dẫn Windows riêng tại [backend/README.md](backend/README.md), [frontend/README.md](frontend/README.md) và [docs/10-operations.md](docs/10-operations.md). Provision PostgreSQL bằng `scripts/provision-local-postgres.ps1`, bootstrap Admin sau migration app, rồi chạy `scripts/start.ps1`; frontend/API chỉ bind loopback. Dừng bằng `scripts/stop.ps1`. Credential local nằm trong `backend/.env` ignored. Không mở API local ra guest network hoặc bridge VM dễ tổn thương ra mạng vật lý.
 
 ## GitHub
 

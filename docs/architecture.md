@@ -4,7 +4,7 @@ The canonical system design is `docs/02-architecture.md`; the canonical reposito
 
 ## Target application
 
-CyberLab Manager is a modular monolith. React/TypeScript/Vite/Tailwind communicates with FastAPI through REST under `/api/v1` and an authenticated WebSocket. FastAPI endpoints call services; services coordinate repositories, integrations, transactions, and internal events. SQLAlchemy persists to SQLite with Alembic migrations. A bounded in-process worker handles collection. VMware, VirtualBox, and Wazuh integrations are behind typed adapters.
+CyberLab Manager is a modular monolith. React/TypeScript/Vite/Tailwind communicates with FastAPI through REST under `/api/v1` and an authenticated WebSocket. FastAPI endpoints call services; services coordinate repositories, integrations, transactions, and internal events. SQLAlchemy 2 with Psycopg 3 persists to PostgreSQL through Alembic migrations. SQLite is a read-only legacy migration source. A bounded in-process worker handles collection. VMware, VirtualBox, and Wazuh integrations are behind typed adapters.
 
 Backend technical layers and frontend feature ownership are specified in `docs/architecture/project-structure.md`. No application directory scaffolding is created before its approved milestone needs it.
 

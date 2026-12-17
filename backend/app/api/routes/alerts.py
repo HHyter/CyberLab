@@ -1,64 +1,55 @@
 import secrets
-import sqlite3
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
 
 from ...core.config import INGEST_TOKEN
-from ...core.database import db_session, record_audit
+from ...database.engine import get_session
 from ...schemas.requests import AlertIngest
+from ...services.legacy import acknowledge_alert as acknowledge
+from ...services.legacy import alerts as list_alerts
+from ...services.legacy import ingest_alert
+from ..v1.dependencies import AuthContext, require_csrf, require_permission
 
 router = APIRouter(prefix="/api/alerts")
 
 
 def require_ingest_token(authorization: str | None = Header(default=None)) -> None:
     if not INGEST_TOKEN:
-        raise HTTPException(status_code=503, detail="Chưa cấu hình CYBERLAB_INGEST_TOKEN")
+        raise HTTPException(status_code=503, detail="Wazuh ingest is not configured.")
     supplied = authorization.removeprefix("Bearer ") if authorization else ""
     if not secrets.compare_digest(supplied, INGEST_TOKEN):
-        raise HTTPException(status_code=401, detail="Token không hợp lệ")
+        raise HTTPException(status_code=401, detail="Invalid ingest token.")
 
 
-@router.get("")
-def alerts(status: Literal["open", "acknowledged", "all"] = Query(default="all")):
-    with db_session() as db:
-        if status == "all":
-            rows = db.execute("SELECT * FROM alerts ORDER BY created_at DESC LIMIT 300")
-        else:
-            rows = db.execute("SELECT * FROM alerts WHERE status=? ORDER BY created_at DESC LIMIT 300", (status,))
-        return {"items": [dict(row) for row in rows]}
+@router.get("", dependencies=[Depends(require_permission("security:raw:read"))])
+def alerts(
+    status: Literal["open", "acknowledged", "all"] = Query(default="all"),
+    db: Session = Depends(get_session),
+):
+    return {"items": list_alerts(db, status=status)}
 
 
-@router.put("/{alert_id}/acknowledge")
-def acknowledge_alert(alert_id: int):
-    with db_session() as db:
-        cursor = db.execute("UPDATE alerts SET status='acknowledged' WHERE id=? AND status='open'", (alert_id,))
-        updated = cursor.rowcount > 0
-        exists = db.execute("SELECT 1 FROM alerts WHERE id=?", (alert_id,)).fetchone()
-        if not exists:
-            raise HTTPException(status_code=404, detail="Không tìm thấy cảnh báo")
-    if updated:
-        record_audit("operator", "alert.acknowledge", str(alert_id), "Đánh dấu đã tiếp nhận")
-    return {"ok": True, "id": alert_id}
+@router.put(
+    "/{alert_id}/acknowledge",
+    dependencies=[Depends(require_csrf), Depends(require_permission("alerts:triage"))],
+)
+def acknowledge_alert(
+    alert_id: int,
+    context: AuthContext = Depends(require_permission("alerts:triage")),
+    db: Session = Depends(get_session),
+):
+    return acknowledge(db, context.user, alert_id)
 
 
 @router.post("/ingest", dependencies=[Depends(require_ingest_token)])
-def ingest_alert(alert: AlertIngest):
+def ingest(alert: AlertIngest, db: Session = Depends(get_session)):
     try:
-        with db_session() as db:
-            cursor = db.execute(
-                """INSERT OR IGNORE INTO alerts
-                (source_key,source,agent,rule_id,level,description,source_ip,created_at,status)
-                VALUES (?,?,?,?,?,?,?,?, 'open')""",
-                (
-                    f"wazuh:{alert.event_id}", "Wazuh", alert.agent, alert.rule_id,
-                    alert.level, alert.description, alert.source_ip, alert.timestamp,
-                ),
-            )
-            created = cursor.rowcount > 0
-            row = db.execute("SELECT id FROM alerts WHERE source_key=?", (f"wazuh:{alert.event_id}",)).fetchone()
-        if created:
-            record_audit("wazuh", "alert.ingest", str(row["id"]), f"Rule {alert.rule_id}, level {alert.level}")
-        return {"ok": True, "created": created, "id": row["id"]}
-    except sqlite3.IntegrityError as exc:
-        raise HTTPException(status_code=400, detail="Dữ liệu cảnh báo không hợp lệ") from exc
+        return ingest_alert(db, alert)
+    except HTTPException:
+        raise
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Alert data is invalid.") from exc

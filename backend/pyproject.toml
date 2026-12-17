@@ -1,0 +1,33 @@
+[tool.ruff]
+target-version = "py314"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.mypy]
+python_version = "3.14"
+files = [
+  "app/api/v1",
+  "app/bootstrap_admin.py",
+  "app/core/config.py",
+  "app/core/rate_limit.py",
+  "app/core/security.py",
+  "app/database",
+  "app/models",
+  "app/repositories",
+  "app/schemas/auth.py",
+  "app/services/auth.py",
+  "app/services/users.py",
+  "app/tools",
+  "migrations",
+  "tests/test_m03_postgres_integration.py",
+  "tests/test_m03_migration.py",
+  "tests/test_m03_db_migrate_regression.py",
+  "tests/test_m03_security.py",
+]
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+show_error_codes = true

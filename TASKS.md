@@ -6,8 +6,9 @@ Kế hoạch này bám theo CyberLab Specification v2.0 trong `docs/architecture
 
 - [x] **M00 — Architecture Standardization & Documentation Synchronization:** tài liệu đã được nghiệm thu và commit `5a58d48` đã push lên `feature/m00-architecture` ngày 2026-12-17; nhánh dựa trên `origin/main`, không force-push/merge.
 - [x] **M01 — Infrastructure:** hoàn tất khảo sát chỉ đọc ngày 2026-12-17; báo cáo inventory chi tiết được giữ local/ignored theo quy tắc bảo vệ dữ liệu VM.
-- [ ] **M02 — Project Bootstrap:** được phê duyệt tiếp ngay sau M01; sẽ triển khai trên branch riêng `feature/m02-bootstrap`.
-- [ ] **M03–M14:** chưa bắt đầu; ngoài phạm vi hiện tại.
+- [x] **M02 — Project Bootstrap:** hoàn tất bootstrap trên `feature/m02-bootstrap`; commit và push đã hoàn thành.
+- [ ] **M03 — PostgreSQL, Authentication and Access Management:** vertical slice đã triển khai trên `feature/m03-authentication`; migration/privilege checks và automated suite PASS. Browser final acceptance bị BLOCKED do computer-use không kích hoạt Chrome; final Git review/commit/push đang chờ.
+- [ ] **M04–M14:** chưa bắt đầu.
 
 ## M00 — Architecture Standardization & Documentation Synchronization
 
@@ -67,28 +68,53 @@ Kế hoạch này bám theo CyberLab Specification v2.0 trong `docs/architecture
 
 **Branch:** `feature/m02-bootstrap`
 
-- [ ] Tạo quy trình khởi động backend/frontend riêng, environment samples riêng và tài liệu setup theo Windows.
-- [ ] Kiểm tra version và dependency compatibility; xin phép trước khi cài dependency thiếu.
-- [ ] Thêm Health API công khai theo `GET /api/v1/health`, phản hồi tối thiểu, không lộ host/mode/path/secret.
-- [ ] Bind mặc định loopback; validate cấu hình trước khi listen; Vite proxy chỉ tới backend local.
-- [ ] Thêm test cho config/health và kiểm tra setup từ môi trường sạch khi dependency đã được duyệt.
-- [ ] Xử lý TD-001; tạo automated backend tests theo TD-003; kiểm tra lại quyền ghi bytecode `compileall` theo TD-004.
-- [ ] Thực hiện read-only Wazuh OS/version compatibility research sớm.
+- [x] Tạo quy trình chạy backend/frontend riêng, environment samples riêng và tài liệu setup Windows.
+- [x] Xác minh Python 3.14.3/FastAPI/Pydantic/Uvicorn và Node/npm hiện có; không cài hoặc cập nhật dependency.
+- [x] Thêm Health API công khai `GET /api/v1/health`, response chỉ `{ "status": "ok" }`.
+- [x] Khóa backend/Vite vào loopback; validate host/port trước listen; proxy chỉ tới backend local.
+- [x] Thêm và chạy test cho config/health.
+- [ ] Kiểm tra setup từ môi trường sạch: **NOT RUN** vì không cài dependency trong M02.
+- [x] Xử lý TD-001; thêm automated backend tests cho TD-003; kiểm tra compileall và ghi workaround cho TD-004.
+- [x] Thực hiện read-only Wazuh OS/version compatibility research từ tài liệu chính thức và ghi conflict cần quyết định trước M07.
 
-**Tiêu chí nghiệm thu:** môi trường tái lập theo hướng dẫn; health trả 200; cấu hình an toàn; test/build pass; không thao tác VM/mạng và không lộ API tới guest.
+**Tiêu chí nghiệm thu:** hướng dẫn tái lập môi trường riêng đã có; test health trả 200 trên loopback; host sai bị từ chối; backend tests/frontend build PASS; compileall PASS khi cache được chuyển tới `.cache` (lệnh mặc định bị BLOCKED bởi WinError 5); không cài dependency hoặc thao tác VM/mạng. Kiểm tra cài đặt clean-room chưa chạy.
 
 ## M03 — Database and Authentication
 
 **Branch:** `feature/m03-authentication`
 
-- [ ] Thêm SQLAlchemy 2, Pydantic models/schemas, repository/service boundaries và Alembic trong `backend/migrations/`.
-- [ ] Tạo migration theo `docs/03-database.md`, SQLite foreign keys/WAL và UTC timestamps.
-- [ ] Bootstrap admin tương tác; không có mật khẩu mặc định; Argon2id password hash.
-- [ ] Sessions: opaque random token, DB lưu hash, expiry/revoke, HttpOnly SameSite cookie, CSRF/Origin, login rate limit.
-- [ ] Seed bốn roles/permissions đã đặc tả; enforce deny-by-default RBAC.
-- [ ] Test migration/auth/session/RBAC trên SQLite tạm.
+- [x] Kiểm kê source hiện tại và phân biệt bootstrap M02, code legacy, code M03 mới, runtime hoạt động và phần chưa triển khai.
+- [x] Thêm PostgreSQL schema/migration, SQLAlchemy 2.0, Psycopg 3, repositories/services, Pydantic schemas; runtime DB URL bị giới hạn loopback.
+- [x] Chuyển runtime persistence khỏi SQLite; tạo importer SQLite read-only, dry-run mặc định, chỉ ghi vào database tên `_test`; không migrate database local thật.
+- [x] Thêm bootstrap admin tương tác, Argon2id, session hash/expiry/revocation, CSRF/Origin, rate limit và audit authentication.
+- [x] Thêm login/logout/protected routes, dashboard API, user CRUD, role-permission management, profile/password change và audit API.
+- [x] Tích hợp Login, app shell, protected navigation, Overview, Users, Roles, Profile và Audit Logs với API thật; không seed dữ liệu demo.
+- [x] Tắt VM lifecycle action giả; dashboard ghi rõ trạng thái VM là snapshot lưu trong DB, có thể stale.
+- [x] Thêm backend unit tests, frontend API client tests và PostgreSQL integration suite chạy trên schema PostgreSQL cô lập.
+- [x] Xác minh PostgreSQL 18.7 service, `listen_addresses`, `pg_hba.conf`, cổng và listener runtime; chỉ `127.0.0.1:5432`/`[::1]:5432`, không cần restart.
+- [x] Tạo script provisioning local có prompt mật khẩu ẩn, chỉ tạo DB thiếu, giữ nguyên DB hiện hữu, tạo role non-superuser và ghi `.env` ignored; người dùng đã chạy thành công.
+- [x] Tạo `cyberlab`, `cyberlab_test` và role `cyberlab_app` non-superuser; cả hai URL được xác minh kết nối bằng role không phải superuser.
+- [x] Thêm migration `20261217_02` cấp quyền runtime theo bảng và script chuyển database hiện hữu sang owner `cyberlab_migrator` mà không drop/recreate hay đổi row data.
+- [x] Sửa **BUG-M03-001**: bỏ revision hardcode, xác minh one-head linear upgrade path bằng Alembic graph; thêm test empty schema, v01→head, head idempotence, unknown/incompatible states, missing runtime role, data preservation, role grants/ownership và unsupported branches.
+- [x] Tách `TEST_MIGRATION_DATABASE_URL` khỏi runtime URL; regression và integration tests chạy migrations bằng role riêng, gọi API test bằng runtime role trong schema cô lập.
+- [x] Chạy migration lifecycle upgrade/downgrade/upgrade và PostgreSQL integration tests trong schema riêng trên `cyberlab_test`; 27 tests + 13 subtests PASS.
+- [x] Nâng `cyberlab` từ `20261217_01` lên `20261217_02` sau khi regression suite PASS; lần chạy lại đạt no-op. Row counts trước/sau: 2 users, 11 audit rows, 0 legacy rows.
+- [x] Xác minh app runtime không có quyền DDL/ownership/membership và chỉ SELECT/INSERT audit; startup guard PASS.
+- [x] Kiểm thử SQLite importer trên bản sao trong `cyberlab_test`; counts và toàn bộ giá trị khớp, hash SQLite nguồn không đổi; không import vào `cyberlab`.
+- [x] Khởi động API/UI; Health API trả HTTP 200 và trang Login đã mở trên browser.
+- [x] Tạo first Admin qua prompt ẩn; người dùng đăng nhập thành công trên browser.
+- [x] Browser: login, session persistence sau reload, Dashboard, Users listing, Roles matrix, Profile và Audit Logs tải dữ liệu PostgreSQL thật.
+- [x] Browser: tạo, cập nhật và vô hiệu hóa tài khoản UI test; tài khoản được để disabled trong `cyberlab`, audit trail được giữ lại.
+- [x] Browser: đổi quyền `viewer alerts:triage`, lưu và khôi phục quyền ban đầu; Audit Logs ghi nhận cả hai lần lưu.
+- [x] Browser: logout quay về Login; mở trực tiếp `/profile` khi đã logout được chuyển về Login.
+- [x] Browser Audit Logs trước acceptance review xác nhận bootstrap/login, user create/update/disable và role permission update; không ghi password/session token.
+- [x] Bổ sung ESLint cho frontend và Ruff/Mypy cho backend slice M03; TypeScript type-check không áp dụng vì frontend là JavaScript/JSX.
+- [x] Thêm integration cases cho rate limiting, cookie flags, invalid credentials, Origin/CSRF, validation, self/last-admin protections, duplicate usernames, RBAC và session revocation.
+- [ ] Browser final acceptance sau hardening; **BLOCKED** do Chrome window activation thất bại hai lần. Ứng dụng đang chạy, manual acceptance hướng dẫn bên dưới acceptance report.
+- [x] Final staged/diff/secret review PASS; commit `5c10f7a4871d7d4e9c7d060142cd8b6e287e875a` đã push fast-forward lên `feature/m03-authentication`, remote hash đã xác minh.
+- [x] Lịch sử branch M03 trước acceptance work đã commit/push; không force-push/merge main.
 
-**Tiêu chí nghiệm thu:** migration không ghi đè local DB; login/401/403/CSRF/disabled-user tests pass; không lưu token/password rõ; audit auth được ghi.
+**Tiêu chí nghiệm thu:** Browser workflows phải được lặp lại sau hardening quyền app role; app DB do migration role quản lý; app role không có CREATE database/schema, không sửa/xóa audit rows; integration suite PASS trên PostgreSQL test DB; frontend build/lint và M03-scoped backend Ruff/Mypy PASS; full-repo lint findings được phân loại theo scope; staged secret review, commit/push, remote hash verification PASS. Chưa đánh dấu M03 nghiệm thu cho tới khi browser review và Git workflow hoàn tất.
 
 ## M04 — Hypervisor Integration
 

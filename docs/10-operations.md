@@ -1,5 +1,39 @@
-# Local operations
-> Current MVP operational notes. The target backend/frontend setup and environment samples will be separated in M02 as described in `docs/architecture/project-structure.md`; commands below are not evidence that target functionality exists.
+# Vận hành cục bộ
 
-PowerShell from D:\CyberLab. Inspect Python/node/git versions. Create backend venv, install pinned requirements after approval, run Alembic upgrade head and interactive admin bootstrap. Planned dev command from backend: python -m uvicorn app.main:app --host 127.0.0.1 --port 8000. Frontend npm ci then npm run dev -- --host 127.0.0.1. Vite proxy /api and /ws to backend. Commands are intended contracts, not yet implemented. Use one worker for collector. Avoid reload when live collector active.
-.env.example keys: DATABASE_URL, SESSION_TTL_MINUTES, ALLOWED_ORIGIN, VBOXMANAGE_PATH, VMRUN_PATH, INVENTORY_PATH, WAZUH_ENABLED=false, WAZUH_HOST, WAZUH_SSH_USER, WAZUH_SSH_KEY_PATH, WAZUH_KNOWN_HOSTS, WAZUH_ALERT_PATH, COLLECTOR_INTERVAL_SECONDS, DEMO_MODE=false. Never include actual secrets. Use local config allowlist for VM paths. Backup SQLite using SQLite backup API or stopped app; restore test separately. Stop frontend/backend cleanly; shut down guests gracefully. Troubleshooting: unknown VM state -> check adapter output; stale alerts -> check Agent/Manager/collector; memory pressure -> stop unused VM; no Kali connectivity -> review isolated network, never bridge vulnerable target. Document actual setup commands and versions after implementation.
+Hướng dẫn setup và môi trường riêng nằm tại [backend/README.md](../backend/README.md) và [frontend/README.md](../frontend/README.md). PostgreSQL là database chính theo [ADR-001](architecture/decisions/ADR-001-postgresql.md); M03 không triển khai Wazuh hoặc cấu hình hypervisor thật.
+
+## Phát triển trên Windows
+
+1. PostgreSQL chạy trực tiếp trên Windows Host; không dùng Docker hay tạo VM mới. Xác minh `psql --version` và `pg_isready`; M03 đã quan sát service PostgreSQL 18.7. Giữ listener ở `localhost`/loopback, chỉ cho `127.0.0.1/32` và `::1/128` trong `pg_hba.conf`; nếu chỉnh cấu hình, restart service trong thời điểm không có ứng dụng đang dùng.
+2. Với cài đặt mới, từ thư mục gốc chạy `powershell -ExecutionPolicy Bypass -File .\scripts\provision-local-postgres.ps1`. Mặc định script hỏi password role `postgres` tại prompt ẩn; truyền `-AdminUser <role>` để dùng PostgreSQL superuser khác. Script chỉ tạo database thiếu, từ chối database hiện hữu có owner không khớp, sinh riêng runtime/migration credentials non-superuser và ghi URL vào `backend/.env` ignored. Script kiểm tra PostgreSQL 18.7, cổng và loopback, không in credential. Với database M03 đã tồn tại từ cấu hình cũ, dùng `scripts\harden-local-postgres.ps1` để chuyển owner/grants mà không xóa hoặc tạo lại database; script sẽ hỏi xác thực admin ẩn.
+3. Nếu chưa có, tạo backend virtual environment bằng `py -3.14 -m venv backend\.venv`. Python 3.14.3 đã được kiểm tra; psycopg 3 upstream hỗ trợ Python 3.14 và PostgreSQL 18.
+4. Provisioning script tạo `backend/.env` bằng credential được sinh ngẫu nhiên. Không copy đè file hiện có, không in URL đầy đủ và không commit `.env`.
+5. Chỉ cài package backend/frontend sau khi được duyệt. `scripts/setup.ps1` cài requirements khi operator chủ động chạy; ứng dụng không tự cài dependency.
+6. Chạy migration rõ ràng, không tự động khi startup: `python -m app.tools.db_migrate --target test`, chạy PostgreSQL tests, rồi `python -m app.tools.db_migrate --target app` từ thư mục `backend`. Test migration và integration tests dùng schema tạm trong `cyberlab_test`, giữ nguyên schema/dữ liệu sẵn có; migration dùng `TEST_MIGRATION_DATABASE_URL` còn runtime tests dùng `TEST_DATABASE_URL`. App migration dùng `MIGRATION_DATABASE_URL`, runtime API dùng `DATABASE_URL`. Revision validation dựa trên Alembic graph, nâng revision cha hợp lệ lên head và từ chối revision/schema không tương thích hoặc branch không hỗ trợ.
+7. Tạo admin bằng `python -m app.bootstrap_admin`; username/display name được nhập tương tác và mật khẩu nhập ẩn, không có password mặc định.
+8. Khởi chạy cả hai từ repo root: `powershell -ExecutionPolicy Bypass -File .\scripts\start.ps1`; dừng bằng `scripts\stop.ps1`. Cả backend lẫn PostgreSQL chỉ bind loopback; launcher ghi PID/log vào `logs/` ignored.
+9. Kiểm tra `http://127.0.0.1:8000/api/v1/health`. Response chỉ có `{"status":"ok"}`; health không mở database connection. `/api/health` legacy trả cùng response.
+
+## Import dữ liệu SQLite legacy
+
+Không xóa/ghi đè `backend/data/cyberlab.sqlite3`. Importer chỉ mở nguồn read-only, mặc định dry-run và báo số dòng theo bảng. Đóng ứng dụng, tạo một bản sao nhất quán của SQLite và trỏ importer tới bản sao; test `--apply` chỉ trên PostgreSQL database riêng có hậu tố `_test`. So sánh số dòng, ID, timestamp, foreign-key checks và fingerprint nguồn. Import dữ liệu SQLite gốc vào `cyberlab` cần phê duyệt riêng của người dùng.
+
+Chạy backend tests bằng `python -m pytest tests -v` với `TEST_DATABASE_URL` trỏ tới `cyberlab_test`, tách biệt database chính. Test xác minh tên DB và role non-superuser, chạy trong schema tạm rồi chỉ xóa schema đó. Nếu URL chưa có, PostgreSQL integration suite thất bại rõ ràng; không trỏ test runner vào `DATABASE_URL` của ứng dụng. Kiểm tra cú pháp bytecode dùng cache nằm trong `.cache` đã ignore:
+
+Backend static checks: chạy Ruff và Mypy theo lệnh trong `backend/README.md`; frontend có `npm.cmd run lint --prefix frontend`. TypeScript type-check không áp dụng khi source vẫn là JavaScript/JSX.
+
+```powershell
+$cache = Join-Path (Get-Location) '.cache\python-bytecode'
+New-Item -ItemType Directory -Force -Path $cache | Out-Null
+backend\.venv\Scripts\python.exe -X "pycache_prefix=$cache" -m compileall -q backend\app backend\main.py
+```
+
+## Nghiên cứu tương thích Wazuh (2026-12-17)
+
+Rà soát chỉ đọc [yêu cầu Wazuh Manager chính thức](https://documentation.wazuh.com/current/installation-guide/wazuh-manager/index.html) và [yêu cầu quickstart chính thức](https://documentation.wazuh.com/current/quickstart.html) cho thấy tài liệu Wazuh 5.0.0 hiện liệt kê Ubuntu 24.04 và 26.04 cho Manager. Tài liệu đưa mức tối thiểu Manager là RAM 8 GB, 4 CPU cores và 20 GB disk; quickstart all-in-one yêu cầu RAM 8 GB, 4 vCPU và 120 GB storage cho 1–25 agents. Đây không phải hướng dẫn cài cho CyberLab.
+
+Tài liệu Manager hiện tại cũng nói Manager cần indexer credentials/certificates và kết nối Wazuh Indexer. Điều này mâu thuẫn với quyết định MVP chỉ triển khai Manager, không có Indexer. Guest Ubuntu và dung lượng trống chưa được xác minh bên trong guest; inventory/config local không chứng minh trạng thái guest. Ghi nhận mâu thuẫn về tương thích và tài nguyên để người dùng quyết định trước M07. Nghiên cứu này không cài package và không thay đổi VM hoặc mạng.
+
+## An toàn và inventory cục bộ
+
+Giữ `.env`, SQLite nguồn, PostgreSQL dump, VM inventory, VMX paths, UUID và báo cáo host-specific ở local. `infrastructure/assessment.md` được ignore vì chứa inventory host/VM; progress chia sẻ chỉ ghi giới hạn xác minh và quyết định còn mở. Không mở backend/database ra guest network, không bridge máy dễ tổn thương ra mạng vật lý và không đổi VM/mạng/firewall nếu chưa được duyệt.

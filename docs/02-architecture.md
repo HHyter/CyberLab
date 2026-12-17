@@ -1,14 +1,14 @@
 # Architecture
 > CyberLab Specification v2.0. This file owns the system architecture; repository layout is defined in `docs/architecture/project-structure.md`.
 
-React/TypeScript/Vite/Tailwind -> REST /api/v1 and authenticated WebSocket -> FastAPI API endpoints -> services -> repositories -> SQLAlchemy/SQLite. Services call typed VMware/VirtualBox/Wazuh integrations through adapters. Internal events coordinate post-commit notifications and realtime delivery. This is a modular monolith: one backend deployment with bounded workers; no external message broker. Blocking subprocess/SSH work stays outside the async event loop. Persist before broadcasting; reconnect fetches missed notifications through REST.
+React/TypeScript/Vite/Tailwind -> REST /api/v1 and authenticated WebSocket -> FastAPI API endpoints -> services -> repositories -> SQLAlchemy 2/Psycopg 3/PostgreSQL. PostgreSQL is the primary application database and uses Alembic migrations, JSONB and UTC timestamps. SQLite is read-only input to the explicitly invoked legacy data importer. Services call typed VMware/VirtualBox/Wazuh integrations through adapters. Internal events coordinate post-commit notifications and realtime delivery. This is a modular monolith: one backend deployment with bounded workers; no external message broker. Blocking subprocess/SSH work stays outside the async event loop. Persist before broadcasting; reconnect fetches missed notifications through REST.
 ```mermaid
 flowchart LR
  UI[React TypeScript UI] -->|REST /api/v1 and WebSocket| API[FastAPI endpoints]
  API --> S[Services]
  S --> R[Repositories]
  R --> M[SQLAlchemy models]
- M --> DB[(SQLite and Alembic migrations)]
+ M --> DB[(PostgreSQL via Psycopg 3)]
  S --> I[Typed integrations]
  I --> VM[VMware adapter]
  I --> VB[VirtualBox adapter]

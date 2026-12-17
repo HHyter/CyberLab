@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   Activity, AlertTriangle, ArrowUpRight, Bell, Check, CircleHelp, Clock3, Cpu,
   FileClock, LoaderCircle, LockKeyhole, Network, Play, Server, Shield,
@@ -14,7 +15,7 @@ function AlertsPage({ alerts, busy, onAcknowledge }) {
   const open = alerts.filter((item) => item.status === 'open').length;
   return <>
     <div className="metric-grid alert-metrics"><MetricCard title="Tất cả sự kiện" value={alerts.length} sub="Lưu gần nhất 300 sự kiện" icon={Bell} color="blue" detail="Event stream" /><MetricCard title="Chưa xác nhận" value={open} sub="Cần operator xem xét" icon={AlertTriangle} color={open ? 'red' : 'green'} detail="Trạng thái mở" /><MetricCard title="Mức cao (10–15)" value={alerts.filter((item) => item.level >= 10).length} sub="Theo severity của nguồn" icon={Shield} color="amber" detail="Mức cảnh báo" /><MetricCard title="Nguồn Wazuh" value={alerts.filter((item) => item.source === 'Wazuh').length} sub="Đã nhận qua API ingest" icon={ShieldCheck} color="violet" detail="Tích hợp tùy chọn" /></div>
-    <section className="panel alerts-table-panel"><div className="alerts-toolbar"><div className="filter-chips"><button onClick={() => setFilter('all')} className={`filter-chip ${filter === 'all' ? 'selected' : ''}`}>Tất cả <b>{alerts.length}</b></button><button onClick={() => setFilter('open')} className={`filter-chip ${filter === 'open' ? 'selected' : ''}`}>Chưa xác nhận <b>{open}</b></button><button onClick={() => setFilter('acknowledged')} className={`filter-chip ${filter === 'acknowledged' ? 'selected' : ''}`}>Đã tiếp nhận</button></div><span className="toolbar-hint">Dữ liệu demo được gắn nhãn riêng</span></div>
+    <section className="panel alerts-table-panel"><div className="alerts-toolbar"><div className="filter-chips"><button onClick={() => setFilter('all')} className={`filter-chip ${filter === 'all' ? 'selected' : ''}`}>Tất cả <b>{alerts.length}</b></button><button onClick={() => setFilter('open')} className={`filter-chip ${filter === 'open' ? 'selected' : ''}`}>Chưa xác nhận <b>{open}</b></button><button onClick={() => setFilter('acknowledged')} className={`filter-chip ${filter === 'acknowledged' ? 'selected' : ''}`}>Đã tiếp nhận</button></div><span className="toolbar-hint">Sự kiện được đọc từ PostgreSQL</span></div>
       <div className="alerts-table-head"><span>MỨC</span><span>SỰ KIỆN</span><span>AGENT / IP NGUỒN</span><span>THỜI GIAN</span><span>TRẠNG THÁI</span></div>
       {visible.map((alert) => <AlertRow key={alert.id} alert={alert} busy={busy} onAcknowledge={onAcknowledge} />)}
       {!visible.length && <EmptyState text="Không có cảnh báo phù hợp." />}

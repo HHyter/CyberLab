@@ -8,7 +8,6 @@ from pathlib import Path
 from fastapi import HTTPException
 
 from ..core.config import MODE
-from ..core.database import db_session, utc_now
 
 
 def hypervisor_executable(name: str) -> str | None:
@@ -20,9 +19,8 @@ def hypervisor_executable(name: str) -> str | None:
     return shutil.which(name)
 
 
-def list_vms() -> list[dict]:
-    with db_session() as db:
-        rows = [dict(row) for row in db.execute("SELECT * FROM vms ORDER BY hypervisor,name")]
+def list_vms(rows: list[dict]) -> list[dict]:
+    """Observe provider state for rows supplied by the repository layer."""
     if MODE != "live":
         return rows
 
@@ -56,9 +54,6 @@ def list_vms() -> list[dict]:
 
 def perform_vm_action(vm: dict, action: str) -> None:
     if MODE != "live":
-        with db_session() as db:
-            new_state = "running" if action == "start" else "poweredOff"
-            db.execute("UPDATE vms SET state=?,updated_at=? WHERE id=?", (new_state, utc_now(), vm["id"]))
         return
 
     hypervisor = vm["hypervisor"].casefold()
@@ -92,6 +87,3 @@ def perform_vm_action(vm: dict, action: str) -> None:
     if result.returncode != 0:
         detail = (result.stderr or result.stdout or "Lệnh hypervisor thất bại").strip()[-500:]
         raise HTTPException(status_code=502, detail=detail)
-    with db_session() as db:
-        state = "running" if action == "start" else "poweringDown"
-        db.execute("UPDATE vms SET state=?,updated_at=? WHERE id=?", (state, utc_now(), vm["id"]))

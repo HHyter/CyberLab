@@ -12,7 +12,7 @@ These rules apply to every agent working in this repository. The user’s milest
 ## Approved technology and deployment
 
 - Monorepo; modular monolith deployment.
-- Backend: Python, FastAPI, Pydantic, SQLAlchemy 2, Alembic, SQLite.
+- Backend: Python, FastAPI, Pydantic, SQLAlchemy 2, Alembic, PostgreSQL, Psycopg 3.
 - Frontend: React, TypeScript, Vite, Tailwind CSS. Recharts is used for charts where required by the approved UI specification.
 - Backend architecture: technical layers with API endpoints, schemas, services, repositories, models/database, integrations, events, realtime, workers, middleware, core, and utilities.
 - Frontend architecture: shared technical directories plus domain features; route pages compose features.
@@ -25,6 +25,9 @@ These rules apply to every agent working in this repository. The user’s milest
 - Endpoints handle HTTP, schemas validate and serialize, services coordinate business rules, repositories own database access, integrations implement typed adapters, and workers/events/realtime have separate responsibilities.
 - Use dependency injection and fake adapters in automated tests. Keep database access out of endpoints and feature business logic out of generic UI pages.
 - Keep SQLAlchemy models and Pydantic schemas separate. Use Alembic migrations in `backend/migrations/`; never silently change `docs/03-database.md`.
+- PostgreSQL is the primary application database. Use `DATABASE_URL` and Psycopg 3; bind database connections to loopback for the local MVP. SQLite is legacy migration input only and must be opened read-only by migration tooling.
+- Never run application migrations or legacy imports against a real/local dataset without explicit user approval. Automated PostgreSQL tests use a dedicated test database and must refuse any database not explicitly identified as a test database.
+- Runtime connections use a dedicated non-superuser role with table-scoped DML grants; it cannot create databases/schemas or update/delete audit records. Explicit app migrations use the separate `MIGRATION_DATABASE_URL` role. Each Alembic revision grants only the runtime DML needed for its tables; do not add broad default grants. Automated tests use only `TEST_DATABASE_URL`. Never place real database credentials in source, samples, process output, or Git history.
 - Use typed interfaces, UTC timestamps, validated inputs, pagination, allowlisted filters/sorts, and centralized safe errors. Protected routes enforce server-side RBAC.
 - Never invent VM status, alerts, metrics, or test results. Test/demo fixtures must be labeled and isolated from live records.
 
@@ -45,11 +48,14 @@ These rules apply to every agent working in this repository. The user’s milest
 
 1. Read the active milestone requirements and inspect repository state, dependencies, and relevant code.
 2. Before implementation, list scope, files, tasks, and measurable acceptance criteria in Vietnamese.
-3. Implement only the user-approved milestone. Preserve existing working source and user changes.
-4. Run applicable tests, lint, type checks, and build. Clearly mark each as PASS, FAIL, or NOT RUN with its command and result. Do not install missing tools unless approved.
-5. Review the change for secrets, unsafe paths/commands, API/schema drift, and scope creep.
-6. Update `TASKS.md`, `PROGRESS.md`, and `CHANGELOG.md` with verified facts.
-7. Report files, behavior, checks, blockers, and manual review steps. Stop and wait for user acceptance before the next milestone.
+3. From M03 onward, deliver product milestones as end-to-end vertical slices. Connect each required workflow across database schema/migration, SQLAlchemy model, repository, service, REST API, frontend page/components, real API client, validation/error handling, authorization, automated tests, and run/test instructions. Do not mark a slice complete while a required layer is a placeholder or disconnected.
+4. Add persistence layers when a feature needs stored data; otherwise state why they do not apply. Test PostgreSQL-dependent behavior on PostgreSQL, never a SQLite substitute.
+5. Use fixtures only inside isolated automated tests. Never present fixture/demo data as a completed live workflow or report a test as PASS without running it.
+6. Implement only the user-approved milestone. Preserve existing working source and user changes.
+7. Run applicable tests, lint, type checks, and build. Clearly mark each as PASS, FAIL, BLOCKED, or NOT RUN with its command and result. Do not install missing tools unless approved.
+8. Review the change for secrets, unsafe paths/commands, API/schema drift, and scope creep.
+9. Update `TASKS.md`, `PROGRESS.md`, and `CHANGELOG.md` with verified facts.
+10. Report files, behavior, checks, blockers, and manual review steps. Stop and wait for user acceptance before the next milestone.
 
 ## Git workflow
 

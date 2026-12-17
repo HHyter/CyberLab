@@ -1,0 +1,156 @@
+"""Pydantic request/response models for authentication."""
+
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+
+Username = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=64, pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")]
+DisplayName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+
+
+class LoginRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    username: Username
+    password: str = Field(min_length=1, max_length=1024)
+
+
+class ChangePasswordRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    current_password: str = Field(min_length=1, max_length=1024)
+    new_password: str = Field(min_length=12, max_length=256)
+
+
+class UserPublic(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    username: str
+    display_name: str
+    role: str
+
+
+class LoginResponse(BaseModel):
+    user: UserPublic
+    csrf_token: str
+
+
+class AuthMeResponse(LoginResponse):
+    permissions: list[str]
+
+
+class ApiError(BaseModel):
+    code: str
+    message: str
+    request_id: str
+
+
+class UserCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    username: Username
+    display_name: DisplayName
+    password: str = Field(min_length=12, max_length=256)
+    role_id: int = Field(gt=0)
+
+
+class UserUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    display_name: DisplayName | None = None
+    role_id: int | None = Field(default=None, gt=0)
+    active: bool | None = None
+
+    @model_validator(mode="after")
+    def reject_explicit_nulls(self):
+        if not self.model_fields_set:
+            raise ValueError("At least one update field is required.")
+        if any(getattr(self, field) is None for field in self.model_fields_set):
+            raise ValueError("Updated fields cannot be null.")
+        return self
+
+
+class UserListItem(BaseModel):
+    id: int
+    username: str
+    display_name: str
+    active: bool
+    role_id: int
+    role: str
+    created_at: str
+    updated_at: str
+
+
+class UserPage(BaseModel):
+    items: list[UserListItem]
+    total: int
+    page: int
+    page_size: int
+
+
+class RoleRead(BaseModel):
+    id: int
+    name: str
+    permissions: list[str]
+
+
+class RolePage(BaseModel):
+    items: list[RoleRead]
+    total: int
+
+
+class PermissionRead(BaseModel):
+    id: int
+    code: str
+
+
+class PermissionPage(BaseModel):
+    items: list[PermissionRead]
+    total: int
+
+
+class RoleUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    permission_codes: list[str] = Field(max_length=100)
+
+
+class AuditLogRead(BaseModel):
+    id: int
+    actor_id: int | None
+    action: str
+    entity_type: str
+    entity_id: str | None
+    result: str
+    details_json: dict | list | None
+    request_id: str | None
+    created_at: str
+
+
+class AuditLogPage(BaseModel):
+    items: list[AuditLogRead]
+    total: int
+    page: int
+    page_size: int
+
+
+class VMCounts(BaseModel):
+    total: int
+    running: int
+    stopped: int
+
+
+class HostMetrics(BaseModel):
+    cpu_percent: float | None
+    memory_percent: float | None
+    memory_used_gb: float | None
+    memory_total_gb: float | None
+
+
+class DashboardSummary(BaseModel):
+    source: str
+    vms: VMCounts
+    alerts_open: int
+    alerts_total: int
+    resources: HostMetrics
