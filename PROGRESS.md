@@ -40,8 +40,8 @@
 - **PASS — Bootstrap policy adjustment:** theo yêu cầu kiểm thử local, prompt first-admin chấp nhận 6–256 ký tự; kiểm thử xác nhận biên 5/6/12/257. Tạo user và đổi password qua API vẫn yêu cầu tối thiểu 12.
 - **PASS — Browser prior M03 check:** Admin login/session persistence sau reload, dashboard, users, roles, profile, audit, user CRUD, RBAC, logout và protected route đã được kiểm tra trước acceptance review trên PostgreSQL.
 - **BLOCKED — Browser final retest:** computer-use không kích hoạt được cửa sổ Chrome (`failed to activate captured window`) sau một lần refresh/retry; không đánh dấu UI final là PASS. App vẫn chạy để người dùng mở trực tiếp.
-- **BLOCKED — Final commit/push:** cần final staged review/secret scan và Git workflow; `gitleaks` không có trên host.
-- **PASS — Historical Git ancestry:** before acceptance changes, branch `feature/m03-authentication` tracked origin at `9f0d2af18e8c4141a97cfabeb224f04ba24c92d1`, based on existing branch history. `origin/main` remains `88253817c43c8d53de1d2b9e03e702e8e5190f13`; no merge/rebase/force-push performed.
+- **PASS — Final Git workflow:** staged diff check and custom secret scan passed; commit `5c10f7a4871d7d4e9c7d060142cd8b6e287e875a` was pushed fast-forward to `feature/m03-authentication`; `git ls-remote` matched the remote hash. `gitleaks` is not installed and is not reported as PASS.
+- **PASS — Git history preservation:** feature branch matched its remote before the change and shares existing repository history; `origin/main` remains `88253817c43c8d53de1d2b9e03e702e8e5190f13`. The branch was not rebased, force-pushed or merged with main.
 
 ## M01 — Infrastructure
 

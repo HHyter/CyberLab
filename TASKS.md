@@ -111,7 +111,7 @@ Kế hoạch này bám theo CyberLab Specification v2.0 trong `docs/architecture
 - [x] Bổ sung ESLint cho frontend và Ruff/Mypy cho backend slice M03; TypeScript type-check không áp dụng vì frontend là JavaScript/JSX.
 - [x] Thêm integration cases cho rate limiting, cookie flags, invalid credentials, Origin/CSRF, validation, self/last-admin protections, duplicate usernames, RBAC và session revocation.
 - [ ] Browser final acceptance sau hardening; **BLOCKED** do Chrome window activation thất bại hai lần. Ứng dụng đang chạy, manual acceptance hướng dẫn bên dưới acceptance report.
-- [ ] Hoàn tất staged review/secret review, commit và push acceptance changes sau browser review; secret scan cuối sẽ chạy trên staged diff.
+- [x] Final staged/diff/secret review PASS; commit `5c10f7a4871d7d4e9c7d060142cd8b6e287e875a` đã push fast-forward lên `feature/m03-authentication`, remote hash đã xác minh.
 - [x] Lịch sử branch M03 trước acceptance work đã commit/push; không force-push/merge main.
 
 **Tiêu chí nghiệm thu:** Browser workflows phải được lặp lại sau hardening quyền app role; app DB do migration role quản lý; app role không có CREATE database/schema, không sửa/xóa audit rows; integration suite PASS trên PostgreSQL test DB; frontend build/lint và M03-scoped backend Ruff/Mypy PASS; full-repo lint findings được phân loại theo scope; staged secret review, commit/push, remote hash verification PASS. Chưa đánh dấu M03 nghiệm thu cho tới khi browser review và Git workflow hoàn tất.

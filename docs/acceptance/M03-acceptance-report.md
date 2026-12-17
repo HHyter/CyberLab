@@ -58,8 +58,8 @@ Acceptance review bổ sung Alembic revision `20261217_02`, tách role runtime `
 | TEST-003 | TC-TEST-003 | Backend lint/type-check/compile validation không có lỗi thuộc M03. | Ruff trên M03 scope PASS; Mypy 29 source files PASS; compileall với pycache redirect vào `.cache/python-bytecode` PASS; PowerShell parser 4 scripts PASS. | PASS |
 | TEST-004 | TC-TEST-004 | Full backend lint không có lỗi. | Ruff trên toàn `app tests migrations` báo 7 findings có trước trong code bootstrap/legacy chưa sửa: import order tại `api/router.py`, `api/routes/alerts.py`, `api/routes/vms.py`, `core/settings.py`, `main.py`; unused import tại `core/database.py`; import order tại `tests/test_bootstrap.py`. | FAIL |
 | TEST-005 | TC-TEST-005 | Frontend TypeScript type-check được chạy nếu source dùng TypeScript. | Frontend M03 hiện là JavaScript/JSX; không có TypeScript source/config. | NOT RUN |
-| GIT-001 | TC-GIT-001 | Giữ ancestry origin, không force push/rebase/merge main. | Trước acceptance edits, local/remote feature HEAD là `9f0d2af18e8c4141a97cfabeb224f04ba24c92d1`; `origin/main` là `88253817c43c8d53de1d2b9e03e702e8e5190f13`. Không rewrite hoặc merge. | PASS |
-| GIT-002 | TC-GIT-002 | Acceptance report/fixes được rà soát, commit/push lên feature branch và remote hash xác minh. | Chưa hoàn tất final staged review, commit/push. | BLOCKED |
+| GIT-001 | TC-GIT-001 | Giữ feature history; không force push/rebase/merge main. | Local feature ban đầu khớp remote `9f0d2af18e8c4141a97cfabeb224f04ba24c92d1`; main vẫn `88253817c43c8d53de1d2b9e03e702e8e5190f13`. Feature có common ancestor lịch sử và đã được fast-forward; không rewrite, rebase hoặc merge main. | PASS |
+| GIT-002 | TC-GIT-002 | Acceptance report/fixes được rà soát, commit/push lên feature branch và remote hash xác minh. | Commit `5c10f7a4871d7d4e9c7d060142cd8b6e287e875a` được push; `git ls-remote` xác nhận cùng hash trên [`feature/m03-authentication`](https://github.com/HHyter/CyberLab/tree/feature/m03-authentication). Working tree sạch. | PASS |
 
 ## Known issues
 
