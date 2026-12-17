@@ -6,9 +6,9 @@ import socket
 import threading
 import time
 import unittest
+from unittest.mock import patch
 from urllib.error import URLError
 from urllib.request import urlopen
-from unittest.mock import patch
 
 import uvicorn
 

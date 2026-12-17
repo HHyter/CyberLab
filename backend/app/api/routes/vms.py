@@ -3,7 +3,8 @@ from sqlalchemy.orm import Session
 
 from ...database.engine import get_session
 from ...schemas.requests import ActionRequest
-from ...services.legacy import run_vm_action, vms as list_vms
+from ...services.legacy import run_vm_action
+from ...services.legacy import vms as list_vms
 from ..v1.dependencies import AuthContext, require_csrf, require_permission
 
 router = APIRouter(prefix="/api/vms")

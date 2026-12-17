@@ -4,8 +4,6 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
-from .config import CONFIG_DIR
-
 
 def utc_now() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")

@@ -4,7 +4,6 @@ import os
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8000
 

@@ -8,7 +8,9 @@ from sqlalchemy.orm import Session
 from ...core.config import INGEST_TOKEN
 from ...database.engine import get_session
 from ...schemas.requests import AlertIngest
-from ...services.legacy import acknowledge_alert as acknowledge, alerts as list_alerts, ingest_alert
+from ...services.legacy import acknowledge_alert as acknowledge
+from ...services.legacy import alerts as list_alerts
+from ...services.legacy import ingest_alert
 from ..v1.dependencies import AuthContext, require_csrf, require_permission
 
 router = APIRouter(prefix="/api/alerts")
