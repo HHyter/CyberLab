@@ -32,6 +32,12 @@ coverage/
 *.pid
 .cache/
 logs/
+*.dump
+*.backup
+*.bak
+*.sql.gz
+.pgpass
+pgpass.conf
 
 # Machine-specific lab files contain local VM paths, UUIDs, network details,
 # or MVP demo records. Publish sanitized examples only after review.

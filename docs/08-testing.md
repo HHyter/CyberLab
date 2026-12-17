@@ -1,11 +1,11 @@
 # Test and acceptance plan
 > CyberLab Specification v2.0. These acceptance cases remain in force; test infrastructure is introduced only in its approved milestone.
 
-pytest unit/integration with temp SQLite and fake adapters; Vitest/React Testing Library; npm build; optional Playwright. No live VM operations in default suite. Manual authorized smoke tests separate.
+Backend unit/integration tests use a dedicated PostgreSQL test database (never `cyberlab`) and fake adapters; frontend API client tests use Node's built-in test runner; Vite production build; browser acceptance is manual. SQLite is allowed only as a copied legacy-import fixture opened read-only. No live VM operations or application-database tests in the default suite. Manual authorized smoke tests are separate.
 | ID | Test | Expected |
 |---|---|---|
-| T01 | login valid/invalid/disabled | session or generic rejection |
-| T02 | no session / viewer mutation | 401/403 |
+| T01 | login valid/invalid/disabled | session or generic rejection; Argon2id verified against PostgreSQL test DB |
+| T02 | no session / viewer mutation | 401/403, deny-by-default against PostgreSQL test DB |
 | T03 | CSRF / foreign Origin | rejected |
 | T04 | user CRUD / duplicate username | validation/conflict |
 | T05 | inventory both adapters | four configured entries, real state or unknown |
@@ -26,9 +26,12 @@ pytest unit/integration with temp SQLite and fake adapters; Vitest/React Testing
 | T20 | simulation correlation | unrelated alerts not auto-linked |
 | T21 | CSV | filtered, formula-safe |
 | T22 | audit | actor/action/result persisted |
-| T23 | restart backend | data survives |
+| T23 | restart backend | PostgreSQL data survives |
 | T24 | frontend build | passes |
-| T25 | bootstrap settings / health | non-loopback host and invalid port rejected before listen; `/api/v1/health` returns only `{"status":"ok"}` over loopback without initializing the local database |
+| T25 | bootstrap settings / health | non-loopback app host and invalid port rejected before listen; `/api/v1/health` returns only `{"status":"ok"}` over loopback without opening a database connection |
+| T26 | Alembic and PostgreSQL schema | clean upgrade/downgrade on dedicated test DB; JSONB, timestamp, FK, unique and index checks pass |
+| T27 | SQLite legacy importer | read-only dry-run and copied-file import into PostgreSQL test DB preserve row counts, IDs, audit fields and timestamp meaning; rerun is safely rejected/idempotent |
+| T28 | PostgreSQL role and URL safety | application URL is loopback and non-superuser; missing, malformed, or non-local URLs fail safely |
 | L01 | approved real VM start/stop each platform | verified observed state |
 | L02 | isolated Kali SSH test | real Wazuh alert + toast |
 | L03 | analyst incident workflow | resolved/closed with audit |

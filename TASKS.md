@@ -6,8 +6,9 @@ Kế hoạch này bám theo CyberLab Specification v2.0 trong `docs/architecture
 
 - [x] **M00 — Architecture Standardization & Documentation Synchronization:** tài liệu đã được nghiệm thu và commit `5a58d48` đã push lên `feature/m00-architecture` ngày 2026-12-17; nhánh dựa trên `origin/main`, không force-push/merge.
 - [x] **M01 — Infrastructure:** hoàn tất khảo sát chỉ đọc ngày 2026-12-17; báo cáo inventory chi tiết được giữ local/ignored theo quy tắc bảo vệ dữ liệu VM.
-- [x] **M02 — Project Bootstrap:** hoàn tất bootstrap trên `feature/m02-bootstrap`; commit/push sau kiểm tra cuối.
-- [ ] **M03–M14:** chưa bắt đầu; ngoài phạm vi hiện tại.
+- [x] **M02 — Project Bootstrap:** hoàn tất bootstrap trên `feature/m02-bootstrap`; commit và push đã hoàn thành.
+- [ ] **M03 — PostgreSQL, Authentication and Access Management:** vertical slice end-to-end đã chạy và được kiểm tra trên `feature/m03-authentication`; PostgreSQL 18.7 local-only, hai database và role ứng dụng đã provision; đang hoàn tất Git Workflow, chờ nghiệm thu M03.
+- [ ] **M04–M14:** chưa bắt đầu.
 
 ## M00 — Architecture Standardization & Documentation Synchronization
 
@@ -82,14 +83,31 @@ Kế hoạch này bám theo CyberLab Specification v2.0 trong `docs/architecture
 
 **Branch:** `feature/m03-authentication`
 
-- [ ] Thêm SQLAlchemy 2, Pydantic models/schemas, repository/service boundaries và Alembic trong `backend/migrations/`.
-- [ ] Tạo migration theo `docs/03-database.md`, SQLite foreign keys/WAL và UTC timestamps.
-- [ ] Bootstrap admin tương tác; không có mật khẩu mặc định; Argon2id password hash.
-- [ ] Sessions: opaque random token, DB lưu hash, expiry/revoke, HttpOnly SameSite cookie, CSRF/Origin, login rate limit.
-- [ ] Seed bốn roles/permissions đã đặc tả; enforce deny-by-default RBAC.
-- [ ] Test migration/auth/session/RBAC trên SQLite tạm.
+- [x] Kiểm kê source hiện tại và phân biệt bootstrap M02, code legacy, code M03 mới, runtime hoạt động và phần chưa triển khai.
+- [x] Thêm PostgreSQL schema/migration, SQLAlchemy 2.0, Psycopg 3, repositories/services, Pydantic schemas và giới hạn app role non-superuser/loopback.
+- [x] Chuyển runtime persistence khỏi SQLite; tạo importer SQLite read-only, dry-run mặc định, chỉ ghi vào database tên `_test`; không migrate database local thật.
+- [x] Thêm bootstrap admin tương tác, Argon2id, session hash/expiry/revocation, CSRF/Origin, rate limit và audit authentication.
+- [x] Thêm login/logout/protected routes, dashboard API, user CRUD, role-permission management, profile/password change và audit API.
+- [x] Tích hợp Login, app shell, protected navigation, Overview, Users, Roles, Profile và Audit Logs với API thật; không seed dữ liệu demo.
+- [x] Tắt VM lifecycle action giả; dashboard ghi rõ trạng thái VM là snapshot lưu trong DB, có thể stale.
+- [x] Thêm backend unit tests, frontend API client tests và PostgreSQL integration suite chạy trên schema PostgreSQL cô lập.
+- [x] Xác minh PostgreSQL 18.7 service, `listen_addresses`, `pg_hba.conf`, cổng và listener runtime; chỉ `127.0.0.1:5432`/`[::1]:5432`, không cần restart.
+- [x] Tạo script provisioning local có prompt mật khẩu ẩn, chỉ tạo DB thiếu, giữ nguyên DB hiện hữu, tạo role non-superuser và ghi `.env` ignored; người dùng đã chạy thành công.
+- [x] Tạo `cyberlab`, `cyberlab_test` và role `cyberlab_app` non-superuser; cả hai URL được xác minh kết nối bằng role không phải superuser.
+- [x] Chạy Alembic trên schema kiểm thử cô lập, migration/schema check trên `cyberlab`, migration trên schema trống của `cyberlab_test` và PostgreSQL integration tests; không ghi đè dữ liệu có trước.
+- [x] Kiểm thử SQLite importer trên bản sao trong `cyberlab_test`; counts và toàn bộ giá trị khớp, hash SQLite nguồn không đổi; không import vào `cyberlab`.
+- [x] Khởi động API/UI; Health API trả HTTP 200 và trang Login đã mở trên browser.
+- [x] Tạo first Admin qua prompt ẩn; người dùng đăng nhập thành công trên browser.
+- [x] Browser: login, session persistence sau reload, Dashboard, Users listing, Roles matrix, Profile và Audit Logs tải dữ liệu PostgreSQL thật.
+- [x] Browser: tạo, cập nhật và vô hiệu hóa tài khoản UI test; tài khoản được để disabled trong `cyberlab`, audit trail được giữ lại.
+- [x] Browser: đổi quyền `viewer alerts:triage`, lưu và khôi phục quyền ban đầu; Audit Logs ghi nhận cả hai lần lưu.
+- [x] Browser: logout quay về Login; mở trực tiếp `/profile` khi đã logout được chuyển về Login.
+- [x] Browser Audit Logs xác nhận các sự kiện bootstrap/login, user create/update/disable và role permission update; không ghi password/session token.
+- [x] Bổ sung ESLint cho frontend và Ruff/Mypy cho backend slice M03; TypeScript type-check không áp dụng vì frontend là JavaScript/JSX.
+- [x] Rà soát toàn bộ staged diff; `git diff --cached --check` và kiểm tra secrets/local data đều PASS.
+- [ ] Commit và push branch theo Git Workflow; xác minh remote hash.
 
-**Tiêu chí nghiệm thu:** migration không ghi đè local DB; login/401/403/CSRF/disabled-user tests pass; không lưu token/password rõ; audit auth được ghi.
+**Tiêu chí nghiệm thu:** Browser login/session persistence/logout/protected route, các trang đọc, user create/update/disable, role permission save/restore và audit PASS trên ứng dụng PostgreSQL local. Login/logout, 401/403, CSRF, disabled-user, user CRUD, role permissions/RBAC, audit và migration PASS trong PostgreSQL automated tests; SQLite importer chỉ chạy trên bản sao trong `cyberlab_test`, giữ nguyên nguồn. Frontend build/lint và backend lint/type-check PASS. Staged review/secrets PASS; commit/push đang chờ xác minh remote, không force-push/merge main.
 
 ## M04 — Hypervisor Integration
 

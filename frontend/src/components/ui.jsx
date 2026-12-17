@@ -1,6 +1,6 @@
 import {
   Activity, ArrowUpRight, Check, Cpu, FileClock, LoaderCircle, Play,
-  Server, ShieldCheck, Square,
+  Server, Square,
 } from 'lucide-react';
 import { formatDate, stateLabel } from '../utils/format.js';
 function MetricCard({ title, value, sub, icon: Icon, color, detail }) {
@@ -11,7 +11,7 @@ function PanelHeader({ title, subtitle, action, onAction }) {
   return <div className="panel-header"><div><h2>{title}</h2><p>{subtitle}</p></div>{action && <button className="text-action" onClick={onAction}>{action}<ArrowUpRight size={14} /></button>}</div>;
 }
 
-function VmRow({ vm, compact = false, busy, onAction }) {
+function VmRow({ vm, compact = false, busy, onAction, readOnly = false }) {
   const running = ['running', 'poweron'].includes((vm.state || '').toLowerCase());
   return <div className={`vm-row ${compact ? 'vm-row-compact' : ''}`}>
     <div className={`vm-avatar ${vm.hypervisor?.toLowerCase() === 'vmware' ? 'vmware' : ''}`}><Server size={18} /></div>
@@ -23,6 +23,7 @@ function VmRow({ vm, compact = false, busy, onAction }) {
       {running ? <button className="action-button stop-action" disabled={busy} onClick={() => onAction(vm, 'shutdown')}><Square size={13} />Tắt mềm</button> : <button className="action-button start-action" disabled={busy} onClick={() => onAction(vm, 'start')}><Play size={13} />Khởi động</button>}
       {busy === vm.id && <LoaderCircle className="spin action-spinner" size={16} />}
     </div>}
+    {!compact && readOnly && <div className="vm-actions"><span className="slice-muted">Planned for M05</span></div>}
   </div>;
 }
 

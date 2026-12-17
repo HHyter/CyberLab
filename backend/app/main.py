@@ -2,23 +2,28 @@
 
 from collections.abc import Callable
 from contextlib import asynccontextmanager
+from uuid import uuid4
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from fastapi.exceptions import RequestValidationError
+from sqlalchemy.exc import SQLAlchemyError
 
 from .api.router import api_router
+from .api.v1.dependencies import AuthAPIError
 from .core.config import ALLOWED_ORIGINS
-from .core.database import initialize_db
 from .core.settings import get_settings
 
 
-def create_app(database_initializer: Callable[[], None] = initialize_db) -> FastAPI:
-    """Build the application; tests can inject a no-op initializer."""
+def create_app(database_initializer: Callable[[], None] | None = None) -> FastAPI:
+    """Build the application without mutating databases or running migrations at startup."""
     get_settings()
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
-        database_initializer()
+        if database_initializer is not None:
+            database_initializer()
         yield
 
     application = FastAPI(
@@ -30,10 +35,76 @@ def create_app(database_initializer: Callable[[], None] = initialize_db) -> Fast
     application.add_middleware(
         CORSMiddleware,
         allow_origins=ALLOWED_ORIGINS,
-        allow_credentials=False,
-        allow_methods=["GET", "POST", "PUT"],
-        allow_headers=["Authorization", "Content-Type"],
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
     )
+
+    @application.middleware("http")
+    async def add_request_id(request, call_next):
+        request.state.request_id = str(uuid4())
+        response = await call_next(request)
+        response.headers["X-Request-ID"] = request.state.request_id
+        return response
+
+    @application.exception_handler(AuthAPIError)
+    async def auth_error_handler(request, exc: AuthAPIError):
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={
+                "code": exc.code,
+                "message": exc.message,
+                "request_id": request.state.request_id,
+            },
+            headers=exc.headers,
+        )
+
+    @application.exception_handler(SQLAlchemyError)
+    async def database_error_handler(request, _exc: SQLAlchemyError):
+        return JSONResponse(
+            status_code=503,
+            content={
+                "code": "database_unavailable",
+                "message": "Database service is unavailable.",
+                "request_id": request.state.request_id,
+            },
+        )
+
+    @application.exception_handler(RequestValidationError)
+    async def validation_error_handler(request: Request, exc: RequestValidationError):
+        return JSONResponse(
+            status_code=422,
+            content={
+                "code": "validation_error",
+                "message": "Request data is invalid.",
+                "request_id": request.state.request_id,
+                "details": [
+                    {"field": ".".join(str(part) for part in error["loc"]), "code": error["type"]}
+                    for error in exc.errors()
+                ],
+            },
+        )
+
+    @application.exception_handler(HTTPException)
+    async def http_error_handler(request: Request, exc: HTTPException):
+        codes = {401: "unauthorized", 403: "forbidden", 404: "not_found", 409: "conflict", 429: "rate_limited", 503: "service_unavailable"}
+        public_message = {
+            401: "Authentication is required.",
+            403: "The request is not permitted.",
+            404: "The requested resource was not found.",
+            429: "Too many requests. Try again later.",
+            503: "A required service is unavailable.",
+        }.get(exc.status_code, "The request could not be completed.")
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={
+                "code": codes.get(exc.status_code, "request_failed"),
+                "message": public_message,
+                "request_id": request.state.request_id,
+            },
+            headers=exc.headers,
+        )
+
     application.include_router(api_router)
     return application
 

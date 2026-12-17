@@ -1,0 +1,111 @@
+import { useCallback, useEffect, useState } from 'react';
+import { api } from '../../services/api.js';
+
+const EMPTY_FORM = { username: '', display_name: '', password: '', role_id: '' };
+
+export default function UsersPage({ currentUser }) {
+  const [users, setUsers] = useState([]);
+  const [roles, setRoles] = useState([]);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [editingId, setEditingId] = useState(null);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [savingId, setSavingId] = useState(null);
+
+  const load = useCallback(async () => {
+    setBusy(true);
+    try {
+      const [userResult, roleResult] = await Promise.all([
+        api('/api/v1/users?page=1&page_size=100'),
+        api('/api/v1/roles'),
+      ]);
+      setUsers(userResult.items);
+      setRoles(roleResult.items);
+      setError('');
+    } catch (reason) {
+      setError(reason.message);
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  function startEdit(user) {
+    setEditingId(user.id);
+    setForm({ username: user.username, display_name: user.display_name, password: '', role_id: String(user.role_id) });
+    setNotice('');
+  }
+
+  function resetForm() {
+    setEditingId(null);
+    setForm(EMPTY_FORM);
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+    setError('');
+    setNotice('');
+    const body = editingId
+      ? { display_name: form.display_name, role_id: Number(form.role_id) }
+      : { ...form, role_id: Number(form.role_id) };
+    setBusy(true);
+    try {
+      await api(editingId ? `/api/v1/users/${editingId}` : '/api/v1/users', {
+        method: editingId ? 'PATCH' : 'POST',
+        body: JSON.stringify(body),
+      });
+      setNotice(editingId ? 'User updated.' : 'User created.');
+      resetForm();
+      await load();
+    } catch (reason) {
+      setError(reason.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function setActive(user, active) {
+    const verb = active ? 'Enable' : 'Disable';
+    if (!window.confirm(`${verb} ${user.username}?${active ? '' : ' Existing sessions will be revoked.'}`)) return;
+    setError('');
+    setNotice('');
+    setSavingId(user.id);
+    try {
+      if (active) {
+        await api(`/api/v1/users/${user.id}`, { method: 'PATCH', body: JSON.stringify({ active: true }) });
+      } else {
+        await api(`/api/v1/users/${user.id}`, { method: 'DELETE' });
+      }
+      setNotice(active ? 'User enabled.' : 'User disabled and sessions revoked.');
+      await load();
+    } catch (reason) {
+      setError(reason.message);
+    } finally {
+      setSavingId(null);
+    }
+  }
+
+  return (
+    <div className="slice-page">
+      <header className="slice-page-heading"><div><p className="slice-eyebrow">ACCESS CONTROL</p><h1>User management</h1><p className="slice-muted">Create accounts, assign one of the four seeded roles, update profiles, or disable access.</p></div><span className="slice-count">{users.length} users</span></header>
+      {error && <div className="slice-alert" role="alert">{error}</div>}
+      {notice && <div className="slice-success" role="status">{notice}</div>}
+      <section className="slice-panel">
+        <div className="slice-panel-heading"><div><h2>{editingId ? 'Edit user' : 'Create user'}</h2><p>Passwords are hashed with Argon2id and never returned by the API.</p></div>{editingId && <button className="slice-button" type="button" onClick={resetForm}>Cancel edit</button>}</div>
+        <form className="slice-form slice-user-form" onSubmit={submit}>
+          <label>Username<input required minLength={3} maxLength={64} pattern="[A-Za-z0-9][A-Za-z0-9_.-]*" disabled={Boolean(editingId)} value={form.username} onChange={(event) => setForm({ ...form, username: event.target.value })} /></label>
+          <label>Display name<input required minLength={1} maxLength={120} value={form.display_name} onChange={(event) => setForm({ ...form, display_name: event.target.value })} /></label>
+          {!editingId && <label>Initial password<input type="password" required minLength={12} maxLength={256} autoComplete="new-password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} /></label>}
+          <label>Role<select required value={form.role_id} onChange={(event) => setForm({ ...form, role_id: event.target.value })}><option value="">Choose role</option>{roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}</select></label>
+          <button className="slice-primary" disabled={busy || roles.length === 0}>{editingId ? 'Save changes' : 'Create account'}</button>
+        </form>
+      </section>
+      <section className="slice-panel">
+        <div className="slice-panel-heading"><div><h2>Accounts</h2><p>Only active accounts can start sessions.</p></div><button className="slice-button" onClick={load} disabled={busy}>Refresh</button></div>
+        {busy && !users.length ? <div className="slice-state">Loading users…</div> : users.length === 0 ? <div className="slice-state">No users found.</div> : <div className="slice-table-wrap"><table className="slice-table"><thead><tr><th>Username</th><th>Display name</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody>{users.map((user) => <tr key={user.id}><td><strong>{user.username}</strong>{user.id === currentUser.id && <small className="slice-inline-tag">You</small>}</td><td>{user.display_name}</td><td><span className="slice-role-tag">{user.role}</span></td><td><span className={`slice-status ${user.active ? 'is-active' : 'is-disabled'}`}>{user.active ? 'Active' : 'Disabled'}</span></td><td><div className="slice-row-actions"><button className="slice-link" disabled={savingId === user.id} onClick={() => startEdit(user)}>Edit</button>{user.active ? <button className="slice-link danger" disabled={savingId === user.id} onClick={() => setActive(user, false)}>Disable</button> : <button className="slice-link" disabled={savingId === user.id} onClick={() => setActive(user, true)}>Enable</button>}</div></td></tr>)}</tbody></table></div>}
+      </section>
+    </div>
+  );
+}

@@ -4,7 +4,7 @@ Frontend MVP hiện dùng React, JavaScript và Vite. Việc chuyển sang TypeS
 
 ## Điều kiện và dependency
 
-Node.js 24.14.0 và npm 11.9.0 có sẵn trên host hiện tại. `frontend/node_modules` đã tồn tại. Không cài hoặc cập nhật package khi chưa được duyệt.
+Node.js 24.14.0 và npm 11.9.0 có sẵn trên host hiện tại. `frontend/node_modules` đã tồn tại. Bộ test API client dùng Node built-in test runner, không cần cài thêm package.
 
 Sau khi dependency installation được duyệt, chạy từ thư mục gốc repo:
 
@@ -16,11 +16,10 @@ npm.cmd ci --prefix frontend
 
 ## Chạy và build
 
-Khởi chạy backend riêng trước, sau đó mở cửa sổ PowerShell thứ hai để chạy frontend:
+Khởi chạy cả backend và frontend từ thư mục gốc bằng:
 
 ```powershell
-Push-Location frontend
-try { npm.cmd run dev -- --host 127.0.0.1 } finally { Pop-Location }
+powershell -ExecutionPolicy Bypass -File .\scripts\start.ps1
 ```
 
 Mặc định Vite bind vào `127.0.0.1:5173`. Build production bundle bằng lệnh:
@@ -30,3 +29,15 @@ npm.cmd run build --prefix frontend
 ```
 
 Frontend không chứa credential backend và không proxy tới guest hoặc mạng công cộng.
+
+## Automated test
+
+```powershell
+npm.cmd test --prefix frontend
+```
+
+Các test bao phủ same-origin cookies, CSRF header, lỗi xác thực và xử lý lỗi mạng của API client. Luồng trang cần backend/PostgreSQL được xác minh riêng bằng PostgreSQL integration suite và browser acceptance.
+
+## Lint và type-check
+
+`npm.cmd run lint --prefix frontend` kiểm tra các trang React/JSX thuộc slice M03, app shell và API client. Frontend hiện là JavaScript/JSX, không có `.ts`/`.tsx`, do đó TypeScript type-check không áp dụng. Python backend M03 có Ruff lint và Mypy type-check theo hướng dẫn trong `backend/README.md`.

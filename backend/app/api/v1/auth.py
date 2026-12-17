@@ -1,0 +1,348 @@
+"""Login, profile, user management, roles, and audit REST endpoints."""
+
+import os
+
+from fastapi import APIRouter, Depends, Query, Request, Response
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+
+from ...core.rate_limit import LoginRateLimiter
+from ...core.security import csrf_token
+from ...database.engine import get_session
+from ...models.identity import User
+from ...repositories.auth import audit_logs, list_permissions, list_roles
+from ...schemas.auth import (
+    AuditLogPage,
+    AuditLogRead,
+    AuthMeResponse,
+    ChangePasswordRequest,
+    DashboardSummary,
+    LoginRequest,
+    LoginResponse,
+    PermissionPage,
+    PermissionRead,
+    RolePage,
+    RoleRead,
+    RoleUpdateRequest,
+    UserCreateRequest,
+    UserListItem,
+    UserPage,
+    UserPublic,
+    UserUpdateRequest,
+)
+from ...services import auth as auth_service
+from ...services import users as user_service
+from .dependencies import (
+    SESSION_COOKIE,
+    AuthAPIError,
+    AuthContext,
+    get_auth_context,
+    permission_codes,
+    request_id,
+    require_csrf,
+    require_origin,
+    require_permission,
+)
+
+router = APIRouter(prefix="/api/v1")
+login_limiter = LoginRateLimiter()
+_PAGE_SIZE_MAX = 100
+
+
+def _user_public(user: User) -> UserPublic:
+    return UserPublic(
+        id=user.id,
+        username=user.username,
+        display_name=user.display_name,
+        role=user.role.name,
+    )
+
+
+def _user_item(user: User) -> UserListItem:
+    return UserListItem(
+        id=user.id,
+        username=user.username,
+        display_name=user.display_name,
+        active=user.active,
+        role_id=user.role_id,
+        role=user.role.name,
+        created_at=user.created_at.isoformat(),
+        updated_at=user.updated_at.isoformat(),
+    )
+
+
+def _require_admin(context: AuthContext = Depends(require_permission("users:manage"))) -> AuthContext:
+    return context
+
+
+def _handle_user_error(error: Exception) -> None:
+    if isinstance(error, user_service.UserNotFoundError):
+        raise AuthAPIError(404, "not_found", "User was not found.") from error
+    if isinstance(error, user_service.RoleNotFoundError):
+        raise AuthAPIError(422, "invalid_role", str(error)) from error
+    if isinstance(error, user_service.UserConflictError):
+        raise AuthAPIError(409, "conflict", str(error)) from error
+    raise error
+
+
+@router.post("/auth/login", response_model=LoginResponse)
+def login(payload: LoginRequest, request: Request, response: Response, db: Session = Depends(get_session)):
+    require_origin(request)
+    normalized_username = payload.username.casefold()
+    remote = request.client.host if request.client else "unknown"
+    ip_key = f"{remote}:ip"
+    account_key = f"{remote}:account:{normalized_username}"
+    ip_allowed, ip_retry = login_limiter.allow(ip_key)
+    account_allowed, account_retry = login_limiter.allow(account_key)
+    req_id = request_id(request)
+    if not ip_allowed or not account_allowed:
+        try:
+            auth_service.record_rate_limited_login(db, normalized_username, req_id)
+        except SQLAlchemyError as exc:
+            db.rollback()
+            raise AuthAPIError(503, "database_unavailable", "Authentication storage is unavailable.") from exc
+        raise AuthAPIError(
+            429,
+            "rate_limited",
+            "Too many login attempts. Try again later.",
+            headers={"Retry-After": str(max(ip_retry, account_retry))},
+        )
+
+    try:
+        issued = auth_service.login(db, normalized_username, payload.password, req_id)
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise AuthAPIError(503, "database_unavailable", "Authentication storage is unavailable.") from exc
+    if issued is None:
+        raise AuthAPIError(401, "invalid_credentials", "Username or password is incorrect.")
+
+    login_limiter.clear(ip_key)
+    login_limiter.clear(account_key)
+    secure_cookie = request.url.scheme == "https" or os.getenv("CYBERLAB_COOKIE_SECURE", "").casefold() == "true"
+    response.set_cookie(
+        key=SESSION_COOKIE,
+        value=issued.token,
+        max_age=int(auth_service.SESSION_LIFETIME.total_seconds()),
+        httponly=True,
+        secure=secure_cookie,
+        samesite="strict",
+        path="/",
+    )
+    user = _user_public(issued.user)
+    return LoginResponse(user=user, csrf_token=csrf_token(issued.token))
+
+
+@router.post("/auth/logout", status_code=204)
+def logout(
+    request: Request,
+    response: Response,
+    context: AuthContext = Depends(require_csrf),
+    db: Session = Depends(get_session),
+) -> Response:
+    try:
+        auth_service.logout(db, context, request_id(request))
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise AuthAPIError(503, "database_unavailable", "Authentication storage is unavailable.") from exc
+    response.delete_cookie(SESSION_COOKIE, path="/", httponly=True, samesite="strict")
+    response.status_code = 204
+    return response
+
+
+@router.get("/auth/me", response_model=AuthMeResponse)
+def me(context: AuthContext = Depends(get_auth_context)) -> AuthMeResponse:
+    return AuthMeResponse(
+        user=_user_public(context.user),
+        csrf_token=csrf_token(context.token),
+        permissions=permission_codes(context.user),
+    )
+
+
+@router.post("/auth/password", status_code=204)
+def change_password(
+    payload: ChangePasswordRequest,
+    request: Request,
+    response: Response,
+    context: AuthContext = Depends(require_csrf),
+    db: Session = Depends(get_session),
+) -> Response:
+    try:
+        changed = auth_service.change_password(
+            db,
+            context,
+            payload.current_password,
+            payload.new_password,
+            request_id(request),
+        )
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise AuthAPIError(503, "database_unavailable", "Authentication storage is unavailable.") from exc
+    if not changed:
+        raise AuthAPIError(400, "password_rejected", "Current password is incorrect.")
+    response.delete_cookie(SESSION_COOKIE, path="/", httponly=True, samesite="strict")
+    response.status_code = 204
+    return response
+
+
+@router.get("/users", response_model=UserPage)
+def users(
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=_PAGE_SIZE_MAX),
+    context: AuthContext = Depends(_require_admin),
+    db: Session = Depends(get_session),
+):
+    rows, total = user_service.get_users(db, page=page, page_size=page_size)
+    return {"items": [_user_item(row) for row in rows], "total": total, "page": page, "page_size": page_size}
+
+
+@router.post("/users", status_code=201, response_model=UserListItem)
+def create_user(
+    payload: UserCreateRequest,
+    request: Request,
+    context: AuthContext = Depends(require_csrf),
+    _: AuthContext = Depends(_require_admin),
+    db: Session = Depends(get_session),
+):
+    require_origin(request)
+    try:
+        user = user_service.create_user(db, context.user, payload, request_id(request))
+    except (user_service.UserNotFoundError, user_service.RoleNotFoundError, user_service.UserConflictError) as exc:
+        _handle_user_error(exc)
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise AuthAPIError(503, "database_unavailable", "User storage is unavailable.") from exc
+    return _user_item(user)
+
+
+@router.patch("/users/{user_id}", response_model=UserListItem)
+def update_user(
+    user_id: int,
+    payload: UserUpdateRequest,
+    request: Request,
+    context: AuthContext = Depends(require_csrf),
+    _: AuthContext = Depends(_require_admin),
+    db: Session = Depends(get_session),
+):
+    try:
+        user = user_service.update_user(db, context.user, user_id, payload, request_id(request))
+    except (user_service.UserNotFoundError, user_service.RoleNotFoundError, user_service.UserConflictError) as exc:
+        _handle_user_error(exc)
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise AuthAPIError(503, "database_unavailable", "User storage is unavailable.") from exc
+    return _user_item(user)
+
+
+@router.delete("/users/{user_id}", status_code=204)
+def disable_user(
+    user_id: int,
+    request: Request,
+    context: AuthContext = Depends(require_csrf),
+    _: AuthContext = Depends(_require_admin),
+    db: Session = Depends(get_session),
+) -> Response:
+    try:
+        user_service.disable_user(db, context.user, user_id, request_id(request))
+    except (user_service.UserNotFoundError, user_service.RoleNotFoundError, user_service.UserConflictError) as exc:
+        _handle_user_error(exc)
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise AuthAPIError(503, "database_unavailable", "User storage is unavailable.") from exc
+    return Response(status_code=204)
+
+
+@router.get("/roles", response_model=RolePage)
+def roles(context: AuthContext = Depends(require_permission("roles:read")), db: Session = Depends(get_session)):
+    items = [
+        RoleRead(id=role.id, name=role.name, permissions=sorted(permission.code for permission in role.permissions))
+        for role in list_roles(db)
+    ]
+    return {"items": items, "total": len(items)}
+
+
+@router.get("/permissions", response_model=PermissionPage)
+def permissions(
+    context: AuthContext = Depends(require_permission("roles:read")), db: Session = Depends(get_session)
+):
+    items = list_permissions(db)
+    return {
+        "items": [PermissionRead(id=item.id, code=item.code) for item in items],
+        "total": len(items),
+    }
+
+
+@router.patch("/roles/{role_id}")
+def update_role(
+    role_id: int,
+    payload: RoleUpdateRequest,
+    request: Request,
+    context: AuthContext = Depends(require_csrf),
+    _: AuthContext = Depends(require_permission("roles:manage")),
+    db: Session = Depends(get_session),
+):
+    try:
+        role = user_service.update_role_permissions(
+            db, context.user, role_id, payload.permission_codes, request_id(request)
+        )
+    except user_service.RoleNotFoundError as exc:
+        raise AuthAPIError(404, "not_found", "Role was not found.") from exc
+    except user_service.RolePermissionError as exc:
+        raise AuthAPIError(422, "invalid_permissions", str(exc)) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise AuthAPIError(503, "database_unavailable", "Role storage is unavailable.") from exc
+    return RoleRead(
+        id=role.id,
+        name=role.name,
+        permissions=sorted(permission.code for permission in role.permissions),
+    )
+
+
+@router.get("/audit-logs", response_model=AuditLogPage)
+def get_audit_logs(
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=_PAGE_SIZE_MAX),
+    context: AuthContext = Depends(require_permission("audit:read")),
+    db: Session = Depends(get_session),
+):
+    rows, total = audit_logs(db, offset=(page - 1) * page_size, limit=page_size)
+    return {
+        "items": [
+            AuditLogRead(
+                id=row.id,
+                actor_id=row.actor_id,
+                action=row.action,
+                entity_type=row.entity_type,
+                entity_id=row.entity_id,
+                result=row.result,
+                details_json=row.details_json,
+                request_id=row.request_id,
+                created_at=row.created_at.isoformat(),
+            )
+            for row in rows
+        ],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+    }
+
+
+@router.get("/dashboard", response_model=DashboardSummary)
+def dashboard(context: AuthContext = Depends(require_permission("inventory:read")), db: Session = Depends(get_session)):
+    from ...repositories.legacy import alert_counts, list_vms
+    from ...services.monitoring import windows_host_metrics
+
+    vms = list_vms(db)
+    open_alerts, total_alerts = alert_counts(db)
+    vm_counts = {
+        "total": len(vms),
+        "running": sum(vm["state"].casefold() in {"running", "poweron"} for vm in vms),
+        "stopped": sum(vm["state"].casefold() in {"poweredoff", "stopped", "poweroff"} for vm in vms),
+    }
+    return {
+        "source": "PostgreSQL",
+        "vms": vm_counts,
+        "alerts_open": open_alerts,
+        "alerts_total": total_alerts,
+        "resources": windows_host_metrics(),
+    }

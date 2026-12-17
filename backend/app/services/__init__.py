@@ -1,1 +1,1 @@
-"""Monitoring and domain services."""
+"""Application services."""

@@ -4,7 +4,7 @@
 
 **Status:** Target architecture for review. The current MVP has not yet been migrated to this structure.
 
-This document is the canonical source for repository layout and layer responsibilities. It aligns with the user-approved technology choices: Python, FastAPI, SQLAlchemy, Pydantic, Alembic, SQLite, React, TypeScript, Vite, and Tailwind CSS. It does not change the API contract in `docs/04-api.md`, the schema in `docs/03-database.md`, or the observed infrastructure.
+This document is the canonical source for repository layout and layer responsibilities. It aligns with the user-approved technology choices: Python, FastAPI, SQLAlchemy 2, Pydantic, Alembic, PostgreSQL with Psycopg 3, React, TypeScript, Vite, and Tailwind CSS. It does not change the API contract in `docs/04-api.md` or the business requirements. SQLite is a read-only legacy migration source, not the application database.
 
 ## Target repository tree
 
@@ -104,7 +104,7 @@ Backend and frontend own separate dependencies, environment samples, local setup
 | `app/utils/` | Small technical helpers with no domain ownership. | Become a general store for business logic. |
 | `app/lifespan.py` | Startup/shutdown wiring for database, workers, and internal resources. | Hide feature behavior inside import-time side effects. |
 | `app/main.py` | Construct the FastAPI application and mount middleware and routers. | Contain feature workflows or persistence logic. |
-| `tests/` | Backend unit/integration tests using temporary SQLite and fake integrations by default. | Operate real VMs in the default automated suite. |
+| `tests/` | Backend unit/integration tests using a dedicated PostgreSQL test database and fake integrations by default. | Operate real VMs or connect to the application database in the default automated suite. |
 
 ### Dependency direction
 
@@ -165,7 +165,7 @@ Endpoint names, permissions, HTTP methods, response shapes, and WebSocket events
 ## Standardization decisions and unresolved items
 
 - `docs/02-architecture.md` is the system architecture source; this document is the repository layout source. The legacy MVP diagram is reference material, not a second target architecture.
-- The canonical migration directory is `backend/migrations/`, and all setup guides use that location. The database schema itself is unchanged.
+- The canonical migration directory is `backend/migrations/`. PostgreSQL is the primary database; SQLite is retained as read-only migration input. The schema is specified in `docs/03-database.md`.
 - The current source uses JavaScript and a route-oriented MVP layout. Migration to TypeScript and the target layers/features happens only in approved implementation milestones.
 - The old `POST /api/alerts/ingest` push guide describes current MVP behavior. It is marked legacy because the target Wazuh design in `docs/02-architecture.md`, `docs/06-security.md`, and `docs/07-detection.md` uses host-initiated read-only collection and forbids exposing the backend to guest networks. No API or network setting is changed here.
 - Metasploitable2 is listed as `192.168.200.10` on an isolated VMware segment in `docs/02-architecture.md`, while the supplied topology/config lists `192.168.184.30` on VMnet1. This remains an explicit infrastructure decision for the user; M00 does not alter either value.

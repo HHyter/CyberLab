@@ -1,17 +1,26 @@
 # Vận hành cục bộ
 
-MVP hiện có hướng dẫn setup và môi trường riêng tại [backend/README.md](../backend/README.md) và [frontend/README.md](../frontend/README.md). M02 không gồm migration database, bootstrap authentication, triển khai Wazuh hoặc cấu hình hypervisor thật.
+Hướng dẫn setup và môi trường riêng nằm tại [backend/README.md](../backend/README.md) và [frontend/README.md](../frontend/README.md). PostgreSQL là database chính theo [ADR-001](architecture/decisions/ADR-001-postgresql.md); M03 không triển khai Wazuh hoặc cấu hình hypervisor thật.
 
 ## Phát triển trên Windows
 
-1. Nếu chưa có, tạo backend virtual environment bằng `py -3.14 -m venv backend\.venv`. Python 3.14.3 và phiên bản FastAPI/Pydantic/Uvicorn đang cài đã được kiểm tra trên host hiện tại.
-2. Chỉ copy `backend/.env.example` sang `backend/.env` khi file local chưa tồn tại. Biến của tiến trình được ưu tiên hơn backend `.env`; `.env` ở repo root còn được giữ làm fallback tương thích.
-3. Chỉ cài package backend/frontend sau khi được duyệt. `scripts/setup.ps1` cài dependency nếu operator chạy script; ứng dụng không tự chạy cài đặt.
-4. Khởi chạy backend và frontend riêng. Lệnh backend là `python -m app.run` từ thư mục `backend`; Vite chạy `npm run dev -- --host 127.0.0.1` từ `frontend`.
-5. Vite bind `127.0.0.1:5173` và chỉ proxy `/api`, `/api/v1` tới `http://127.0.0.1:8000`. Backend khóa `CYBERLAB_HOST` ở `127.0.0.1`; host hoặc port sai bị từ chối trước khi server khởi chạy.
-6. Kiểm tra liveness route tại `http://127.0.0.1:8000/api/v1/health`. Response chỉ có `{"status":"ok"}`, không lộ host, mode, paths hay secrets. Path legacy `/api/health` trả cùng response tối giản.
+1. PostgreSQL chạy trực tiếp trên Windows Host; không dùng Docker hay tạo VM mới. Xác minh `psql --version` và `pg_isready`; M03 đã quan sát service PostgreSQL 18.7. Giữ listener ở `localhost`/loopback, chỉ cho `127.0.0.1/32` và `::1/128` trong `pg_hba.conf`; nếu chỉnh cấu hình, restart service trong thời điểm không có ứng dụng đang dùng.
+2. Từ thư mục gốc chạy `powershell -ExecutionPolicy Bypass -File .\scripts\provision-local-postgres.ps1`. Mặc định script hỏi password role `postgres` tại prompt ẩn; truyền `-AdminUser <role>` để dùng PostgreSQL superuser khác. Script chỉ tạo database thiếu, từ chối database hiện hữu có owner khác role ứng dụng, sinh credential non-superuser và ghi URL vào `backend/.env` ignored. Script kiểm tra PostgreSQL 18.7, cổng và loopback, không in credential.
+3. Nếu chưa có, tạo backend virtual environment bằng `py -3.14 -m venv backend\.venv`. Python 3.14.3 đã được kiểm tra; psycopg 3 upstream hỗ trợ Python 3.14 và PostgreSQL 18.
+4. Provisioning script tạo `backend/.env` bằng credential được sinh ngẫu nhiên. Không copy đè file hiện có, không in URL đầy đủ và không commit `.env`.
+5. Chỉ cài package backend/frontend sau khi được duyệt. `scripts/setup.ps1` cài requirements khi operator chủ động chạy; ứng dụng không tự cài dependency.
+6. Chạy migration rõ ràng, không tự động khi startup: `python -m app.tools.db_migrate --target test`, chạy PostgreSQL tests, rồi `python -m app.tools.db_migrate --target app` từ thư mục `backend`. Test migration và integration tests dùng schema tạm trong `cyberlab_test`, giữ nguyên schema/dữ liệu sẵn có; app target chỉ chạm `cyberlab`.
+7. Tạo admin bằng `python -m app.bootstrap_admin`; username/display name được nhập tương tác và mật khẩu nhập ẩn, không có password mặc định.
+8. Khởi chạy cả hai từ repo root: `powershell -ExecutionPolicy Bypass -File .\scripts\start.ps1`; dừng bằng `scripts\stop.ps1`. Cả backend lẫn PostgreSQL chỉ bind loopback; launcher ghi PID/log vào `logs/` ignored.
+9. Kiểm tra `http://127.0.0.1:8000/api/v1/health`. Response chỉ có `{"status":"ok"}`; health không mở database connection. `/api/health` legacy trả cùng response.
 
-Chạy backend tests bằng `python -m unittest discover -s tests -v` từ thư mục `backend`. Cùng các `unittest` case có thể được pytest thu thập sau khi cài development requirements. Kiểm tra cú pháp bytecode dùng cache nằm trong `.cache` đã ignore:
+## Import dữ liệu SQLite legacy
+
+Không xóa/ghi đè `backend/data/cyberlab.sqlite3`. Importer chỉ mở nguồn read-only, mặc định dry-run và báo số dòng theo bảng. Đóng ứng dụng, tạo một bản sao nhất quán của SQLite và trỏ importer tới bản sao; test `--apply` chỉ trên PostgreSQL database riêng có hậu tố `_test`. So sánh số dòng, ID, timestamp, foreign-key checks và fingerprint nguồn. Import dữ liệu SQLite gốc vào `cyberlab` cần phê duyệt riêng của người dùng.
+
+Chạy backend tests bằng `python -m pytest tests -v` với `TEST_DATABASE_URL` trỏ tới `cyberlab_test`, tách biệt database chính. Test xác minh tên DB và role non-superuser, chạy trong schema tạm rồi chỉ xóa schema đó. Nếu URL chưa có, PostgreSQL integration suite báo skip/BLOCKED. Không trỏ test runner vào `DATABASE_URL` của ứng dụng. Kiểm tra cú pháp bytecode dùng cache nằm trong `.cache` đã ignore:
+
+Backend static checks: chạy Ruff và Mypy theo lệnh trong `backend/README.md`; frontend có `npm.cmd run lint --prefix frontend`. TypeScript type-check không áp dụng khi source vẫn là JavaScript/JSX.
 
 ```powershell
 $cache = Join-Path (Get-Location) '.cache\python-bytecode'
@@ -27,4 +36,4 @@ Tài liệu Manager hiện tại cũng nói Manager cần indexer credentials/ce
 
 ## An toàn và inventory cục bộ
 
-Giữ `.env`, database, VM inventory, VMX paths, UUID và báo cáo host-specific ở local. `infrastructure/assessment.md` được ignore vì chứa inventory host/VM; progress chia sẻ chỉ ghi giới hạn xác minh và quyết định còn mở. Không mở backend ra guest network, không bridge máy dễ tổn thương ra mạng vật lý và không đổi VM/mạng/firewall nếu chưa được duyệt.
+Giữ `.env`, SQLite nguồn, PostgreSQL dump, VM inventory, VMX paths, UUID và báo cáo host-specific ở local. `infrastructure/assessment.md` được ignore vì chứa inventory host/VM; progress chia sẻ chỉ ghi giới hạn xác minh và quyết định còn mở. Không mở backend/database ra guest network, không bridge máy dễ tổn thương ra mạng vật lý và không đổi VM/mạng/firewall nếu chưa được duyệt.

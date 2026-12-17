@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[3]
 BACKEND = ROOT / "backend"
 CONFIG_DIR = ROOT / "config"
 DATA_DIR = BACKEND / "data"
-DB_PATH = DATA_DIR / "cyberlab.sqlite3"
+LEGACY_SQLITE_PATH = DATA_DIR / "cyberlab.sqlite3"
 
 
 def load_dotenv() -> None:
