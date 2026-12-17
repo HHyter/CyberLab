@@ -105,9 +105,9 @@ Kế hoạch này bám theo CyberLab Specification v2.0 trong `docs/architecture
 - [x] Browser Audit Logs xác nhận các sự kiện bootstrap/login, user create/update/disable và role permission update; không ghi password/session token.
 - [x] Bổ sung ESLint cho frontend và Ruff/Mypy cho backend slice M03; TypeScript type-check không áp dụng vì frontend là JavaScript/JSX.
 - [x] Rà soát toàn bộ staged diff; `git diff --cached --check` và kiểm tra secrets/local data đều PASS.
-- [ ] Commit và push branch theo Git Workflow; xác minh remote hash.
+- [x] Commit và push branch theo Git Workflow; xác minh remote hash `3779396026e4a8a57dd0f730c82c2d81eb4be3ad` khớp local; không force-push/merge main.
 
-**Tiêu chí nghiệm thu:** Browser login/session persistence/logout/protected route, các trang đọc, user create/update/disable, role permission save/restore và audit PASS trên ứng dụng PostgreSQL local. Login/logout, 401/403, CSRF, disabled-user, user CRUD, role permissions/RBAC, audit và migration PASS trong PostgreSQL automated tests; SQLite importer chỉ chạy trên bản sao trong `cyberlab_test`, giữ nguyên nguồn. Frontend build/lint và backend lint/type-check PASS. Staged review/secrets PASS; commit/push đang chờ xác minh remote, không force-push/merge main.
+**Tiêu chí nghiệm thu:** Browser login/session persistence/logout/protected route, các trang đọc, user create/update/disable, role permission save/restore và audit PASS trên ứng dụng PostgreSQL local. Login/logout, 401/403, CSRF, disabled-user, user CRUD, role permissions/RBAC, audit và migration PASS trong PostgreSQL automated tests; SQLite importer chỉ chạy trên bản sao trong `cyberlab_test`, giữ nguyên nguồn. Frontend build/lint và backend lint/type-check PASS. Staged review/secrets PASS; commit/push PASS và remote hash đã xác minh; không force-push/merge main.
 
 ## M04 — Hypervisor Integration
 

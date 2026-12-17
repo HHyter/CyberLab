@@ -3,8 +3,8 @@
 ## Trạng thái hiện tại
 
 - **Milestone hiện tại:** M03 PostgreSQL, Authentication and Access Management — vertical slice end-to-end đang triển khai theo yêu cầu người dùng ngày 2026-12-17.
-- **Trạng thái triển khai:** M00 được nghiệm thu ngày 2026-12-17; M01/M02 đã hoàn tất; M03 chạy local và các automated/browser checks trong phạm vi đã PASS. Đang hoàn tất Git Workflow; M03 chưa nghiệm thu.
-- **Branch:** `feature/m03-authentication` bắt đầu từ M02 `cec21c3` (parent `ba438e6`); `origin/main` ở merge M01 `8825381`; merge-base là `ba438e6`. Nhánh local và `origin/main` mỗi bên có một commit riêng trước M03; không merge/rebase main. `origin/feature/m03-authentication` chưa tồn tại; chưa tạo commit M03.
+- **Trạng thái triển khai:** M00 được nghiệm thu ngày 2026-12-17; M01/M02 đã hoàn tất; các automated/browser checks M03 trong phạm vi đã PASS. Code M03 đã commit/push; đang chờ nghiệm thu M03.
+- **Branch:** `feature/m03-authentication`; code M03 commit `3779396026e4a8a57dd0f730c82c2d81eb4be3ad`, parent M02 `cec21c3` (parent `ba438e6`). `origin/main` ở merge M01 `88253817c43c8d53de1d2b9e03e702e8e5190f13`; merge-base `ba438e6`. Không merge/rebase main. [Nhánh M03 trên GitHub](https://github.com/HHyter/CyberLab/tree/feature/m03-authentication).
 - **Commit/push:** `5a58d48f3bde408415f419e4fd6252b54e5aa5b7` đã push lên `origin/feature/m00-architecture`; parent là `d3ad9c0d0c19147dfcd4dcfc27551387c8fb0a8b`. Không force-push/merge.
 - **M01:** commit `ba438e6` đã push trên branch `feature/m01-infrastructure`; khảo sát chi tiết có tại local `infrastructure/assessment.md`, được ignore vì chứa inventory host/VM. Báo cáo không bị sửa hoặc đưa vào commit.
 - **Source ứng dụng:** source MVP hiện có được giữ nguyên hành vi và đưa vào snapshot baseline; chỉ bỏ dòng trống dư ở cuối 8 file JSX để `git diff --check` đạt. Các phát hiện TD-001/TD-002 được ghi trong `docs/development/technical-debt.md`; không sửa chức năng ngoài phạm vi M00.
@@ -40,7 +40,7 @@
 - **PASS — Browser logout/protected route:** Sign out chuyển về `/login`; điều hướng trực tiếp tới `/profile` khi logout vẫn ở `/login`.
 - **PASS — Browser audit verification:** Audit Logs hiển thị bootstrap/login, user create/update/disable và hai lần roles permission update; không có password hay session token.
 - **PASS — Final staged review:** 83 file intended; `git diff --cached --check` PASS. Secret scan không tìm thấy private key/token/credential thật; không stage `.env`, SQLite, `.cache` hoặc inventory VM. Staged diff đã được rà lại về scope, local paths và API/schema.
-- **NOT RUN — Git commit/push:** review đã xong; remote M03 branch chưa tồn tại. Không force-push/merge main.
+- **PASS — Git commit/push:** commit `3779396026e4a8a57dd0f730c82c2d81eb4be3ad` được push lên `origin/feature/m03-authentication`; `git ls-remote` xác nhận hash khớp local. `origin/main` vẫn ở `88253817c43c8d53de1d2b9e03e702e8e5190f13`; không force-push/merge main.
 
 ## M01 — Infrastructure
 
