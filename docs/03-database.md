@@ -9,7 +9,7 @@
 - Dùng `JSONB` cho `details_json`, `raw_json` và `value_json`; `INET` cho địa chỉ IP, `CIDR` cho subnet. Giữ constraint `UNIQUE`, `CHECK`, FK và index trong PostgreSQL.
 - Tạo index cho FK, trạng thái và timestamp thường lọc/sắp xếp. Dùng transaction cho thao tác incident/notification liên quan. Audit append-only; ứng dụng không sửa/xóa thầm dữ liệu.
 - Pool đồng bộ cho một tiến trình backend local: `pool_size=5`, `max_overflow=5`, `pool_timeout=5`, `pool_recycle=1800`, `pool_pre_ping=true`. Điều chỉnh sau khi đo tải; không tạo pool/worker không giới hạn.
-- `DATABASE_URL` chỉ trỏ tới loopback. Ứng dụng dùng role riêng không phải superuser. Credential chỉ ở `backend/.env` local, không ghi vào source hoặc log.
+- `DATABASE_URL`, `MIGRATION_DATABASE_URL`, `TEST_DATABASE_URL` và `TEST_MIGRATION_DATABASE_URL` chỉ trỏ tới loopback. `cyberlab_app` là non-superuser runtime role, không có quyền tạo database/schema trong `cyberlab` và chỉ có DML cần cho từng bảng. `audit_logs` và `legacy_audit_logs` chỉ cho runtime đọc/chèn; không có quyền UPDATE/DELETE. `cyberlab_migrator` sở hữu database/schema và chỉ được dùng cho migration tường minh. Trong `cyberlab_test`, migration role có quyền tạo schema tạm; test runtime kết nối bằng role riêng để xác minh effective grants. Credential chỉ ở `backend/.env` local, không ghi vào source hoặc log.
 
 ## Schema đích
 
@@ -58,4 +58,4 @@ Các bảng `legacy_*` là chuyển tiếp, không thay thế schema đích ở 
 
 ## Phạm vi migration M03
 
-M03 tạo bảng auth/audit canonical và các bảng legacy tương thích. Các bảng domain đích khác được thêm ở milestone được duyệt tương ứng. Ứng dụng không tự nâng schema khi startup; Alembic chạy rõ ràng trên database test trước.
+M03 tạo bảng auth/audit canonical và các bảng legacy tương thích. Các bảng domain đích khác được thêm ở milestone được duyệt tương ứng. Ứng dụng không tự nâng schema khi startup; Alembic chạy rõ ràng trên database test trước. Bộ kiểm tra đọc revision graph để chỉ nhận một head tuyến tính và chỉ nâng revision hiện tại nếu có đường ancestor hợp lệ tới head. Revision lạ, nhiều head/merge, schema không nhận diện được hoặc thiếu role runtime đều dừng trước khi thay đổi schema. Gọi lại migration khi database đã ở head là no-op.

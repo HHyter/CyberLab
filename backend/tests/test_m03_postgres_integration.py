@@ -21,36 +21,44 @@ from app.services.auth import create_first_admin
 load_dotenv()
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "").strip()
 if not TEST_DATABASE_URL:
-    pytest.skip("TEST_DATABASE_URL is not configured; PostgreSQL integration tests did not run.", allow_module_level=True)
+    pytest.fail("TEST_DATABASE_URL is required; PostgreSQL integration tests must not be skipped.")
 
 TEST_URL = make_url(TEST_DATABASE_URL)
 if TEST_URL.database != "cyberlab_test":
     pytest.fail("TEST_DATABASE_URL must point exactly to the dedicated cyberlab_test database.")
+TEST_MIGRATION_DATABASE_URL = os.environ.get("TEST_MIGRATION_DATABASE_URL", "").strip()
+if not TEST_MIGRATION_DATABASE_URL:
+    pytest.fail("TEST_MIGRATION_DATABASE_URL is required; migration/runtime separation must not be skipped.")
+TEST_MIGRATION_URL = make_url(TEST_MIGRATION_DATABASE_URL)
+if TEST_MIGRATION_URL.database != "cyberlab_test" or TEST_MIGRATION_URL.username == TEST_URL.username:
+    pytest.fail("TEST_MIGRATION_DATABASE_URL must use a distinct role in cyberlab_test.")
 
 
 @pytest.fixture(scope="module")
 def postgres_client():
     backend = Path(__file__).resolve().parents[1]
     # Keep the raw environment URL for connection; str(URL) masks its password.
-    migration_url = TEST_DATABASE_URL
     previous = os.environ.get("MIGRATION_DATABASE_URL")
     previous_schema = os.environ.get("MIGRATION_SCHEMA")
+    previous_runtime_role = os.environ.get("CYBERLAB_RUNTIME_ROLE")
     schema = f"m03_test_{uuid4().hex}"
-    os.environ["MIGRATION_DATABASE_URL"] = migration_url
-    engine = create_engine_for_url(migration_url, application_name="cyberlab-m03-tests")
+    os.environ["MIGRATION_DATABASE_URL"] = TEST_MIGRATION_DATABASE_URL
+    os.environ["CYBERLAB_RUNTIME_ROLE"] = TEST_URL.username or ""
+    migration_engine = create_engine_for_url(TEST_MIGRATION_DATABASE_URL, application_name="cyberlab-m03-tests-migration")
+    runtime_engine = create_engine_for_url(TEST_DATABASE_URL, application_name="cyberlab-m03-tests-runtime")
     try:
-        with engine.connect() as connection:
+        with runtime_engine.connect() as connection:
             current_db, is_superuser = connection.execute(
                 text("SELECT current_database(), rolsuper FROM pg_roles WHERE rolname = current_user")
             ).one()
             if current_db != TEST_URL.database or is_superuser:
                 pytest.fail("PostgreSQL tests require the named non-superuser test database role.")
 
-        with engine.begin() as connection:
+        with migration_engine.begin() as connection:
             connection.exec_driver_sql(f'CREATE SCHEMA "{schema}"')
-        engine.dispose()
+        migration_engine.dispose()
 
-        @event.listens_for(engine, "connect")
+        @event.listens_for(runtime_engine, "connect")
         def set_isolated_schema(dbapi_connection, _connection_record):
             cursor = dbapi_connection.cursor()
             try:
@@ -58,12 +66,16 @@ def postgres_client():
             finally:
                 cursor.close()
 
+        # The preflight connection was opened before the search-path listener.
+        # Discard it so every application session uses only this disposable schema.
+        runtime_engine.dispose()
+
         os.environ["MIGRATION_SCHEMA"] = schema
         config = Config(str(backend / "migrations" / "alembic.ini"))
         config.set_main_option("script_location", str(backend / "migrations"))
         command.upgrade(config, "head")
 
-        factory = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+        factory = sessionmaker(bind=runtime_engine, autoflush=False, expire_on_commit=False)
         with factory.begin() as session:
             admin = create_first_admin(session, "m03admin", "M03 Administrator", "temporary-test-password")
             admin_id = admin.id
@@ -80,10 +92,11 @@ def postgres_client():
             assert session.query(AuditLog).filter_by(actor_id=admin_id).count() > 0
     finally:
         try:
-            with engine.begin() as connection:
+            with migration_engine.begin() as connection:
                 connection.exec_driver_sql(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE')
         finally:
-            engine.dispose()
+            migration_engine.dispose()
+            runtime_engine.dispose()
         if previous is None:
             os.environ.pop("MIGRATION_DATABASE_URL", None)
         else:
@@ -92,6 +105,10 @@ def postgres_client():
             os.environ.pop("MIGRATION_SCHEMA", None)
         else:
             os.environ["MIGRATION_SCHEMA"] = previous_schema
+        if previous_runtime_role is None:
+            os.environ.pop("CYBERLAB_RUNTIME_ROLE", None)
+        else:
+            os.environ["CYBERLAB_RUNTIME_ROLE"] = previous_runtime_role
 
 
 def test_auth_user_crud_roles_rbac_csrf_and_audit(postgres_client):
@@ -103,6 +120,13 @@ def test_auth_user_crud_roles_rbac_csrf_and_audit(postgres_client):
     assert response.status_code == 401
     assert response.json()["code"] == "unauthorized"
 
+    foreign_origin = client.post(
+        "/api/v1/auth/login",
+        headers={"Origin": "https://untrusted.example"},
+        json={"username": "m03admin", "password": "temporary-test-password"},
+    )
+    assert foreign_origin.status_code == 403
+
     response = client.post(
         "/api/v1/auth/login",
         headers=origin_header,
@@ -110,8 +134,41 @@ def test_auth_user_crud_roles_rbac_csrf_and_audit(postgres_client):
     )
     assert response.status_code == 200
     admin_csrf = response.json()["csrf_token"]
+    cookie_header = response.headers["set-cookie"].casefold()
+    assert "httponly" in cookie_header
+    assert "samesite=strict" in cookie_header
+    assert "path=/" in cookie_header
+    assert "secure" not in cookie_header
     assert client.get("/api/v1/auth/me").status_code == 200
     assert client.get("/api/v1/users").status_code == 200
+
+    invalid_known = client.post(
+        "/api/v1/auth/login", headers=origin_header,
+        json={"username": "m03admin", "password": "incorrect-test-password"},
+    )
+    invalid_unknown = client.post(
+        "/api/v1/auth/login", headers=origin_header,
+        json={"username": "unknownuser", "password": "incorrect-test-password"},
+    )
+    assert invalid_known.status_code == invalid_unknown.status_code == 401
+    assert invalid_known.json()["message"] == invalid_unknown.json()["message"]
+    injection_name = client.post(
+        "/api/v1/auth/login", headers=origin_header,
+        json={"username": "admin' OR 1=1 --", "password": "irrelevant"},
+    )
+    assert injection_name.status_code == 422
+
+    self_disable = client.delete(
+        "/api/v1/users/1", headers={**origin_header, "X-CSRF-Token": admin_csrf}
+    )
+    assert self_disable.status_code == 409
+
+    invalid_user = client.post(
+        "/api/v1/users",
+        headers={**origin_header, "X-CSRF-Token": admin_csrf},
+        json={"username": "bad_user", "display_name": "Bad", "password": "short", "role_id": 99999},
+    )
+    assert invalid_user.status_code == 422
 
     response = client.post(
         "/api/v1/users",
@@ -128,6 +185,13 @@ def test_auth_user_crud_roles_rbac_csrf_and_audit(postgres_client):
     )
     assert response.status_code == 201
     user_id = response.json()["id"]
+
+    duplicate_user = client.post(
+        "/api/v1/users",
+        headers=headers,
+        json={"username": "operator1", "display_name": "Duplicate", "password": "long-test-password", "role_id": 2},
+    )
+    assert duplicate_user.status_code == 409
 
     response = client.patch(
         f"/api/v1/users/{user_id}", headers=headers, json={"display_name": "Operator Updated"}
@@ -162,8 +226,17 @@ def test_auth_user_crud_roles_rbac_csrf_and_audit(postgres_client):
     )
     assert response.status_code == 201
 
-    response = client.delete(f"/api/v1/users/{user_id}", headers=headers)
-    assert response.status_code == 204
+    with TestClient(client.app) as operator_client:
+        operator_login = operator_client.post(
+            "/api/v1/auth/login",
+            headers=origin_header,
+            json={"username": "operator1", "password": "long-test-password"},
+        )
+        assert operator_login.status_code == 200
+        assert operator_client.get("/api/v1/auth/me").status_code == 200
+        response = client.delete(f"/api/v1/users/{user_id}", headers=headers)
+        assert response.status_code == 204
+        assert operator_client.get("/api/v1/auth/me").status_code == 401
     disabled_login = client.post(
         "/api/v1/auth/login",
         headers=origin_header,
@@ -171,14 +244,45 @@ def test_auth_user_crud_roles_rbac_csrf_and_audit(postgres_client):
     )
     assert disabled_login.status_code == 401
 
+    password_change = client.post(
+        "/api/v1/auth/password",
+        headers=headers,
+        json={"current_password": "temporary-test-password", "new_password": "temporary-new-password"},
+    )
+    assert password_change.status_code == 204
+    cleared_cookie = password_change.headers["set-cookie"].casefold()
+    assert "max-age=0" in cleared_cookie
+    assert "httponly" in cleared_cookie
+    assert "samesite=strict" in cleared_cookie
+    assert client.get("/api/v1/auth/me").status_code == 401
+    old_password_login = client.post(
+        "/api/v1/auth/login",
+        headers=origin_header,
+        json={"username": "m03admin", "password": "temporary-test-password"},
+    )
+    assert old_password_login.status_code == 401
+    new_password_login = client.post(
+        "/api/v1/auth/login",
+        headers=origin_header,
+        json={"username": "m03admin", "password": "temporary-new-password"},
+    )
+    assert new_password_login.status_code == 200
+    admin_csrf = new_password_login.json()["csrf_token"]
+    headers = {**origin_header, "X-CSRF-Token": admin_csrf}
+    assert client.get("/api/v1/auth/me").status_code == 200
+
     logged = client.get("/api/v1/audit-logs?page=1&page_size=100").json()["items"]
     actions = {entry["action"] for entry in logged}
-    assert {"auth.login", "users.create", "users.update", "users.disable", "roles.permissions.update"} <= actions
+    assert {"auth.login", "auth.password.change", "users.create", "users.update", "users.disable", "roles.permissions.update"} <= actions
 
     response = client.post("/api/v1/auth/logout", headers=origin_header)
     assert response.status_code == 403
     response = client.post("/api/v1/auth/logout", headers=headers)
     assert response.status_code == 204
+    logout_cookie = response.headers["set-cookie"].casefold()
+    assert "max-age=0" in logout_cookie
+    assert "httponly" in logout_cookie
+    assert "samesite=strict" in logout_cookie
     assert client.get("/api/v1/auth/me").status_code == 401
 
     viewer_login = client.post(
@@ -190,3 +294,20 @@ def test_auth_user_crud_roles_rbac_csrf_and_audit(postgres_client):
     assert client.get("/api/v1/dashboard").status_code == 200
     assert client.get("/api/v1/users").status_code == 403
     assert client.get("/api/v1/audit-logs").status_code == 403
+
+    # Exercise both the per-IP throttle and Retry-After after other login
+    # workflows are complete; a successful login clears the active bucket.
+    for index in range(5):
+        limited = client.post(
+            "/api/v1/auth/login",
+            headers=origin_header,
+            json={"username": f"missing{index}", "password": "wrong-test-password"},
+        )
+        assert limited.status_code == 401
+    throttled = client.post(
+        "/api/v1/auth/login",
+        headers=origin_header,
+        json={"username": "missing5", "password": "wrong-test-password"},
+    )
+    assert throttled.status_code == 429
+    assert int(throttled.headers["Retry-After"]) > 0

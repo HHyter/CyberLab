@@ -1,7 +1,7 @@
 # Test and acceptance plan
 > CyberLab Specification v2.0. These acceptance cases remain in force; test infrastructure is introduced only in its approved milestone.
 
-Backend unit/integration tests use a dedicated PostgreSQL test database (never `cyberlab`) and fake adapters; frontend API client tests use Node's built-in test runner; Vite production build; browser acceptance is manual. SQLite is allowed only as a copied legacy-import fixture opened read-only. No live VM operations or application-database tests in the default suite. Manual authorized smoke tests are separate.
+Backend unit/integration tests use a dedicated PostgreSQL test database (never `cyberlab`) and fake adapters; frontend API client tests use Node's built-in test runner; Vite production build; browser acceptance is manual. SQLite is allowed only as a copied legacy-import fixture opened read-only. No live VM operations or application-database tests in the default suite. Manual authorized smoke tests are separate. `TEST_DATABASE_URL` and a distinct-role `TEST_MIGRATION_DATABASE_URL` are mandatory; absence is a test failure, never a passing skip.
 | ID | Test | Expected |
 |---|---|---|
 | T01 | login valid/invalid/disabled | session or generic rejection; Argon2id verified against PostgreSQL test DB |
@@ -32,6 +32,7 @@ Backend unit/integration tests use a dedicated PostgreSQL test database (never `
 | T26 | Alembic and PostgreSQL schema | clean upgrade/downgrade on dedicated test DB; JSONB, timestamp, FK, unique and index checks pass |
 | T27 | SQLite legacy importer | read-only dry-run and copied-file import into PostgreSQL test DB preserve row counts, IDs, audit fields and timestamp meaning; rerun is safely rejected/idempotent |
 | T28 | PostgreSQL role and URL safety | application URL is loopback and non-superuser; missing, malformed, or non-local URLs fail safely |
+| T29 | Alembic graph and hardening regression | empty isolated schema initializes; revision `20261217_01` upgrades to graph head preserving rows; head rerun is idempotent; unknown revisions, schemas, missing runtime roles and unsupported branch graphs are rejected; effective runtime grants and ownership are verified |
 | L01 | approved real VM start/stop each platform | verified observed state |
 | L02 | isolated Kali SSH test | real Wazuh alert + toast |
 | L03 | analyst incident workflow | resolved/closed with audit |

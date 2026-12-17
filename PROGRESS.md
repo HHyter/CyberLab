@@ -3,7 +3,7 @@
 ## Trạng thái hiện tại
 
 - **Milestone hiện tại:** M03 PostgreSQL, Authentication and Access Management — vertical slice end-to-end đang triển khai theo yêu cầu người dùng ngày 2026-12-17.
-- **Trạng thái triển khai:** M00 được nghiệm thu ngày 2026-12-17; M01/M02 đã hoàn tất; các automated/browser checks M03 trong phạm vi đã PASS. Code M03 đã commit/push; đang chờ nghiệm thu M03.
+- **Trạng thái triển khai:** M00 được nghiệm thu; M01/M02 hoàn tất. M03 acceptance review đang chạy; automated checks trên `cyberlab_test` PASS. Database chính hiện vẫn do `cyberlab_app` sở hữu nên quyền audit/DDL chưa đạt least privilege; hardening bằng role `cyberlab_migrator` đang chờ xác thực PostgreSQL Administrator. Browser final retest, acceptance report và Git push chờ bước đó.
 - **Branch:** `feature/m03-authentication`; code M03 commit `3779396026e4a8a57dd0f730c82c2d81eb4be3ad`, parent M02 `cec21c3` (parent `ba438e6`). `origin/main` ở merge M01 `88253817c43c8d53de1d2b9e03e702e8e5190f13`; merge-base `ba438e6`. Không merge/rebase main. [Nhánh M03 trên GitHub](https://github.com/HHyter/CyberLab/tree/feature/m03-authentication).
 - **Commit/push:** `5a58d48f3bde408415f419e4fd6252b54e5aa5b7` đã push lên `origin/feature/m00-architecture`; parent là `d3ad9c0d0c19147dfcd4dcfc27551387c8fb0a8b`. Không force-push/merge.
 - **M01:** commit `ba438e6` đã push trên branch `feature/m01-infrastructure`; khảo sát chi tiết có tại local `infrastructure/assessment.md`, được ignore vì chứa inventory host/VM. Báo cáo không bị sửa hoặc đưa vào commit.
@@ -22,25 +22,26 @@
 
 - **PASS — PostgreSQL local:** service `postgresql-x64-18` chạy phiên bản 18.7; chỉ listen `127.0.0.1` và `::1` trên 5432; host rules SCRAM giới hạn loopback.
 - **PASS — Provisioning:** người dùng chạy provisioner thành công; `cyberlab` và `cyberlab_test` được tạo khi chưa tồn tại. Role `cyberlab_app` kết nối được cả hai DB và không phải superuser. URL chỉ ở `backend/.env` bị ignore; không ghi credential vào repo.
-- **PASS — App migration:** `python -m app.tools.db_migrate --target app` xác minh revision `20261217_01`, đủ 11 bảng yêu cầu; preflight trước đó xác nhận schema `cyberlab` trống, không overwrite dữ liệu có trước.
-- **PASS — Test migration:** `python -m app.tools.db_migrate --target test` nâng cấp schema ngẫu nhiên tạm trong `cyberlab_test`, kiểm tra tables/revision rồi chỉ drop schema của lượt chạy.
-- **PASS — PostgreSQL backend suite:** từ `backend`, `python -m pytest -q` — 17 passed, 13 subtests passed, 0 skipped; còn một deprecation warning từ Starlette/httpx TestClient.
+- **PASS — Runtime database least privilege:** role/database/schema ownership là `cyberlab_migrator`; runtime không có role flags đặc quyền, memberships, object ownership, CREATE/TEMP hay audit UPDATE/DELETE.
+- **PASS — BUG-M03-001 migration:** test hồi quy xác minh revision graph nhận `20261217_01 -> 20261217_02`; empty schema init, head idempotence, unknown revision/schema, missing runtime role, data preservation, privilege checks và unsupported branch đều đạt.
+- **PASS — App migration:** `cyberlab` được nâng từ `20261217_01` tới `20261217_02` chỉ sau khi test suite đạt. Lần chạy lại `--target app` là no-op; row counts giữ nguyên: 2 users, 11 audit logs, 0 legacy rows.
+- **PASS — Test migration:** `python -B -m app.tools.db_migrate --target test` dùng migration role riêng, chạy trong schema ngẫu nhiên tạm ở `cyberlab_test`, rồi chỉ drop schema đó.
+- **PASS — Migration lifecycle:** `pytest tests -q -ra` kiểm tra upgrade/downgrade/upgrade, 11 tables, PostgreSQL constraints/indexes, JSONB và timestamptz trong schema cô lập.
+- **PASS — PostgreSQL backend suite:** từ `backend`, `python -B -m pytest tests -q -ra` — 27 passed, 13 subtests passed, 0 failed/skipped; một Starlette/httpx TestClient deprecation warning.
 - **PASS — SQLite copied-data migration:** bản sao nằm trong ignored `.cache`; `--apply` chỉ ghi vào `cyberlab_test`. Đối chiếu từng giá trị: 4 VM, 3 alerts, 1 audit log chính xác; hash file gốc trước/sau không đổi. Không import vào `cyberlab`.
 - **PASS — Frontend API tests:** `npm test` — 4 passed.
 - **PASS — Frontend lint/build:** `npm run lint` đạt; `npm run build` với Vite 6.4.6 đã build 1,592 modules.
-- **PASS — Backend Ruff:** kiểm tra các module M03 — all checks passed.
-- **PASS — Backend Mypy:** `mypy` — no issues in 26 source files (bao gồm bootstrap CLI sau thay đổi min length).
-- **PASS — Python compileall:** `PYTHONPYCACHEPREFIX=D:\CyberLab\.cache\pycache` — compile thành công, không ghi bytecode vào `__pycache__` trong source.
-- **PASS — PowerShell scripts:** parser PowerShell 5.1 kiểm tra start/stop/provision scripts không lỗi.
-- **PASS — App startup/routes:** `scripts/start.ps1` chạy backend và frontend; Health, Swagger, OpenAPI và trang Login đều trả HTTP 200 tại `http://127.0.0.1:8000/api/v1/health`, `http://127.0.0.1:8000/docs`, `http://127.0.0.1:8000/openapi.json`, `http://127.0.0.1:5173/login`. Protected profile API không session trả HTTP 401.
+- **PASS — Backend Ruff (M03 scope):** các module auth/database/migration/tests của M03 đạt `All checks passed`.
+- **FAIL — Full backend Ruff:** chạy trên toàn `app tests migrations` phát hiện 7 import-order/unused-import findings ở `api/router.py`, legacy `api/routes`, `core/database.py`, `core/settings.py`, `main.py` và bootstrap test; các file không thuộc thay đổi M03 nên được giữ nguyên.
+- **PASS — Backend Mypy:** `mypy` — no issues in 29 source files.
+- **PASS — Python compileall:** compileall với pycache redirect vào `.cache/python-bytecode` thành công; không ghi bytecode vào source.
+- **PASS — PowerShell syntax:** parser chấp nhận cả 4 scripts provisioning/hardening/start/stop.
+- **PASS — App startup:** `scripts/start.ps1` khởi động backend/frontend; readiness health và frontend root đều HTTP 200. URLs hiện sẵn sàng: `http://127.0.0.1:5173`, `http://127.0.0.1:8000/docs`, `http://127.0.0.1:8000/api/v1/health`.
 - **PASS — Bootstrap policy adjustment:** theo yêu cầu kiểm thử local, prompt first-admin chấp nhận 6–256 ký tự; kiểm thử xác nhận biên 5/6/12/257. Tạo user và đổi password qua API vẫn yêu cầu tối thiểu 12.
-- **PASS — Browser login/session:** Admin được tạo bằng interactive bootstrap; người dùng đăng nhập. Session vẫn hợp lệ sau reload trang Audit Logs.
-- **PASS — Browser read workflows:** Dashboard, Users listing, Roles & permissions matrix, Profile và Audit Logs tải thông tin PostgreSQL thật; audit hiển thị sự kiện bootstrap, login thành công và các login thất bại. Không ghi password/session token vào audit.
-- **PASS — Browser user writes/RBAC:** tạo, cập nhật và vô hiệu hóa một user kiểm thử trên PostgreSQL `cyberlab`; để tài khoản disabled để giữ audit trail. Trên Roles, bật rồi khôi phục `viewer alerts:triage`; cả hai lần lưu được ghi nhận. Không xóa dữ liệu.
-- **PASS — Browser logout/protected route:** Sign out chuyển về `/login`; điều hướng trực tiếp tới `/profile` khi logout vẫn ở `/login`.
-- **PASS — Browser audit verification:** Audit Logs hiển thị bootstrap/login, user create/update/disable và hai lần roles permission update; không có password hay session token.
-- **PASS — Final staged review:** 83 file intended; `git diff --cached --check` PASS. Secret scan không tìm thấy private key/token/credential thật; không stage `.env`, SQLite, `.cache` hoặc inventory VM. Staged diff đã được rà lại về scope, local paths và API/schema.
-- **PASS — Git commit/push:** M03 implementation và cập nhật tiến độ đã push lên `origin/feature/m03-authentication`; sau lần push cuối, `git ls-remote` xác nhận remote hash khớp local HEAD. `origin/main` vẫn ở `88253817c43c8d53de1d2b9e03e702e8e5190f13`; không force-push/merge main.
+- **PASS — Browser prior M03 check:** Admin login/session persistence sau reload, dashboard, users, roles, profile, audit, user CRUD, RBAC, logout và protected route đã được kiểm tra trước acceptance review trên PostgreSQL.
+- **BLOCKED — Browser final retest:** computer-use không kích hoạt được cửa sổ Chrome (`failed to activate captured window`) sau một lần refresh/retry; không đánh dấu UI final là PASS. App vẫn chạy để người dùng mở trực tiếp.
+- **BLOCKED — Final commit/push:** cần final staged review/secret scan và Git workflow; `gitleaks` không có trên host.
+- **PASS — Historical Git ancestry:** before acceptance changes, branch `feature/m03-authentication` tracked origin at `9f0d2af18e8c4141a97cfabeb224f04ba24c92d1`, based on existing branch history. `origin/main` remains `88253817c43c8d53de1d2b9e03e702e8e5190f13`; no merge/rebase/force-push performed.
 
 ## M01 — Infrastructure
 

@@ -8,7 +8,7 @@ CyberLab Manager is a monorepo project for managing a VMware Workstation and Vir
 
 The approved target is a modular monolith with a layered FastAPI backend and a React/TypeScript hybrid feature-based frontend. It uses SQLAlchemy 2, Pydantic, Alembic, PostgreSQL with Psycopg 3, Vite, and Tailwind CSS, with REST under /api/v1 and the documented WebSocket channel. PostgreSQL is the primary application database; SQLite is retained only as a read-only legacy migration source. The canonical directory responsibilities are in docs/architecture/project-structure.md; system architecture is in docs/02-architecture.md.
 
-The repository includes a legacy MVP and the active M03 authentication vertical slice. M03 uses PostgreSQL at runtime; the previous SQLite file is retained as read-only migration input. Existing VM/alert records are not imported automatically, and sample fixtures are used only inside isolated tests.
+The repository includes a legacy MVP and the active M03 authentication vertical slice. M03 uses PostgreSQL at runtime with a restricted `cyberlab_app` role and a separate `cyberlab_migrator` role for explicit Alembic changes; the previous SQLite file is retained as read-only migration input. Existing VM/alert records are not imported automatically, and sample fixtures are used only inside isolated tests.
 
 ## Working rules
 

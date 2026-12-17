@@ -1,5 +1,5 @@
 # REST and event contract
-> CyberLab API contract. Product endpoints outside the active vertical slice remain planned; the M03 surface below describes implemented routes only.
+> CyberLab API target contract. Product endpoints outside the active vertical slice remain planned; the M03 surface below describes implemented routes only.
 
 Base path là `/api/v1`; dùng JSON và UTC ISO8601. Public `GET /health` chỉ trả `{"status":"ok"}`, không lộ host, mode, paths hoặc secrets. List response có dạng `{items,total,page,page_size}`, mặc định 20 và tối đa 100; sort/filter phải allowlist. Error có dạng `{code,message,request_id,details?}`; dùng 401 khi chưa xác thực, 403 khi thiếu quyền, 404 khi không tồn tại, 409 khi conflict, 422 khi validation lỗi và 503 khi dependency unavailable. Không để lộ paths/secrets trong lỗi. OpenAPI được sinh từ typed schemas.
 | Route | Methods | Permission |

@@ -27,7 +27,7 @@ These rules apply to every agent working in this repository. The user’s milest
 - Keep SQLAlchemy models and Pydantic schemas separate. Use Alembic migrations in `backend/migrations/`; never silently change `docs/03-database.md`.
 - PostgreSQL is the primary application database. Use `DATABASE_URL` and Psycopg 3; bind database connections to loopback for the local MVP. SQLite is legacy migration input only and must be opened read-only by migration tooling.
 - Never run application migrations or legacy imports against a real/local dataset without explicit user approval. Automated PostgreSQL tests use a dedicated test database and must refuse any database not explicitly identified as a test database.
-- Application connections use a dedicated non-superuser role. Never place database credentials in source, samples, process output, or Git history.
+- Runtime connections use a dedicated non-superuser role with table-scoped DML grants; it cannot create databases/schemas or update/delete audit records. Explicit app migrations use the separate `MIGRATION_DATABASE_URL` role. Each Alembic revision grants only the runtime DML needed for its tables; do not add broad default grants. Automated tests use only `TEST_DATABASE_URL`. Never place real database credentials in source, samples, process output, or Git history.
 - Use typed interfaces, UTC timestamps, validated inputs, pagination, allowlisted filters/sorts, and centralized safe errors. Protected routes enforce server-side RBAC.
 - Never invent VM status, alerts, metrics, or test results. Test/demo fixtures must be labeled and isolated from live records.
 

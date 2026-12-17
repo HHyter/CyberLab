@@ -8,7 +8,7 @@
 
 CyberLab Manager dùng PostgreSQL làm database chính, SQLAlchemy 2.0 làm ORM, Psycopg 3 làm driver, Alembic quản lý migrations và Pydantic quản lý validation/API schemas. PostgreSQL chạy trực tiếp trên Windows Host, không Docker, không VM bổ sung. App và database chỉ lắng nghe loopback trong môi trường local. Kết nối ứng dụng đọc từ `DATABASE_URL`; role ứng dụng không phải PostgreSQL superuser.
 
-Schema dùng `TIMESTAMPTZ` cho thời gian UTC, `JSONB` cho JSON có truy vấn, `INET`/`CIDR` cho địa chỉ mạng, cùng foreign keys, constraints và indexes native khi phù hợp. Pool ban đầu cho một tiến trình local là 5 kết nối, tối đa thêm 5, timeout 5 giây, recycle sau 30 phút và pre-ping.
+Schema dùng `TIMESTAMPTZ` cho thời gian UTC, `JSONB` cho JSON có truy vấn, `INET`/`CIDR` cho địa chỉ mạng, cùng foreign keys, constraints và indexes native khi phù hợp. Pool ban đầu cho một tiến trình local là 5 kết nối, tối đa thêm 5, timeout 5 giây, recycle sau 30 phút và pre-ping. Runtime role `cyberlab_app` chỉ nhận DML theo bảng; role non-superuser `cyberlab_migrator` riêng sở hữu database/schema và chỉ được dùng cho migrations tường minh qua `MIGRATION_DATABASE_URL`.
 
 SQLite không còn là database runtime. File SQLite legacy được giữ nguyên làm nguồn import read-only. Importer mặc định dry-run, nhận file nguồn rõ ràng và chỉ ghi khi có cờ tường minh. M03 kiểm thử importer trên bản sao SQLite vào database PostgreSQL test riêng. Import vào database chính hoặc sửa/xóa file SQLite gốc không được thực hiện nếu chưa có phê duyệt riêng.
 
@@ -38,7 +38,7 @@ PostgreSQL cung cấp foreign keys, transaction isolation, JSONB, kiểu mạng 
 
 - Cần vận hành service PostgreSQL, role/database, credential local, backup và migration; setup phức tạp hơn SQLite.
 - Python dependencies mới cần cài và compatibility phải được kiểm chứng trên Python 3.14.3/Windows.
-- PostgreSQL service hiện được phát hiện đang lắng nghe wildcard; phải đổi listener sang loopback và restart trước khi app dùng database. `pg_hba.conf` hiện chỉ có các host rule loopback, nhưng listener vẫn phải được giới hạn.
+- Tại thời điểm ADR được soạn, PostgreSQL service lắng nghe wildcard dù host rules đã giới hạn loopback. Trước khi ứng dụng dùng database, listener được giới hạn về `127.0.0.1`/`::1`; acceptance review kiểm tra lại service/config hiện hành.
 - Dữ liệu SQLite có kiểu lỏng và không có foreign keys. Importer phải kiểm tra schema, kiểu, timestamp, duplicate IDs và row counts; không thể tự suy diễn quan hệ không tồn tại.
 - `legacy_*` tăng chi phí bảo trì tạm thời; cần thay thế theo domain milestones sau, không xóa trước khi có kiểm tra đối chiếu.
 
@@ -46,7 +46,7 @@ PostgreSQL cung cấp foreign keys, transaction isolation, JSONB, kiểu mạng 
 
 1. Cập nhật schema/docs và chuyển code runtime sang SQLAlchemy/PostgreSQL, giữ API cũ.
 2. Giới hạn PostgreSQL `listen_addresses` vào localhost/loopback; chỉ dùng `127.0.0.1`/`::1` trong host rules. Không mở firewall hoặc guest-network access.
-3. Tạo `cyberlab` và `cyberlab_test`, dùng role `cyberlab_app` không có quyền superuser, tạo role hoặc database.
+3. Tạo `cyberlab` và `cyberlab_test`; dùng `cyberlab_app` non-superuser cho runtime/test, `cyberlab_migrator` non-superuser riêng cho migrations và giới hạn quyền runtime theo bảng.
 4. Chạy Alembic trên `cyberlab_test`; kiểm tra schema và auth.
 5. Tạo bản sao nhất quán của SQLite, chạy importer dry-run, sau đó apply vào `cyberlab_test`; so sánh counts, IDs, timestamps, audit fields và fingerprint.
 6. Giữ database SQLite gốc nguyên vẹn. Chỉ import file gốc vào `cyberlab` sau khi người dùng duyệt kết quả trên bản sao.
