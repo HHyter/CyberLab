@@ -38,6 +38,7 @@ logs/
 config/inventory.json
 config/lab_networks.json
 config/demo_alerts.json
+infrastructure/assessment.md
 
 # Local hypervisor configuration and VM disk/state files.
 *.vmx
