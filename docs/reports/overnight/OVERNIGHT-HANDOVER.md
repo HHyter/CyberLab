@@ -134,4 +134,4 @@ The project owner accepted M04–M06. M03 remains the accepted baseline. Migrati
 
 Current nonblocking NOT RUN cases: actual spoken screen-reader output (no audio-input support), real VM lifecycle (no exact real operation approved), and real SQLite import (no separate import approval). Live Host Resources visual inspection is supplemental and remains NOT RUN because the disposable browser session redirected to login. See the current BLOCKERS.md for exact reasons, prerequisites and procedures.
 
-Publication is being completed on `feature/m04-hypervisors` against the verified existing remote tip. No merge, force-push, tag or M07 work is included.
+The implementation is published on [feature/m04-hypervisors](https://github.com/HHyter/CyberLab/tree/feature/m04-hypervisors) at commit `9f5748601d6a1ca98c9ce15de5bffd21316d55a8`; remote hash verification matched. No merge, force-push, tag or M07 work is included.

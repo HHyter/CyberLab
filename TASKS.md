@@ -132,7 +132,7 @@ Kế hoạch này bám theo CyberLab Specification v2.0 trong `docs/architecture
 - [x] Isolated authenticated browser refresh against a temporary schema in `cyberlab_test` displayed both available providers and four host-discovered VMs, all stopped. A separate read-only check confirmed the current `cyberlab` schema remains at `20261217_03` with four stopped observations; no real application-database write was made during this continuation.
 - [ ] Real VM lifecycle acceptance — **NOT RUN**; no VM action was run. Operator review against a disposable VM remains a separate gate.
 - [x] **BUG-M04-002:** corrected evidence-based VMware state detection, Start/Resume GUI mode, UI explanations, and asset-independent action availability. Regression tests and isolated browser refresh pass; latest read-only smoke found all 3 VMware records stopped from validated evidence. No real VM state changed. M04 was accepted by the project owner on 2026-12-18.
-- [x] Final Git workflow: committed `63ba87a2957ef58f524929ec691829786ae7772d` and pushed new `feature/m04-hypervisors`; remote hash verified. No merge, force-push, tag or history rewrite.
+- [x] Final Git workflow: M04–M06 implementation committed as `9f5748601d6a1ca98c9ce15de5bffd21316d55a8` and pushed to `feature/m04-hypervisors`; `git ls-remote` confirmed the same remote hash. No merge, force-push, tag or history rewrite.
 
 **Tiêu chí nghiệm thu:** fake tests cho kết quả/lỗi/timeout pass; input path/identifier nguy hiểm bị chặn; không có live VM action; trạng thái không biết được giữ unknown.
 

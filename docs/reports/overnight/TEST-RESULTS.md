@@ -95,3 +95,7 @@ The project owner accepted M04–M06. Separately, the owner approved applying ad
 - Pre/post row counts were identical across all 16 application tables: assets 0; audit_logs 27; hypervisors 2; inventory_sync_runs 14; legacy alerts/audit/import batches/VMs 0; permissions 20; role_permissions 41; roles 4; sessions 4; users 3; virtual_machines 4; vm_assets 0; vm_jobs 2. No SQLite data was imported.
 
 This approval did not authorize a downgrade, real VM lifecycle action or M07. Real VM lifecycle, real SQLite import and spoken screen-reader output remain **NOT RUN** under their separate boundaries. The earlier live Host Resources browser attempt remains supplemental NOT RUN because the disposable test session redirected to login; its PostgreSQL contract tests passed.
+
+## Git publication — 2026-12-18
+
+The accepted implementation was committed on `feature/m04-hypervisors` as `9f5748601d6a1ca98c9ce15de5bffd21316d55a8`, then pushed with a normal fast-forward push. `git ls-remote origin refs/heads/feature/m04-hypervisors` returned the same hash. Candidate/staged secret and machine-path scans found no matches; no `.env`, database dump, SQLite file, private key or local VM path was included. The branch preserves the existing feature-branch ancestry; `main` was not merged or changed.

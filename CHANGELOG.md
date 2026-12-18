@@ -10,7 +10,7 @@ Project changes are recorded by milestone. Entries describe committed or locally
 - After explicit approval, verified test migration and PostgreSQL regression tests, Alembic revision `20261218_01` was applied to `cyberlab` from `20261217_03`. A fresh ignored custom-format backup was verified (`pg_restore --list`: 149 archive items; SHA-256 is recorded in the M05 acceptance report). A repeated upgrade was a no-op at head.
 - Post-migration checks confirmed revision `20261218_01`, the new `assets.registration_source` column/check constraints, least-privilege `cyberlab_app` grants, and unchanged row counts in all 16 application tables. No SQLite data was imported.
 - The migration test command and focused PostgreSQL regression run passed (33 tests). Previously recorded full backend/frontend, lint, typecheck, accessibility, read-only host and isolated browser results remain in the acceptance reports. Spoken screen-reader output, real VM lifecycle and real SQLite import remain NOT RUN under their stated capability/approval boundaries.
-- Commit and push of the accepted M04–M06 changes are being completed on `feature/m04-hypervisors`; no merge, force-push, tag or M07 work is included.
+- Published the accepted M04–M06 implementation to [feature/m04-hypervisors](https://github.com/HHyter/CyberLab/tree/feature/m04-hypervisors) at commit `9f5748601d6a1ca98c9ce15de5bffd21316d55a8`; `git ls-remote` matched the remote hash. No merge, force-push, tag or M07 work is included.
 
 ### Milestones 04–06 — Hypervisors, Inventory and Product UI (pre-acceptance verification record)
 

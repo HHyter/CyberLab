@@ -2,7 +2,7 @@
 
 Status: M03 remains ACCEPTED and is the approved baseline. The project owner accepted M04, M05 and M06 on 2026-12-18. Do not begin M07 without a separate instruction.
 
-- Branch: `feature/m04-hypervisors`. The pre-change remote tip was `9740f93c85f589104ce7b2d4e6acbf6d43ccb082`; the accepted source/doc changes are being committed and pushed without merging `main` or rewriting history.
+- Branch: [feature/m04-hypervisors](https://github.com/HHyter/CyberLab/tree/feature/m04-hypervisors). Implementation commit `9f5748601d6a1ca98c9ce15de5bffd21316d55a8` is present on the remote and the remote hash matches. No merge or history rewrite occurred.
 - Migrations `20261217_03` and `20261218_01` are applied to `cyberlab`. The latest migration used the separate non-superuser `cyberlab_migrator` role after isolated tests and a fresh ignored backup verified with `pg_restore --list` (149 items; SHA-256 is recorded in M05-ACCEPTANCE.md). A repeated app migration is idempotent at head `20261218_01`.
 - Post-migration checks verified all 16 application-table row counts unchanged, the new column/constraints, and least-privilege runtime grants. No SQLite import or VM power change occurred.
 - Backend full suite: 100 passed, 0 failed/skipped, 13 subtests; focused final migration/PG regressions: 33 passed. Frontend: 26 passed; `npm ci`, lint, strict full-source typecheck, production build, Ruff, Mypy and external-cache compileall passed. One pre-existing Starlette/httpx deprecation warning remains.
