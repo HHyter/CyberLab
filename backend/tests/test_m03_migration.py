@@ -6,6 +6,7 @@ from uuid import uuid4
 
 from alembic import command
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 from sqlalchemy import event, text
 from sqlalchemy.engine import make_url
 
@@ -62,6 +63,8 @@ def test_m03_upgrade_downgrade_upgrade_cycle() -> None:
 
         config = Config(str(backend / "migrations" / "alembic.ini"))
         config.set_main_option("script_location", str(backend / "migrations"))
+        expected_head = ScriptDirectory.from_config(config).get_current_head()
+        command.upgrade(config, "head")
         command.upgrade(config, "head")
         with engine.connect() as connection:
             table_count = connection.execute(
@@ -96,10 +99,10 @@ def test_m03_upgrade_downgrade_upgrade_cycle() -> None:
                 ),
                 {"schema": schema},
             ).scalar_one()
-        assert table_count == 11
-        assert revision == "20261217_02"
-        assert checks >= 10
-        assert indexes >= 20
+        assert table_count == 17
+        assert revision == expected_head == "20261217_03"
+        assert checks >= 30
+        assert indexes >= 35
         assert jsonb_type == "jsonb"
         assert timestamp_type == "timestamp with time zone"
 
@@ -117,7 +120,7 @@ def test_m03_upgrade_downgrade_upgrade_cycle() -> None:
         command.upgrade(config, "head")
         with engine.connect() as connection:
             revision = connection.execute(text(f'SELECT version_num FROM "{schema}".alembic_version')).scalar_one()
-        assert revision == "20261217_02"
+        assert revision == expected_head
     finally:
         try:
             with engine.begin() as connection:

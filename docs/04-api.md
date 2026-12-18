@@ -54,4 +54,34 @@ VM action returns 202 {operation_id,status:"pending"}; job status queried separa
 | `/api/v1/roles/{id}` | PATCH | `roles:manage` + CSRF; update a non-admin role's permission codes; built-in admin role is immutable. |
 | `/api/v1/audit-logs` | GET | `audit:read`; paginated authentication, user, and role audit records. |
 
-The new React routes call these APIs; no automatic demo records are inserted. Validation errors return a safe `{code,message,request_id,details}` envelope without echoing credentials or rejected values. Other endpoint families in the contract table are planned and must not be represented as implemented. The legacy `/api/vms/{id}/actions` route is authenticated but returns 501 in M03; it does not invoke a hypervisor or simulate a VM state change.
+## Implemented M04 routes
+
+| Route | Methods | Access and behavior |
+|---|---|---|
+| `/api/v1/hypervisors` | GET | `inventory:read`; bounded provider detection and current read-only inventory. Returns availability, version, capabilities, timestamps, raw and normalized state, completeness, and sanitized error codes. It omits executable paths, VMX paths, and command output. |
+| `/api/v1/hypervisors/{provider}/{external_id}/actions` | POST | `vm:operate` + Origin/CSRF; accepts `start`, `graceful_shutdown`, `suspend`, or `resume`. Targets only a fresh inventory identity, serializes operations per VM, and reports `accepted` separately from verified `completed`. Forced shutdown is unsupported. |
+
+Provider errors use stable codes such as `provider_missing`, `provider_timeout`, `invalid_transition`, and `provider_action_failed`; public messages omit host paths and CLI output. VMware state rules are conservative: `vmrun list` confirms running; a validated VMX reference to an existing in-directory `.vmss` file confirms suspended; a complete validated listing plus a VM directory without `.lck` or suspend markers supports stopped. A lock, invalid/missing checkpoint, incomplete scan, invalid VMX identity, or unreadable directory remains unknown. These rules never classify a VM as stopped solely because it is absent from the running list. The local Workstation REST API is not configured, so paused remains unknown unless `vmrun` positively lists the VM as running. See [local provider configuration and smoke checks](10-operations.md#local-hypervisor-providers).
+
+## Implemented M05 routes
+
+| Route | Methods | Access and behavior |
+|---|---|---|
+| `/api/v1/inventory/vms` | GET | `inventory:read`; paginated VM records with allowlisted provider/state/stale/search/sort filters and linked asset summary. |
+| `/api/v1/inventory/vms/{vm_id}` | GET | `inventory:read`; stored observation and managed metadata. |
+| `/api/v1/inventory/vms/{vm_id}/metadata` | PATCH | `inventory:manage` + CSRF; only allowlisted display label, OS, criticality, resources and owner fields. |
+| `/api/v1/inventory/sync` | POST | `inventory:sync` + CSRF; read-only adapter scan persisted as sync runs; incomplete providers never mark unseen VMs stale. |
+| `/api/v1/inventory/assets` | GET, POST | Read uses `inventory:read`; create uses admin-only `inventory:manage` + CSRF; supports paginated search and IPv4/IPv6. |
+| `/api/v1/inventory/assets/{asset_id}` | PATCH, DELETE | Admin-only `inventory:manage` + CSRF; update allowlist, soft archive with retained row. |
+| `/api/v1/inventory/vms/{vm_id}/asset/{asset_id}` | POST | `inventory:manage` + CSRF; explicit one-to-one link, no hostname auto-match. |
+| `/api/v1/inventory/vms/{vm_id}/asset` | DELETE | `inventory:manage` + CSRF; unlink junction only; VM and asset remain. |
+| `/api/v1/jobs` | GET | `jobs:read`; paginated durable job history with allowlisted status filter. |
+| `/api/v1/jobs/{job_id}` | GET | `jobs:read`; state and sanitized result. |
+| `/api/v1/jobs/vms/{vm_id}` | POST | `vm:operate` + CSRF; requires a fresh compatible observation/capability, persists job, returns 202; optional `Idempotency-Key`. |
+| `/api/v1/jobs/{job_id}/cancel` | POST | `vm:operate` + CSRF; queued jobs only; cancellation before dispatch. |
+| `/api/v1/audit-logs` | GET | `audit:read`; page, exact action, entity type and result filters; no credential, raw command output or host path fields. |
+| `/api/v1/dashboard` | GET | `inventory:read`; counts persisted M05 VM observations, stale/unknown counts, existing alert totals, and current Windows host measurements. |
+
+Job states are `queued`, `running`, `succeeded`, `failed`, `cancelled` and `uncertain`. After the final read-only provider discovery and executable resolution, the worker validates the actor's active status and current `vm:operate` permission, job claim/lease, and fresh persisted/provider state immediately before the CLI runner. No database session is held across provider I/O. Each job is dispatched at most once. Expired leases and post-dispatch ambiguity become `uncertain`; no automatic replay or forced power-off occurs. Job worker and periodic inventory reconciliation remain disabled unless explicitly enabled in local environment after the application migration is approved and applied.
+
+The React routes added in M06 call these APIs; no automatic demo records are inserted. Validation errors return a safe `{code,message,request_id,details}` envelope without echoing credentials or rejected values. Other endpoint families in the contract table are planned and must not be represented as implemented. The legacy `/api/vms/{id}/actions` route remains separate from the new durable job API.

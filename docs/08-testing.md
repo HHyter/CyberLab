@@ -2,6 +2,19 @@
 > CyberLab Specification v2.0. These acceptance cases remain in force; test infrastructure is introduced only in its approved milestone.
 
 Backend unit/integration tests use a dedicated PostgreSQL test database (never `cyberlab`) and fake adapters; frontend API client tests use Node's built-in test runner; Vite production build; browser acceptance is manual. SQLite is allowed only as a copied legacy-import fixture opened read-only. No live VM operations or application-database tests in the default suite. Manual authorized smoke tests are separate. `TEST_DATABASE_URL` and a distinct-role `TEST_MIGRATION_DATABASE_URL` are mandatory; absence is a test failure, never a passing skip.
+
+M05 migration and integration tests create random `m05_test_*` / `m05_migration_*` schemas only inside `cyberlab_test`. The migration owner creates and removes those schemas; the runtime role performs API DML and verifies effective grants. Coverage includes fresh and M03 upgrades, repeat-at-head, legacy row preservation, stable provider identity, FK/asset retention, complete vs partial scans, one-to-one link/unlink, RBAC, job idempotency, actor permission recheck, lease recovery, audit and DDL denial. Provider execution in tests uses a fake adapter only; the Windows host smoke is a separate read-only check and cannot prove a real lifecycle operation.
+
+M06 frontend acceptance runs the API-client and route tests, ESLint, a TypeScript check over configured production JavaScript/JSX source, declarations and Vite configuration, and the Vite build. The application remains JavaScript/JSX; do not report a TypeScript conversion. Live browser workflows require the approved application schema to be migrated and an actual provider configuration; test fixtures are never shown as live records.
+
+## Latest M04–M06 execution evidence (2026-12-18)
+
+- Backend full regression after BUG-M04-002: 92 passed, 13 subtests passed, 0 failures/skips; one Starlette/httpx TestClient deprecation warning. Targeted M04/M05 suite: 59 passed; BUG-M03-001 regression: 9 passed (included in the full suite).
+- M05 isolated PostgreSQL module: 16 passed. Coverage includes migration/data retention, least grants, sync partial/empty/concurrent cases, assets/link retention, job concurrency and recovery, permission revocation, and ambiguous provider outcomes.
+- Frontend: Node tests 23/23; configured ESLint, full-source ESLint, strict TypeScript check over production JS/JSX, declarations and Vite config, and Vite production build PASS (1602 modules). A clean copy with source/config and package manifests passed `npm ci` (180 packages installed; zero vulnerabilities). An in-place `npm ci` had earlier hit EPERM while the running Vite process held generated files.
+- Full source ESLint probe: FAIL on 31 unused imports in two unreferenced legacy pages; active-scope configured lint passes and those legacy pages were not changed.
+- Approved application migration advanced `cyberlab` to `20261217_03`; a repeat upgrade was idempotent and existing application data was preserved. The prior authenticated refresh stored 3 VMware observations (`unknown`), 1 stopped VirtualBox observation, and 8 sync runs. BUG-M04-002 post-fix read-only smoke now finds 2 VMware stopped and 1 VMware unknown due to a lock marker; an authenticated app refresh is still pending. The UI/health endpoints return 200. No VM lifecycle action ran.
+- Browser checks passed for the observed workflows in M06-ACCEPTANCE.md. Spoken screen-reader review, selected confirmation/error/cleanup interactions, and real VM lifecycle remain NOT RUN. `cyberlab_test` was used for automated PostgreSQL tests; no automated test targets `cyberlab`.
 | ID | Test | Expected |
 |---|---|---|
 | T01 | login valid/invalid/disabled | session or generic rejection; Argon2id verified against PostgreSQL test DB |

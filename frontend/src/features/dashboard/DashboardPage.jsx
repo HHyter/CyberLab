@@ -1,13 +1,15 @@
 import {
-  Activity, AlertTriangle, ArrowUpRight, Check, CircleHelp, Clock3, Cpu,
-  FileClock, LoaderCircle, LockKeyhole, Network, Play, Server, Shield,
-  ShieldCheck, Square,
+  Activity, CircleHelp, Cpu, Server, Shield, ShieldCheck,
 } from 'lucide-react';
 import {
   AlertRow, EmptyState, MetricCard, PanelHeader, ResourceGauge,
   TerminalIcon, VmRow,
 } from '../../components/ui.jsx';
-import { formatDate } from '../../utils/format.js';
+/** @typedef {import('../../types').LegacyDashboardRecord} LegacyDashboardRecord */
+/** @typedef {import('../../types').LegacyVMRecord} LegacyVMRecord */
+/** @typedef {import('../../types').LegacyAlertRecord} LegacyAlertRecord */
+
+/** @param {{dashboard: LegacyDashboardRecord, vms: LegacyVMRecord[], alerts: LegacyAlertRecord[], onNavigate: (path: string) => void}} props */
 function DashboardPage({ dashboard, vms, alerts, onNavigate }) {
   const metrics = dashboard.resources || {};
   const active = alerts.filter((item) => item.status === 'open');

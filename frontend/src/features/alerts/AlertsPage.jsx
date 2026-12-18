@@ -9,6 +9,9 @@ import {
   TerminalIcon, VmRow,
 } from '../../components/ui.jsx';
 import { formatDate } from '../../utils/format.js';
+/** @typedef {import('../../types').LegacyAlertRecord} LegacyAlertRecord */
+
+/** @param {{alerts: LegacyAlertRecord[], busy: string, onAcknowledge: (id: number | string) => Promise<void>}} props */
 function AlertsPage({ alerts, busy, onAcknowledge }) {
   const [filter, setFilter] = useState('all');
   const visible = alerts.filter((item) => filter === 'all' || item.status === filter);

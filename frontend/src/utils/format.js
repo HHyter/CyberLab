@@ -1,3 +1,4 @@
+/** @param {string | null | undefined} value */
 export const formatDate = (value) => {
   if (!value) return '—';
   const date = new Date(value);
@@ -6,6 +7,7 @@ export const formatDate = (value) => {
   }).format(date);
 };
 
+/** @param {string} [state] */
 export const stateLabel = (state = '') => ({
   running: 'Đang chạy', poweron: 'Đang chạy', poweredOff: 'Đã tắt', poweroff: 'Đã tắt',
   stopped: 'Đã tắt', poweringDown: 'Đang tắt', unavailable: 'Không kết nối', unknown: 'Chưa rõ',

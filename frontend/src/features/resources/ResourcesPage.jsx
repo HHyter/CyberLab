@@ -8,6 +8,7 @@ import {
   TerminalIcon, VmRow,
 } from '../../components/ui.jsx';
 import { formatDate } from '../../utils/format.js';
+/** @param {{resources: import('../../types').HostResourceRecord, vms: import('../../types').LegacyVMRecord[]}} props */
 function ResourcesPage({ resources, vms }) {
   return <>
     <div className="metric-grid resource-metrics">

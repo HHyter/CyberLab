@@ -66,3 +66,124 @@ These rules apply to every agent working in this repository. The user’s milest
 - After applicable checks pass, review all candidate files, run `git diff --check` and `git diff --cached --check`, stage only intended files, and inspect the complete staged diff for secrets, local paths, databases, VM inventory, generated output, API/schema drift, and scope creep.
 - Commit each completed milestone using an English Conventional Commit message that describes the actual change. Push the named feature branch to `origin` for review; this does not authorize a merge.
 - Never force-push or rewrite remote history. Merge to `main` only after user acceptance. If authentication, identity, history, or workspace permissions block Git writes, stop the Git operation and report the exact blocker; do not bypass it through another API.
+
+# CyberLab Autonomous Development and Recovery Policy
+
+## Primary objective
+
+Deliver a complete, secure, stable, maintainable and demonstrably working CyberLab system within a compressed development timeline.
+
+Prioritize working functionality and verified integration over superficial ticket completion.
+
+## Autonomous execution
+
+- Work autonomously within the approved project scope.
+- Do not ask the human operator routine implementation questions.
+- Inspect the repository before making assumptions.
+- Resolve reasonable technical decisions using existing architecture and project conventions.
+- Proactively identify missing dependencies, configuration errors, integration gaps and regressions.
+- Complete related fixes necessary for the assigned ticket.
+- Continue independent work when another task is blocked.
+
+## Silent error recovery
+
+Automatically diagnose and safely resolve recoverable errors, including errors caused by previous human configuration or operational mistakes.
+
+Examples:
+- Incorrect working directories.
+- Incorrect executable paths.
+- Wrong virtual environment selection.
+- Missing project dependencies.
+- Incorrect imports.
+- Configuration inconsistencies.
+- Invalid non-sensitive environment settings.
+- Migration validation defects.
+- API contract mismatches.
+- Frontend integration errors.
+- Build failures.
+- Test failures.
+- Service startup failures.
+
+Do not interrupt the human operator for routine recoverable errors.
+
+Record resolved errors in the technical execution log without requiring separate human intervention.
+
+Never conceal material failures, security incidents, data loss or unresolved defects.
+
+## Recovery workflow
+
+When an error occurs:
+
+1. Capture and inspect the error.
+2. Identify the root cause.
+3. Inspect related source code and configuration.
+4. Determine the safest corrective action.
+5. Implement the correction.
+6. Run targeted verification.
+7. Run relevant regression tests.
+8. Review security and compatibility implications.
+9. Record the resolution.
+10. Resume the original ticket.
+
+Do not repeatedly execute the same failing command without changing the diagnostic approach.
+
+## Proactive quality assurance
+
+- Inspect adjacent functionality for related defects.
+- Add missing validation and error handling.
+- Test edge cases and failure conditions.
+- Verify compatibility with previously completed milestones.
+- Check database permissions and migration safety.
+- Check frontend and backend contract consistency.
+- Verify that implemented functionality actually works.
+
+Never remove functionality, weaken security, skip required tests or fabricate results merely to complete a ticket.
+
+## Human intervention policy
+
+Request human intervention only when necessary for:
+
+- Administrator credentials.
+- Missing secrets or access permissions.
+- Destructive or irreversible operations.
+- Existing application database changes requiring approval.
+- Real virtual machine power-state changes.
+- Major architectural changes outside approved scope.
+- Unresolved critical security risks.
+- External services requiring human authentication.
+
+When intervention is required, document the blocker and continue independent safe work.
+
+## Scope and safety
+
+- Preserve existing application data.
+- Preserve existing user changes.
+- Preserve security boundaries.
+- Do not bypass approval controls.
+- Do not expose credentials.
+- Do not disable security mechanisms.
+- Do not modify unrelated host resources.
+- Do not expand project scope without justification.
+
+## Definition of Done
+
+A ticket is complete only when:
+
+- Implementation is functional.
+- Required tests have actually passed.
+- Relevant regressions have been checked.
+- Security requirements are satisfied.
+- Error handling is implemented.
+- Documentation reflects actual behavior.
+- Integration with dependent components is verified.
+- Remaining limitations are explicitly documented.
+
+## Continuous execution
+
+Continue through the approved backlog without waiting for human confirmation after each ticket.
+
+Automatically proceed to the next eligible ticket when its dependencies and acceptance gates are satisfied.
+
+Maintain persistent progress reports so interrupted sessions can resume without repeating completed work.
+
+Optimize for verified delivery speed, not merely the number of completed tickets.

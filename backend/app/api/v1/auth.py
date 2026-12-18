@@ -1,6 +1,7 @@
 """Login, profile, user management, roles, and audit REST endpoints."""
 
 import os
+from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy.exc import SQLAlchemyError
@@ -302,10 +303,20 @@ def update_role(
 def get_audit_logs(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=_PAGE_SIZE_MAX),
+    action: str | None = Query(default=None, min_length=1, max_length=100),
+    entity_type: str | None = Query(default=None, min_length=1, max_length=80),
+    result: Literal["success", "failure", "partial", "accepted", "unchanged", "failed", "uncertain"] | None = None,
     context: AuthContext = Depends(require_permission("audit:read")),
     db: Session = Depends(get_session),
 ):
-    rows, total = audit_logs(db, offset=(page - 1) * page_size, limit=page_size)
+    rows, total = audit_logs(
+        db,
+        offset=(page - 1) * page_size,
+        limit=page_size,
+        action=action,
+        entity_type=entity_type,
+        result=result,
+    )
     return {
         "items": [
             AuditLogRead(
@@ -329,16 +340,12 @@ def get_audit_logs(
 
 @router.get("/dashboard", response_model=DashboardSummary)
 def dashboard(context: AuthContext = Depends(require_permission("inventory:read")), db: Session = Depends(get_session)):
-    from ...repositories.legacy import alert_counts, list_vms
+    from ...repositories.inventory import dashboard_vm_counts
+    from ...repositories.legacy import alert_counts
     from ...services.monitoring import windows_host_metrics
 
-    vms = list_vms(db)
+    vm_counts = dashboard_vm_counts(db)
     open_alerts, total_alerts = alert_counts(db)
-    vm_counts = {
-        "total": len(vms),
-        "running": sum(vm["state"].casefold() in {"running", "poweron"} for vm in vms),
-        "stopped": sum(vm["state"].casefold() in {"poweredoff", "stopped", "poweroff"} for vm in vms),
-    }
     return {
         "source": "PostgreSQL",
         "vms": vm_counts,

@@ -139,6 +139,8 @@ class VMCounts(BaseModel):
     total: int
     running: int
     stopped: int
+    unknown: int = 0
+    stale: int = 0
 
 
 class HostMetrics(BaseModel):

@@ -108,13 +108,28 @@ def list_users(session: Session, *, offset: int, limit: int) -> tuple[list[User]
     return list(rows), total
 
 
-def audit_logs(session: Session, *, offset: int, limit: int) -> tuple[list[AuditLog], int]:
+def audit_logs(
+    session: Session,
+    *,
+    offset: int,
+    limit: int,
+    action: str | None = None,
+    entity_type: str | None = None,
+    result: str | None = None,
+) -> tuple[list[AuditLog], int]:
     from sqlalchemy import desc
 
+    filters = []
+    if action:
+        filters.append(AuditLog.action == action)
+    if entity_type:
+        filters.append(AuditLog.entity_type == entity_type)
+    if result:
+        filters.append(AuditLog.result == result)
     rows = session.scalars(
-        select(AuditLog).order_by(desc(AuditLog.created_at), desc(AuditLog.id)).offset(offset).limit(limit)
+        select(AuditLog).where(*filters).order_by(desc(AuditLog.created_at), desc(AuditLog.id)).offset(offset).limit(limit)
     ).all()
-    total = int(session.scalar(select(func.count()).select_from(AuditLog)) or 0)
+    total = int(session.scalar(select(func.count()).select_from(AuditLog).where(*filters)) or 0)
     return list(rows), total
 
 

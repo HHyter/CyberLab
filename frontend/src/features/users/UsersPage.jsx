@@ -1,17 +1,24 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../services/api.js';
+import { errorMessage } from '../../utils/errors.js';
+import { confirmThenRun, runSingleFlight } from '../../utils/actions.js';
+/** @typedef {import('../../types').RoleRecord} RoleRecord */
+/** @typedef {import('../../types').UserRecord} UserRecord */
+/** @typedef {import('../../types').UserForm} UserForm */
 
 const EMPTY_FORM = { username: '', display_name: '', password: '', role_id: '' };
 
+/** @param {{currentUser: import('../../types').UserPublic}} props */
 export default function UsersPage({ currentUser }) {
-  const [users, setUsers] = useState([]);
-  const [roles, setRoles] = useState([]);
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [editingId, setEditingId] = useState(null);
+  const [users, setUsers] = useState(/** @type {UserRecord[]} */ ([]));
+  const [roles, setRoles] = useState(/** @type {RoleRecord[]} */ ([]));
+  const [form, setForm] = useState(/** @type {UserForm} */ (EMPTY_FORM));
+  const [editingId, setEditingId] = useState(/** @type {number | null} */ (null));
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
-  const [savingId, setSavingId] = useState(null);
+  const [savingId, setSavingId] = useState(/** @type {number | null} */ (null));
+  const inFlightRef = useRef(new Set());
 
   const load = useCallback(async () => {
     setBusy(true);
@@ -24,7 +31,7 @@ export default function UsersPage({ currentUser }) {
       setRoles(roleResult.items);
       setError('');
     } catch (reason) {
-      setError(reason.message);
+      setError(errorMessage(reason, 'User records could not be loaded.'));
     } finally {
       setBusy(false);
     }
@@ -32,6 +39,7 @@ export default function UsersPage({ currentUser }) {
 
   useEffect(() => { load(); }, [load]);
 
+  /** @param {UserRecord} user */
   function startEdit(user) {
     setEditingId(user.id);
     setForm({ username: user.username, display_name: user.display_name, password: '', role_id: String(user.role_id) });
@@ -43,8 +51,10 @@ export default function UsersPage({ currentUser }) {
     setForm(EMPTY_FORM);
   }
 
+  /** @param {import('react').FormEvent<HTMLFormElement>} event */
   async function submit(event) {
     event.preventDefault();
+    await runSingleFlight(inFlightRef.current, 'user-save', async () => {
     setError('');
     setNotice('');
     const body = editingId
@@ -60,15 +70,18 @@ export default function UsersPage({ currentUser }) {
       resetForm();
       await load();
     } catch (reason) {
-      setError(reason.message);
+      setError(errorMessage(reason, 'The user could not be saved.'));
     } finally {
       setBusy(false);
     }
+    });
   }
 
+  /** @param {UserRecord} user @param {boolean} active */
   async function setActive(user, active) {
     const verb = active ? 'Enable' : 'Disable';
-    if (!window.confirm(`${verb} ${user.username}?${active ? '' : ' Existing sessions will be revoked.'}`)) return;
+    await runSingleFlight(inFlightRef.current, `user-status:${user.id}`, async () => {
+    await confirmThenRun(`${verb} ${user.username}?${active ? '' : ' Existing sessions will be revoked.'}`, async () => {
     setError('');
     setNotice('');
     setSavingId(user.id);
@@ -81,10 +94,12 @@ export default function UsersPage({ currentUser }) {
       setNotice(active ? 'User enabled.' : 'User disabled and sessions revoked.');
       await load();
     } catch (reason) {
-      setError(reason.message);
+      setError(errorMessage(reason, 'The user status could not be changed.'));
     } finally {
       setSavingId(null);
     }
+    });
+    });
   }
 
   return (

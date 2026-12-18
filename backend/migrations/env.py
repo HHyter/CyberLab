@@ -42,8 +42,8 @@ def run_migrations_online() -> None:
         with connection_engine.connect() as connection:
             schema = os.environ.get("MIGRATION_SCHEMA", "").strip()
             if schema:
-                if not re.fullmatch(r"m03_(?:migration|test)_[0-9a-f]{32}", schema):
-                    raise RuntimeError("MIGRATION_SCHEMA is not an approved isolated M03 schema name.")
+                if not re.fullmatch(r"m(?:03|05|06)_(?:migration|test)_[0-9a-f]{32}", schema):
+                    raise RuntimeError("MIGRATION_SCHEMA is not an approved isolated milestone schema name.")
                 connection.exec_driver_sql(f'SET search_path TO "{schema}"')
                 if connection.exec_driver_sql("SELECT current_schema()").scalar_one() != schema:
                     raise RuntimeError("The requested isolated migration schema does not exist.")

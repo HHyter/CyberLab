@@ -3,8 +3,8 @@ import react from '@eslint-react/eslint-plugin';
 
 const browserGlobals = Object.fromEntries(
   [
-    'AbortController', 'Blob', 'Event', 'File', 'FormData', 'Response', 'URL', 'alert',
-    'document', 'fetch', 'localStorage', 'navigator', 'window',
+    'AbortController', 'Blob', 'DOMException', 'Event', 'File', 'FormData', 'Headers', 'Response', 'URL', 'URLSearchParams', 'alert',
+    'clearTimeout', 'document', 'fetch', 'localStorage', 'navigator', 'setTimeout', 'window',
   ].map((name) => [name, 'readonly']),
 );
 const m03Files = [
@@ -12,6 +12,7 @@ const m03Files = [
   'src/components/ui.jsx',
   'src/services/**/*.{js,jsx}',
   'src/features/{auth,dashboard,users,roles,profile,audit}/**/*.{js,jsx}',
+  'src/features/{inventory,jobs}/**/*.{js,jsx}',
 ];
 
 export default [

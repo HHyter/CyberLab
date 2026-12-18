@@ -1,5 +1,7 @@
 """FastAPI application entry point."""
 
+import asyncio
+import os
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 from uuid import uuid4
@@ -24,7 +26,38 @@ def create_app(database_initializer: Callable[[], None] | None = None) -> FastAP
     async def lifespan(_: FastAPI):
         if database_initializer is not None:
             database_initializer()
-        yield
+        stop = asyncio.Event()
+        background: list[asyncio.Task[None]] = []
+        worker_enabled = os.environ.get("CYBERLAB_JOB_WORKER_ENABLED", "false").strip().casefold()
+        if worker_enabled not in {"true", "false"}:
+            raise RuntimeError("CYBERLAB_JOB_WORKER_ENABLED must be true or false.")
+        interval_value = os.environ.get("CYBERLAB_INVENTORY_SYNC_SECONDS", "").strip()
+        if worker_enabled == "true" or interval_value:
+            from .api.v1.hypervisors import get_hypervisor_service
+            from .database.engine import get_session_factory
+
+            session_factory = get_session_factory()
+            hypervisors = get_hypervisor_service()
+            if worker_enabled == "true":
+                from .services.jobs import VMJobWorker
+
+                worker = VMJobWorker(session_factory, hypervisors)
+                background.append(asyncio.create_task(worker.serve(stop), name="cyberlab-vm-job-worker"))
+            if interval_value:
+                from .workers.inventory_reconciler import InventoryReconciler
+
+                try:
+                    interval_seconds = int(interval_value)
+                except ValueError as exc:
+                    raise RuntimeError("CYBERLAB_INVENTORY_SYNC_SECONDS must be an integer.") from exc
+                reconciler = InventoryReconciler(session_factory, hypervisors, interval_seconds=interval_seconds)
+                background.append(asyncio.create_task(reconciler.serve(stop), name="cyberlab-inventory-reconciler"))
+        try:
+            yield
+        finally:
+            stop.set()
+            if background:
+                await asyncio.gather(*background, return_exceptions=True)
 
     application = FastAPI(
         title="CyberLab Manager API",

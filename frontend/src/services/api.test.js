@@ -31,8 +31,8 @@ test('API client sends same-origin cookies and CSRF token on writes', async () =
   assert.deepEqual(result, { ok: true });
   assert.equal(request.path, '/api/v1/users');
   assert.equal(request.options.credentials, 'include');
-  assert.equal(request.options.headers['X-CSRF-Token'], 'test-csrf-token');
-  assert.equal(request.options.headers['Content-Type'], 'application/json');
+  assert.equal(request.options.headers.get('X-CSRF-Token'), 'test-csrf-token');
+  assert.equal(request.options.headers.get('Content-Type'), 'application/json');
 });
 
 test('login does not attach a stale CSRF token and API errors keep status/code', async () => {
@@ -52,7 +52,7 @@ test('login does not attach a stale CSRF token and API errors keep status/code',
     return true;
   });
   assert.equal(request.credentials, 'include');
-  assert.equal(request.headers['X-CSRF-Token'], undefined);
+  assert.equal(request.headers.get('X-CSRF-Token'), null);
 });
 
 test('network failures return a local API error without leaking browser details', async () => {
@@ -71,4 +71,55 @@ test('expired protected sessions notify the app shell to return to login', async
 
   await assert.rejects(api('/api/v1/users'));
   assert.deepEqual(events, ['cyberlab:unauthorized']);
+});
+
+test('API client normalizes authorization, not-found, validation and server errors', async () => {
+  for (const status of [403, 404, 422, 500]) {
+    globalThis.fetch = async () => new Response(JSON.stringify({ code: `code-${status}`, message: `safe-${status}` }), { status });
+    await assert.rejects(api('/api/v1/inventory/vms'), (error) => {
+      assert.equal(error.status, status);
+      assert.equal(error.code, `code-${status}`);
+      assert.equal(error.message, `safe-${status}`);
+      return true;
+    });
+  }
+});
+
+test('API timeout aborts the request and never exposes transport output', async () => {
+  globalThis.fetch = async (_path, options) => new Promise((_resolve, reject) => {
+    options.signal.addEventListener('abort', () => reject(new Error('private transport detail')), { once: true });
+  });
+  await assert.rejects(api('/api/v1/jobs', { timeoutMs: 2 }), (error) => {
+    assert.equal(error.code, 'timeout');
+    assert.equal(error.message.includes('private transport detail'), false);
+    return true;
+  });
+});
+
+test('caller cancellation propagates AbortError and does not retry', async () => {
+  const controller = new AbortController();
+  let calls = 0;
+  globalThis.fetch = async (_path, options) => {
+    calls += 1;
+    return new Promise((_resolve, reject) => {
+      options.signal.addEventListener('abort', () => reject(new Error('aborted')), { once: true });
+    });
+  };
+  const pending = api('/api/v1/jobs/queued-action', {
+    method: 'POST',
+    body: '{}',
+    signal: controller.signal,
+  });
+  controller.abort();
+  await assert.rejects(pending, (error) => error.name === 'AbortError');
+  assert.equal(calls, 1);
+});
+
+test('malformed successful JSON is rejected as a safe normalized error', async () => {
+  globalThis.fetch = async () => new Response('not-json', { status: 200 });
+  await assert.rejects(api('/api/v1/inventory/vms'), (error) => {
+    assert.equal(error.code, 'invalid_response');
+    assert.equal(error.status, 200);
+    return true;
+  });
 });
