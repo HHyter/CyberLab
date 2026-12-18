@@ -90,15 +90,16 @@ try {
 } finally { Pop-Location }
 ```
 
-Frontend dev server mặc định chạy tại `http://127.0.0.1:5173`; backend là `http://127.0.0.1:8000`. Sau khi tạo first admin, đăng nhập và kiểm tra Overview, Users, Roles & permissions, My profile, Audit logs. VM lifecycle controls chưa thuộc M03 và không mô phỏng trạng thái.
+Khi launcher báo readiness thành công, frontend chạy tại `http://127.0.0.1:5173` và backend tại `http://127.0.0.1:8000`. M03 cung cấp auth/user/role/profile/audit; M04–M06 mở rộng UI/API inventory, assets, jobs và host resources. Chỉ các observed state có bằng chứng từ provider mới được trình bày; automated tests dùng fake adapters và PostgreSQL test database riêng.
 
-Từ thư mục `backend`, chạy lint/type-check trên code M03:
+Từ thư mục `backend`, chạy toàn bộ backend regression và static checks:
 
 ```powershell
-.\.venv\Scripts\ruff.exe check app\api\v1 app\core\config.py app\core\rate_limit.py app\core\security.py app\database app\models app\repositories app\schemas\auth.py app\services\auth.py app\services\users.py app\tools migrations tests\test_m03_postgres_integration.py tests\test_m03_migration.py tests\test_m03_security.py
-.\.venv\Scripts\mypy.exe
+.\.venv\Scripts\python.exe -B -m pytest -q --tb=short
+.\.venv\Scripts\python.exe -B -m ruff check app tests
+.\.venv\Scripts\python.exe -B -m mypy app
 ```
 
-`npm run lint` trong `frontend` kiểm tra JavaScript/JSX của slice M03. TypeScript type-check không áp dụng vì frontend chưa có source TypeScript.
+Frontend checks chạy từ `frontend`: `npm.cmd test`, `npm.cmd run lint`, `npm.cmd run typecheck` và `npm.cmd run build`. Source vẫn là JavaScript/JSX; TypeScript compiler kiểm tra bằng `allowJs`, `checkJs` và `strict` trên toàn bộ production source, declarations và Vite config. Không có `.ts`/`.tsx` migration được tuyên bố.
 
 Giữ cấu hình local trong `backend/.env`. Không đặt credential trong biến frontend hoặc sample được chia sẻ.

@@ -4,6 +4,12 @@ Project changes are recorded by milestone. Entries describe committed or locally
 
 ## Unreleased
 
+### M00–M06 post-acceptance audit — 2026-12-18
+
+- Rechecked the accepted M00–M06 code and project state. Backend suite (100 passed, 13 subtests), Ruff, Mypy, compileall, migration-head verification, frontend suite (26 passed), ESLint, strict JS/JSX typecheck, and production build passed; PostgreSQL/host checks found no data-integrity or loopback-security anomaly.
+- Corrected stale status/runbook statements: `cyberlab` is at `20261218_01`, M04–M06 are accepted, and frontend JavaScript/JSX is checked by strict TypeScript `checkJs`.
+- Repo-local `npm ci` currently fails with Windows `EPERM` unlinking a generated Vite cache file; the exact 51 non-Markdown frontend source/config/package files pass isolated install and all frontend checks. Local app services are stopped until the host-side dependency install succeeds. No real database data or VM power state was changed.
+
 ### M04–M06 owner acceptance and application migration — 2026-12-18
 
 - The project owner accepted M04, M05 and M06. M03 remains the accepted baseline; M07 has not started.

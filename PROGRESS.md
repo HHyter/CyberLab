@@ -2,7 +2,7 @@
 
 ## Trạng thái hiện tại
 
-- **M04–M06:** **ACCEPTED** bởi project owner ngày 2026-12-18. Báo cáo nghiệm thu chi tiết nằm trong `docs/reports/overnight/`.
+- **M04–M06:** **ACCEPTED** bởi project owner ngày 2026-12-18. Báo cáo nghiệm thu chi tiết nằm trong `docs/reports/overnight/`; đợt rà soát hiện tại không mở lại nghiệm thu.
 - **M00–M02:** giữ trạng thái lịch sử đã nghiệm thu/hoàn tất; không thay đổi phạm vi.
 - **M03:** **ACCEPTED** bởi project owner ngày 2026-12-17; là baseline đã duyệt cho M04–M06.
 - **M04:** software gate VERIFIED; **BUG-M04-002** được xử lý. Read-only smoke mới nhất tìm thấy 3 VMware VMs có bằng chứng dừng và 1 VirtualBox VM dừng; không có lệnh lifecycle chạy. M04 được owner chấp nhận.
@@ -11,10 +11,11 @@
 - **Kiểm thử cuối:** backend 100 passed/0 failed/0 skipped, 13 subtests passed; frontend 26 passed; Ruff, Mypy (63 files), compileall với external bytecode cache, full-source ESLint, strict typecheck, `npm ci` và production build PASS. Còn một Starlette/httpx deprecation warning.
 - **Security correction:** job worker authorization is rechecked after the final provider discovery and executable resolution, immediately before CLI dispatch. A PostgreSQL regression revokes `vm:operate` while discovery is blocked and verifies failed/audited job state with zero adapter actions.
 - **Database:** `cyberlab` ở Alembic head `20261218_01`; cột `assets.registration_source` và constraints mới được xác minh. Số dòng của cả 16 bảng trước/sau giữ nguyên (gồm users 3, roles 4, sessions 4, audit_logs 27, virtual_machines 4, assets 0, vm_assets 0, vm_jobs 2). Runtime grants được xác minh theo least-privilege; không import SQLite.
-- **Dịch vụ:** UI/API loopback `127.0.0.1:5173`/`:8000` trả HTTP 200; test listeners `8011`/`5181` đã dừng và chỉ schema browser-test của `cyberlab_test` được xóa. Hướng dẫn sử dụng asset workflow trên live DB cần đợi migration approval.
+- **Kiểm tra lại M00–M06 (2026-12-18):** full backend 100 passed/13 subtests, Ruff, Mypy, compileall, Alembic head, 26 frontend tests, ESLint, whole-source typecheck, build, Markdown links, PostgreSQL loopback/pg_hba, read-only host-provider smoke và kiểm tra integrity dữ liệu `cyberlab` đều PASS. Không phát hiện lỗi dữ liệu cần sửa.
+- **Dịch vụ local:** PostgreSQL vẫn chạy loopback. Backend và frontend hiện đã được dừng bằng `scripts/stop.ps1`; cổng 8000/8011/5173 đang rảnh. Repo-local `npm ci` FAIL với Windows `EPERM unlink` ở cache Vite dù không còn Vite process; package Vite thiếu trong `frontend/node_modules`. Bản frontend cô lập khớp byte-for-byte toàn bộ 51 file source/config/package khác Markdown và tất cả checks PASS. Vì execution policy chặn thao tác xóa/đổi tên file cache, `scripts/start.ps1` hiện chưa thể khởi chạy UI/API; cần chạy `npm.cmd ci --prefix frontend` trong PowerShell ngoài Codex rồi chạy launcher. Không tuyên bố health/UI đang trả HTTP 200 ở lần rà soát này.
 - **Git:** branch `feature/m04-hypervisors`; implementation commit `9f5748601d6a1ca98c9ce15de5bffd21316d55a8` đã push và hash trên remote đã khớp. Không merge `main`, force-push, tạo tag hoặc rewrite history.
 - **Bảo mật:** sau một lỗi diagnostic lặp lại URL migration cục bộ, mật khẩu role `cyberlab_migrator` được xoay vòng và chỉ lưu trong `backend/.env` bị ignore; kết nối mới tới cả `cyberlab` và `cyberlab_test` được xác minh. Không đổi quyền role hay nội dung database. Xem RECOVERY-LOG.md.
-- **Next:** dừng sau nghiệm thu M04–M06. M07 chưa bắt đầu; real VM power changes và import SQLite thật cần phê duyệt riêng.
+- **Next:** M00–M06 đã nghiệm thu; chưa có milestone tiếp theo được phê duyệt trong yêu cầu hiện tại. Không có implementation M07 trong nhánh này; các file kế hoạch M07–M10 chưa theo dõi được giữ nguyên và không bị chỉnh sửa. Real VM power changes và import SQLite thật cần phê duyệt riêng.
 
 - **PASS — Approved M05 app migration:** Owner phê duyệt áp dụng `20261217_03`; backup custom-format local được kiểm tra danh sách archive và SHA-256 trước khi nâng từ `20261217_02`. Chạy lại `--target app` đạt no-op tại head.
 - **PASS — Data preservation:** trước/sau migration: users 3, roles 4, sessions 3, audit_logs 15 và legacy tables 0 không đổi; migration thêm 3 permissions và 5 role_permissions. Sau đó, live read-only discovery lưu 2 provider observations, 1 VM stopped và 2 sync records; assets/links/jobs còn rỗng, không tạo dữ liệu giả.

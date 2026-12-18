@@ -96,6 +96,17 @@ The project owner accepted M04–M06. Separately, the owner approved applying ad
 
 This approval did not authorize a downgrade, real VM lifecycle action or M07. Real VM lifecycle, real SQLite import and spoken screen-reader output remain **NOT RUN** under their separate boundaries. The earlier live Host Resources browser attempt remains supplemental NOT RUN because the disposable test session redirected to login; its PostgreSQL contract tests passed.
 
+## M00–M06 post-acceptance recheck — 2026-12-18
+
+- PASS — Backend regression: 100 passed, 0 failed/skipped, 13 subtests. Ruff, Mypy (63 files), compileall with external ignored cache, and Alembic head verification passed. One Starlette/httpx deprecation warning remains.
+- PASS — Live database review was transactionally READ ONLY. All 16 table counts were readable; FK orphans, invalid manual Asset identity, unvalidated foreign keys, running jobs without leases, and jobs attempted more than once were all zero. Four VMs were stopped; jobs were one succeeded and one historical uncertain. No data was changed.
+- PASS — PostgreSQL service was running with only 127.0.0.1 and ::1 listeners; pg_hba.conf had zero trust and zero non-loopback host rules.
+- PASS — Read-only provider smoke found VMware available with three complete stopped observations and VirtualBox available with one complete stopped observation. No lifecycle command ran.
+- PASS — Frontend checks in a clean isolated copy: all 51 non-Markdown source/config/package files matched the repository byte-for-byte; lockfile install, 26 tests, ESLint, strict JavaScript/JSX typecheck, and 1607-module production build passed.
+- FAIL — Repo-local npm ci returned Windows EPERM unlink on generated Vite cache metadata. No Vite process remained and an exclusive read/write open passed, but execution policy blocked the direct rename/delete diagnostic. The repo Vite package is missing.
+- BLOCKED — Local scripts/start.ps1 readiness and live UI/Health checks cannot run until npm ci succeeds in ordinary host PowerShell. After install, run the repository launcher and verify the UI root, Swagger, and /api/v1/health. The backend/frontend services are currently stopped and their ports are free.
+- NOT RUN — Spoken screen-reader output, real VM lifecycle, and real SQLite import retain their documented capability/approval boundaries.
+
 ## Git publication — 2026-12-18
 
 The accepted implementation was committed on `feature/m04-hypervisors` as `9f5748601d6a1ca98c9ce15de5bffd21316d55a8`, then pushed with a normal fast-forward push. `git ls-remote origin refs/heads/feature/m04-hypervisors` returned the same hash. Candidate/staged secret and machine-path scans found no matches; no `.env`, database dump, SQLite file, private key or local VM path was included. The branch preserves the existing feature-branch ancestry; `main` was not merged or changed.

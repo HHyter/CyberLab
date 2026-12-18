@@ -4,10 +4,14 @@ Date: 2026-12-18 (Asia/Saigon)
 
 ## Current status — owner acceptance and migration complete
 
+> The lower M04–M06 sections are dated execution snapshots. Their earlier pending-approval and pre-migration statements are superseded by the owner-acceptance and live-migration record at the end of this file.
+
 - M03 remains ACCEPTED. The project owner accepted M04–M06 on 2026-12-18; M07 has not started.
 - Following explicit approval, `20261218_01` was applied to `cyberlab` after isolated migration and PostgreSQL regression checks and a fresh archive-list-verified backup. The app is at head; a repeated migration was idempotent.
 - All 16 application-table row counts matched their pre-migration values. `cyberlab_app` retained SELECT/INSERT/UPDATE only on `assets`, without DELETE/TRUNCATE or schema CREATE.
 - Focused migration/PostgreSQL tests passed 33/33. Previously recorded full backend (100 plus 13 subtests) and frontend (26) suites, lint, typecheck, build, Ruff, Mypy, compileall and isolated browser workflows passed. One Starlette/httpx deprecation warning remains.
+- Post-acceptance M00–M06 recheck: backend 100/100 and frontend 26/26 passed; Ruff/Mypy/compileall, strict JS/JSX typecheck, production build, migration-head check, Markdown local-link check, PostgreSQL loopback/pg_hba verification, read-only hypervisor discovery and read-only live data-integrity queries passed. No real data repair was needed.
+- Operational follow-up: PostgreSQL remains running on loopback. Backend/frontend services are currently stopped and ports 8000/8011/5173 are free. Repo-local `npm ci` failed with `EPERM unlink` on a generated Vite cache file; all 51 non-Markdown source/config/package files match an isolated copy that passed lockfile install and every frontend check. Start-up remains blocked until `npm.cmd ci --prefix frontend` succeeds in ordinary host PowerShell.
 - Real VM lifecycle, real SQLite import and spoken screen-reader output remain NOT RUN; see BLOCKERS.md for reason, prerequisite and exact procedure. No merge, force-push, tag or M07 work.
 
 ## Earlier continuation update — 2026-12-18 (historical; superseded by owner acceptance below)
