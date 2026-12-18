@@ -95,6 +95,7 @@ class LegacyReaderTests(unittest.TestCase):
             import_to_test_database(
                 Path("unused.sqlite3"),
                 "postgresql+psycopg://cyberlab_app:local@127.0.0.1:5432/another_test",
+                target_schema="public",
             )
 
     def test_legacy_reader_accepts_only_timezone_aware_data_and_never_writes(self) -> None:

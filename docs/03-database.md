@@ -23,8 +23,12 @@ Các trường dưới đây bổ sung cho `id`, `created_at` và `updated_at` n
 | role_permissions | role_id FK, permission_id FK, composite U |
 | sessions | user_id FK, token_hash U, expires_at, revoked_at nullable |
 | hypervisors | name U, kind, executable_path, enabled |
+| assets | name, hostname, hostname_normalized U, ip_address INET U khi có giá trị, asset_type, criticality, description, owner_id FK nullable, archived_at nullable |
 | vm_groups | name U, description |
-| virtual_machines | hypervisor_id FK, identifier, name, group_id FK nullable, owner_id FK nullable, os_type, criticality, ram_mb, cpu_cores, disk_gb, observed_status, observed_at; U(hypervisor_id,identifier) |
+| virtual_machines | hypervisor_id FK, identifier, name, display_name nullable, group_id FK nullable, owner_id FK nullable, os_type, criticality, ram_mb, cpu_cores, disk_gb, observed_status, raw_state, capabilities JSONB, observed_at, last_seen_at, stale, archived_at; U(hypervisor_id,identifier) |
+| vm_assets | vm_id PK/FK, asset_id U/FK, linked_by FK nullable, linked_at; explicit one-to-one association |
+| inventory_sync_runs | provider, status, complete, observed_count, error_code, actor_id FK nullable, request_id, started_at, finished_at |
+| vm_jobs | UUID id, vm_id FK, actor_id FK nullable, action, status, attempt_count (0..1), request_id, idempotency_key U nullable, state_before/after, result JSONB, sanitized error_code, claim token/lease timestamps |
 | tags | name U |
 | vm_tags | vm_id FK, tag_id FK, composite U |
 | vm_operations | vm_id FK, user_id FK, action, status, error, started_at, finished_at |
@@ -59,3 +63,17 @@ Các bảng `legacy_*` là chuyển tiếp, không thay thế schema đích ở 
 ## Phạm vi migration M03
 
 M03 tạo bảng auth/audit canonical và các bảng legacy tương thích. Các bảng domain đích khác được thêm ở milestone được duyệt tương ứng. Ứng dụng không tự nâng schema khi startup; Alembic chạy rõ ràng trên database test trước. Bộ kiểm tra đọc revision graph để chỉ nhận một head tuyến tính và chỉ nâng revision hiện tại nếu có đường ancestor hợp lệ tới head. Revision lạ, nhiều head/merge, schema không nhận diện được hoặc thiếu role runtime đều dừng trước khi thay đổi schema. Gọi lại migration khi database đã ở head là no-op.
+
+## Bổ sung schema M05
+
+Migration `20261217_03` bổ sung `hypervisors`, `assets`, `virtual_machines`, `vm_assets`, `inventory_sync_runs` và `vm_jobs` theo tickets M05. Đây là migration additive từ `20261217_02`; không đọc, sửa hoặc xóa dữ liệu SQLite và không tự chạy khi backend khởi động. Upgrade từ M03 giữ nguyên các dòng legacy; downgrade chỉ dùng trên schema test dùng một lần, không chạy trên database ứng dụng.
+
+Asset có identity riêng, hostname chuẩn hóa không phân biệt hoa thường và địa chỉ `INET` duy nhất; cần ít nhất một trong hai. Archive dùng `archived_at`, không xóa asset hoặc audit. Liên kết VM–Asset là một-một: một VM tối đa một asset và một asset tối đa một VM. Người dùng liên kết rõ ràng; không tự ghép theo hostname/IP. Hủy liên kết chỉ xóa dòng junction và giữ nguyên hai thực thể. Quyết định cardinality được ghi trong `docs/reports/overnight/DECISIONS.md` theo ticket M05-009.
+
+Mỗi VM giữ identity ổn định `(hypervisor_id, identifier)`. Provider chỉ cập nhật trường quan sát; nhãn, owner, criticality, tài nguyên và archive do người vận hành quản lý không bị ghi đè. Lượt quét không hoàn chỉnh không đánh dấu VM vắng mặt là stale hoặc xóa chúng; chỉ lượt quét hoàn chỉnh mới đánh stale identity không còn được quan sát, đồng thời giữ trạng thái và thời điểm cuối cùng.
+
+`vm_jobs` là hàng đợi bền vững trong PostgreSQL, không cần broker. Unique partial index giới hạn một job queued/running/uncertain trên mỗi VM; idempotency key ngăn tạo lặp. Worker giới hạn một lần dispatch. Job hết lease sau crash chuyển sang `uncertain`, không tự chạy lại. Job thành công cập nhật trạng thái từ adapter; kết quả mơ hồ đánh stale và cần reconciliation chỉ đọc.
+
+Runtime role được cấp đúng DML cần thiết trên bảng mới và `USAGE` trên sequence identity; không sở hữu schema/object, không có membership kế thừa, không tạo DDL, không sửa `alembic_version`, audit hoặc dữ liệu job ngoài quyền đã liệt kê trong migration. Migration owner và runtime role tiếp tục tách biệt. Kiểm thử M05 tạo schema ngẫu nhiên `m05_test_*` trong `cyberlab_test`, xác minh grants bằng runtime role và chỉ xóa schema test đó khi kết thúc.
+
+Ma trận quyền bổ sung được ghi rõ trong migration: `admin` nhận `inventory:manage`, `inventory:sync`, `jobs:read`; `operator` chỉ nhận `inventory:sync`, `jobs:read` để tiếp tục luồng vận hành VM hiện có; `viewer` không nhận quyền mới. Việc quản trị asset không được mở rộng sang operator.

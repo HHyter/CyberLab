@@ -14,13 +14,21 @@ Hướng dẫn setup và môi trường riêng nằm tại [backend/README.md](.
 8. Khởi chạy cả hai từ repo root: `powershell -ExecutionPolicy Bypass -File .\scripts\start.ps1`; dừng bằng `scripts\stop.ps1`. Cả backend lẫn PostgreSQL chỉ bind loopback; launcher ghi PID/log vào `logs/` ignored.
 9. Kiểm tra `http://127.0.0.1:8000/api/v1/health`. Response chỉ có `{"status":"ok"}`; health không mở database connection. `/api/health` legacy trả cùng response.
 
+## M05–M06 schema gate and workers
+
+Migration `20261217_03` was tested in disposable schemas under `cyberlab_test`, then applied to the existing `cyberlab` database after explicit owner approval and verification of a local backup. `cyberlab` is at `20261217_03`; the migration is additive, preserves M03 legacy tables, and does not import SQLite rows. Temporary UI/API listeners on 5181/8011 and their test schema have been stopped/removed. The normal app runs at `http://127.0.0.1:5173`, API at `http://127.0.0.1:8000`, and health at `http://127.0.0.1:8000/api/v1/health`.
+
+For any future application migration, run the dedicated test migration and tests first, review the schema diff, take and verify a backup, and obtain explicit user approval before `--target app`. Never apply migrations as part of startup or routine tests. Do not downgrade an application database.
+
+The local sample keeps `CYBERLAB_JOB_WORKER_ENABLED=false` and `CYBERLAB_INVENTORY_SYNC_SECONDS` empty. After the schema is approved/applied and a provider is configured, the operator may set `CYBERLAB_INVENTORY_SYNC_SECONDS=60` for bounded read-only reconciliation. Set `CYBERLAB_JOB_WORKER_ENABLED=true` only when ready to dispatch explicitly queued, permission-checked VM operations; an installed provider may perform real lifecycle actions. Defaults run no background worker and issue no commands. Stop the backend cleanly to let workers finish or use the lease recovery path after an interruption.
+
 ## Import dữ liệu SQLite legacy
 
 Không xóa/ghi đè `backend/data/cyberlab.sqlite3`. Importer chỉ mở nguồn read-only, mặc định dry-run và báo số dòng theo bảng. Đóng ứng dụng, tạo một bản sao nhất quán của SQLite và trỏ importer tới bản sao; test `--apply` chỉ trên PostgreSQL database riêng có hậu tố `_test`. So sánh số dòng, ID, timestamp, foreign-key checks và fingerprint nguồn. Import dữ liệu SQLite gốc vào `cyberlab` cần phê duyệt riêng của người dùng.
 
 Chạy backend tests bằng `python -m pytest tests -v` với `TEST_DATABASE_URL` trỏ tới `cyberlab_test`, tách biệt database chính. Test xác minh tên DB và role non-superuser, chạy trong schema tạm rồi chỉ xóa schema đó. Nếu URL chưa có, PostgreSQL integration suite thất bại rõ ràng; không trỏ test runner vào `DATABASE_URL` của ứng dụng. Kiểm tra cú pháp bytecode dùng cache nằm trong `.cache` đã ignore:
 
-Backend static checks: chạy Ruff và Mypy theo lệnh trong `backend/README.md`; frontend có `npm.cmd run lint --prefix frontend`. TypeScript type-check không áp dụng khi source vẫn là JavaScript/JSX.
+Backend static checks: chạy Ruff và Mypy theo lệnh trong `backend/README.md`; frontend có `npm.cmd run lint --prefix frontend`, `npm.cmd run typecheck --prefix frontend`, `npm.cmd test --prefix frontend` và `npm.cmd run build --prefix frontend`. TypeScript gate kiểm tra API client JSDoc; các UI pages hiện vẫn JavaScript/JSX và chưa được chuyển toàn bộ sang TypeScript.
 
 ```powershell
 $cache = Join-Path (Get-Location) '.cache\python-bytecode'
@@ -37,3 +45,23 @@ Tài liệu Manager hiện tại cũng nói Manager cần indexer credentials/ce
 ## An toàn và inventory cục bộ
 
 Giữ `.env`, SQLite nguồn, PostgreSQL dump, VM inventory, VMX paths, UUID và báo cáo host-specific ở local. `infrastructure/assessment.md` được ignore vì chứa inventory host/VM; progress chia sẻ chỉ ghi giới hạn xác minh và quyết định còn mở. Không mở backend/database ra guest network, không bridge máy dễ tổn thương ra mạng vật lý và không đổi VM/mạng/firewall nếu chưa được duyệt.
+
+## Local hypervisor providers
+
+M04 discovery uses only local `vmrun` and `VBoxManage` executables. Configure `CYBERLAB_VMRUN` and `CYBERLAB_VBOXMANAGE` as absolute paths in the ignored `backend/.env` for any nonstandard installation or drive. If unset, discovery checks Windows Registry vendor/App Paths entries, standard installation directories, and then `PATH`. Registry access failures and unavailable locations are ignored safely. No machine-specific executable path belongs in tracked application code or sample configuration. `CYBERLAB_VMX_ROOTS` is an optional semicolon-separated list of VMware VMX inventory directories. VMware discovery does not recursively search outside those configured roots. Paths and command output are never returned by the API.
+
+| Provider | Read-only inventory | Reported states | Explicit lifecycle capabilities |
+|---|---|---|---|
+| VMware Workstation/Player | `vmrun -T ws list` plus validated VMX files under configured roots | Listed means `running`. A VMX checkpoint reference to an existing in-directory `.vmss` means `suspended`. A complete provider listing and validated VMX directory with no `.lck` or suspend marker supports `stopped`. Locks, stale/orphan state files, inaccessible paths, incomplete listing or invalid identity remain `unknown`. Absence from `vmrun list` alone never means stopped. The optional Workstation REST API has exact power states but is not configured or enabled in this local setup; paused remains unknown unless positively confirmed. | Start/resume in GUI mode, graceful shutdown, suspend, resume. An authenticated, authorized operator must explicitly request a lifecycle job; no background action is issued by default. |
+| VirtualBox | `VBoxManage list vms`, `list runningvms`, and `showvminfo --machinereadable` | Native `VMState` normalized to running, stopped, paused, suspended, transitioning, or unknown. | Start in GUI mode, graceful shutdown, save state, resume. An authenticated, authorized operator must explicitly request a lifecycle job; no background action is issued by default. |
+
+Broadcom's [Workstation Pro power-state type](https://developer.broadcom.com/xapis/vmware-workstation-pro-api/latest/data-structures/VMPowerState/) defines `poweredOn`, `poweredOff`, `paused`, and `suspended`; the local Workstation REST service is currently not configured or enabled, so this application uses `vmrun` plus bounded, validated VMX-directory evidence and leaves ambiguous states unknown. Oracle's [VBoxManage startvm reference](https://docs.oracle.com/en/virtualization/virtualbox/7.2/user/vboxmanage.html) documents that `--type gui` opens a VM window, while `headless` does not.
+
+Run a read-only host smoke check from PowerShell:
+
+```powershell
+Push-Location backend
+try { .\.venv\Scripts\python.exe -B -m app.tools.hypervisor_smoke } finally { Pop-Location }
+```
+
+The output contains provider availability, inventory counts and state counts; VMware is reported as detected without inferring a version from its inventory command. The output omits VM names, IDs and local paths. For the authenticated API view, sign in to the local app and open `http://127.0.0.1:8000/docs`, then call `GET /api/v1/hypervisors` with the browser session. This smoke check never starts, stops, pauses or resumes a VM. Keep actual lifecycle acceptance manual and operator initiated.

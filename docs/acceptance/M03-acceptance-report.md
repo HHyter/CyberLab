@@ -5,7 +5,7 @@
 **Branch:** `feature/m03-authentication`
 
 **Phạm vi:** Database & Authentication; không triển khai M04.
-**Recommendation hiện tại:** **NOT READY** — database và backend checks đã PASS; browser final acceptance bị BLOCKED vì computer-use không kích hoạt được Chrome. Full-repository Ruff còn 7 findings legacy ngoài M03.
+**Human acceptance:** **ACCEPTED** bởi project owner ngày 2026-12-17. Các trạng thái kiểm thử lịch sử bên dưới vẫn giữ nguyên; trường hợp browser automation từng BLOCKED không được đổi thành PASS. Acceptance M03 tự nó không phê duyệt migration `20261217_03`; project owner đã phê duyệt riêng migration M05 sau đó, và migration được xác minh trong báo cáo M05.
 
 ## Tóm tắt triển khai
 
@@ -18,7 +18,7 @@ Acceptance review bổ sung Alembic revision `20261217_02`, tách role runtime `
 - Backend `pytest`: **27 PASS**, **13 subtests PASS**, 0 FAIL, 0 skipped; có một cảnh báo deprecation của `starlette.testclient`.
 - Frontend Node tests: **4 PASS**, 0 FAIL, 0 skipped.
 - Tổng automated test items được báo bởi runners: **31 PASS**, cộng **13 subtests PASS**; 0 test FAIL, 0 skip.
-- Browser final acceptance: **BLOCKED** do Chrome window activation thất bại hai lần; full-repository Ruff: **FAIL** với 7 findings legacy ngoài M03. Frontend TypeScript check: **NOT RUN** vì frontend dùng JavaScript/JSX.
+- Browser final acceptance tại M03: **BLOCKED** do Chrome window activation thất bại hai lần; full-repository Ruff khi đó có **7 findings** legacy. M04 đã sửa formatting findings và kiểm tra lại full backend lint PASS. Frontend TypeScript check: **NOT RUN** vì frontend dùng JavaScript/JSX.
 
 ## Ma trận yêu cầu và bằng chứng
 
@@ -56,7 +56,7 @@ Acceptance review bổ sung Alembic revision `20261217_02`, tách role runtime `
 | TEST-001 | TC-TEST-001 | Backend unit + PostgreSQL integration suite chạy đầy đủ, không skip. | `.venv\Scripts\python.exe -B -m pytest tests -q -ra`: 27 passed, 13 subtests passed, 0 failed, 0 skipped; một Starlette/httpx deprecation warning. | PASS |
 | TEST-002 | TC-TEST-002 | Frontend tests, lint và production build PASS. | `npm.cmd test --prefix frontend`: 4 pass/0 fail/0 skip; `npm.cmd run lint --prefix frontend` PASS; `npm.cmd run build --prefix frontend` PASS (Vite 6.4.6, 1,592 modules). | PASS |
 | TEST-003 | TC-TEST-003 | Backend lint/type-check/compile validation không có lỗi thuộc M03. | Ruff trên M03 scope PASS; Mypy 29 source files PASS; compileall với pycache redirect vào `.cache/python-bytecode` PASS; PowerShell parser 4 scripts PASS. | PASS |
-| TEST-004 | TC-TEST-004 | Full backend lint không có lỗi. | Ruff trên toàn `app tests migrations` báo 7 findings có trước trong code bootstrap/legacy chưa sửa: import order tại `api/router.py`, `api/routes/alerts.py`, `api/routes/vms.py`, `core/settings.py`, `main.py`; unused import tại `core/database.py`; import order tại `tests/test_bootstrap.py`. | FAIL |
+| TEST-004 | TC-TEST-004 | Full backend lint không có lỗi. | Tại lần kiểm M03 đầu, Ruff ghi nhận 7 findings legacy. Chúng được xử lý ở commit kế tiếp; full backend lint được chạy lại trong M04 và PASS. | PASS |
 | TEST-005 | TC-TEST-005 | Frontend TypeScript type-check được chạy nếu source dùng TypeScript. | Frontend M03 hiện là JavaScript/JSX; không có TypeScript source/config. | NOT RUN |
 | GIT-001 | TC-GIT-001 | Giữ feature history; không force push/rebase/merge main. | Local feature ban đầu khớp remote `9f0d2af18e8c4141a97cfabeb224f04ba24c92d1`; main vẫn `88253817c43c8d53de1d2b9e03e702e8e5190f13`. Feature có common ancestor lịch sử và đã được fast-forward; không rewrite, rebase hoặc merge main. | PASS |
 | GIT-002 | TC-GIT-002 | Acceptance report/fixes được rà soát, commit/push lên feature branch và remote hash xác minh. | Commit `5c10f7a4871d7d4e9c7d060142cd8b6e287e875a` được push; `git ls-remote` xác nhận cùng hash trên [`feature/m03-authentication`](https://github.com/HHyter/CyberLab/tree/feature/m03-authentication). Working tree sạch. | PASS |
@@ -64,7 +64,7 @@ Acceptance review bổ sung Alembic revision `20261217_02`, tách role runtime `
 ## Known issues
 
 - Browser final retest chưa chạy: computer-use không kích hoạt được Chrome, dù đã làm mới và thử lại một lần; app đang chạy để manual acceptance.
-- Full-repository Ruff có 7 findings ở code ngoài M03; M03-scoped Ruff vẫn PASS.
+- M03 browser acceptance chưa được xác nhận trên trình duyệt thật; hướng dẫn manual acceptance vẫn áp dụng.
 - `starlette.testclient` phát cảnh báo deprecation khi dùng `httpx`; tests vẫn PASS.
 - `gitleaks` không có trên host; final staged review phải dùng diff review và secret-marker scan sẵn có, không được ghi nhận gitleaks PASS.
 
@@ -94,7 +94,7 @@ Acceptance review bổ sung Alembic revision `20261217_02`, tách role runtime `
 
 ## Final acceptance recommendation
 
-**NOT READY** ở trạng thái hiện tại. Database migration, privilege verification, app startup và automated regression PASS. Chờ manual browser acceptance do computer-use bị BLOCKED; full-repository Ruff có 7 legacy findings ngoài M03; final secret review/commit/push cũng cần hoàn tất. Không merge main, không tạo tag, không chuyển sang M04.
+**ACCEPTED** bởi project owner ngày 2026-12-17. Database migration, privilege verification, app startup và automated regression được ghi theo bằng chứng tại thời điểm kiểm tra; TC-BROWSER-001 vẫn là **BLOCKED** theo lịch sử automation và không được đổi thành PASS. M03 acceptance không cấp quyền chạy migration M05 hoặc thay đổi destructive trên database hiện hữu.
 
 ## Manual browser acceptance trên cấu hình cuối
 

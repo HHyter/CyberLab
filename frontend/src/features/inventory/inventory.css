@@ -1,0 +1,4 @@
+.slice-provider-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.slice-provider-card{display:grid;gap:7px;padding:13px;border:1px solid #e4e9f1;border-radius:10px;background:#fff}
+.slice-provider-card strong{color:#293a55;font-size:12px;text-transform:capitalize}
+.slice-provider-card small{color:#7c899c;font-size:10px;overflow-wrap:anywhere}

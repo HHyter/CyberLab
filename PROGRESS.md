@@ -2,15 +2,26 @@
 
 ## Trạng thái hiện tại
 
-- **Milestone hiện tại:** M03 PostgreSQL, Authentication and Access Management — vertical slice end-to-end đang triển khai theo yêu cầu người dùng ngày 2026-12-17.
-- **Trạng thái triển khai:** M00 được nghiệm thu; M01/M02 hoàn tất. M03 acceptance review đang chạy; automated checks trên `cyberlab_test` PASS. Database chính hiện vẫn do `cyberlab_app` sở hữu nên quyền audit/DDL chưa đạt least privilege; hardening bằng role `cyberlab_migrator` đang chờ xác thực PostgreSQL Administrator. Browser final retest, acceptance report và Git push chờ bước đó.
-- **Branch:** `feature/m03-authentication`; code M03 commit `3779396026e4a8a57dd0f730c82c2d81eb4be3ad`, parent M02 `cec21c3` (parent `ba438e6`). `origin/main` ở merge M01 `88253817c43c8d53de1d2b9e03e702e8e5190f13`; merge-base `ba438e6`. Không merge/rebase main. [Nhánh M03 trên GitHub](https://github.com/HHyter/CyberLab/tree/feature/m03-authentication).
-- **Commit/push:** `5a58d48f3bde408415f419e4fd6252b54e5aa5b7` đã push lên `origin/feature/m00-architecture`; parent là `d3ad9c0d0c19147dfcd4dcfc27551387c8fb0a8b`. Không force-push/merge.
-- **M01:** commit `ba438e6` đã push trên branch `feature/m01-infrastructure`; khảo sát chi tiết có tại local `infrastructure/assessment.md`, được ignore vì chứa inventory host/VM. Báo cáo không bị sửa hoặc đưa vào commit.
-- **Source ứng dụng:** source MVP hiện có được giữ nguyên hành vi và đưa vào snapshot baseline; chỉ bỏ dòng trống dư ở cuối 8 file JSX để `git diff --check` đạt. Các phát hiện TD-001/TD-002 được ghi trong `docs/development/technical-debt.md`; không sửa chức năng ngoài phạm vi M00.
-- **Hạ tầng:** không cài dependency/phần mềm; không thao tác VM, mạng, firewall hoặc Wazuh.
+- **Milestone đang được hoàn tất và chờ nghiệm thu:** M04–M06 theo ticket backlog V2. Báo cáo chi tiết nằm trong docs/reports/overnight/.
+- **M00–M02:** giữ trạng thái lịch sử đã nghiệm thu/hoàn tất; không thay đổi phạm vi.
+- **M03:** **ACCEPTED** bởi project owner ngày 2026-12-17; là baseline đã duyệt cho M04–M06.
+- **M04:** software gate VERIFIED; đã sửa **BUG-M04-002**. Smoke chỉ đọc tìm thấy 3 VMware VMs: 2 `stopped` dựa trên VMX/path hợp lệ, truy vấn provider đầy đủ và không có lock/suspend markers; 1 `unknown` do lock marker. VirtualBox Kali là `stopped`. Start/Resume của cả hai provider giờ mở GUI. Local worker đã bật sau khi xác minh hàng đợi không có job; backend/frontend khởi động lại và Health API trả 200. Refresh inventory đã hướng dẫn nhưng chưa xác minh trên giao diện: Chrome không kích hoạt được sau hai lần thử; DB vẫn lưu snapshot cũ cho đến khi refresh authenticated. Không có lệnh lifecycle nào chạy. M04 chờ owner review.
+- **M05:** software gate VERIFIED; sau phê duyệt riêng, migration `20261217_03` đã áp dụng vào `cyberlab`, chạy lặp idempotently và xác minh quyền runtime.
+- **M06:** 10/10 software ticket gates VERIFIED. Clean isolated `npm ci`, 24 frontend tests, full-source ESLint, strict full-source JS/JSX TypeScript check and production build PASS. Automated confirmation/cancel, duplicate submission, session-expiry callback, polling/request cleanup and browser AX/keyboard checks PASS. Spoken screen-reader/native-dialog output is NOT RUN because the current request makes it conditional on suitable tools; audio input is unavailable in this model session. Real VM lifecycle remains NOT RUN under the explicit no-power-change instruction. No M04–M06 human acceptance yet.
+- **Kiểm thử cuối:** backend 92 passed/0 failed/0 skipped plus 13 passing subtests; focused M04/M05 59 passed; frontend 24 passed; five isolated SQLite importer tests PASS; Ruff, Mypy (64 files), configured and full-source ESLint, strict typecheck, 1602-module build and compileall PASS. One Starlette/httpx deprecation warning. A fresh isolated `npm ci` using the existing lockfile added 180 packages, audited 181 and found zero vulnerabilities.
+- **Security correction:** job worker authorization is rechecked after the final provider discovery and executable resolution, immediately before CLI dispatch. A PostgreSQL regression revokes `vm:operate` while discovery is blocked and verifies failed/audited job state with zero adapter actions.
+- **Database:** PostgreSQL local; `cyberlab` ở `20261217_03`; backup pre-migration được xác minh bằng `pg_restore --list`; dữ liệu cũ được đối chiếu; runtime grants least privilege PASS. DB đang lưu snapshot trước BUG-M04-002 (3 VMware rows unknown, 1 VirtualBox stopped); UI refresh sẽ đồng bộ các trạng thái mới mà không thay đổi VM power state. Assets/links/jobs vẫn rỗng. Không có SQLite import.
+- **Dịch vụ:** UI/API loopback trên 5173/8000 đang chạy branch M04–M06 với database `cyberlab` ở head; GET UI/health trả 200. Test listeners 8011/5181 đã dừng sau browser verification; một harness fake-provider không chứa dấu hiệu credential còn trong user TEMP do tool policy chặn xóa ngoài workspace. Narrator remains running; audio capture is unavailable, and no spoken test ran.
+- **Git:** feature/m04-hypervisors, nền lịch sử `51e59999735433fbba93f259f84350bdc30968c9`; publication được project owner cho phép. Chỉ commit/push feature branch sau khi rà diff staged, quét secrets và xác minh remote/history hiện tại. Không force-push, merge main hoặc rewrite history.
+- **Bảo mật:** runtime credential local đã được rotate theo phê duyệt sau khi diagnostic output lộ URL; giá trị mới chỉ ở backend/.env bị ignore. Xem RECOVERY-LOG.md.
+- **Next:** owner đăng nhập, refresh Virtual machines và review kết quả BUG-M04-002; sau đó quyết định nghiệm thu. Không chuyển sang M07.
 
-## M03 — PostgreSQL, Authentication and Access Management
+- **PASS — Approved M05 app migration:** Owner phê duyệt áp dụng `20261217_03`; backup custom-format local được kiểm tra danh sách archive và SHA-256 trước khi nâng từ `20261217_02`. Chạy lại `--target app` đạt no-op tại head.
+- **PASS — Data preservation:** trước/sau migration: users 3, roles 4, sessions 3, audit_logs 15 và legacy tables 0 không đổi; migration thêm 3 permissions và 5 role_permissions. Sau đó, live read-only discovery lưu 2 provider observations, 1 VM stopped và 2 sync records; assets/links/jobs còn rỗng, không tạo dữ liệu giả.
+- **PASS — Runtime grants:** migration/runtime roles tách biệt; runtime không có membership, ownership, database/schema DDL hay grants cho PUBLIC; quyền mỗi bảng/sequence khớp allowlist migration.
+- **PASS — Live service smoke:** UI HTTP 200, `/api/v1/health` HTTP 200; protected hypervisor/assets/jobs endpoints trả 401 khi không có session như mong đợi; runtime DB role SELECT được các bảng M05 mới.
+
+## M03 — PostgreSQL, Authentication and Access Management (historical checkpoint before M04–M06)
 
 ### Kiểm kê source trước thay đổi
 

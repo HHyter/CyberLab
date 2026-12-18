@@ -1,6 +1,7 @@
 """End-to-end auth/authorization checks against a dedicated PostgreSQL test DB."""
 
 import os
+from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
@@ -12,11 +13,25 @@ from sqlalchemy import event, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import sessionmaker
 
+from app.api.v1.auth import login_limiter
+from app.api.v1.hypervisors import get_hypervisor_service
 from app.core.config import load_dotenv
 from app.database.engine import create_engine_for_url, get_session
+from app.integrations.hypervisor_contracts import (
+    ActionResult,
+    Capability,
+    HypervisorError,
+    Observation,
+    ProviderInfo,
+    ProviderKind,
+    ProviderSnapshot,
+    VMIdentity,
+    VMState,
+)
 from app.main import create_app
 from app.models import AuditLog
 from app.services.auth import create_first_admin
+from app.services.hypervisors import HypervisorDiscovery
 
 load_dotenv()
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "").strip()
@@ -311,3 +326,103 @@ def test_auth_user_crud_roles_rbac_csrf_and_audit(postgres_client):
     )
     assert throttled.status_code == 429
     assert int(throttled.headers["Retry-After"]) > 0
+
+
+def test_m04_provider_api_rbac_audit_and_safe_errors(postgres_client):
+    client = postgres_client
+    origin = "http://127.0.0.1:5173"
+    origin_header = {"Origin": origin}
+    for key in (
+        "testclient:ip",
+        "testclient:account:m03admin",
+        "testclient:account:m04viewer",
+    ):
+        login_limiter.clear(key)
+    client.cookies.clear()
+    assert client.get("/api/v1/hypervisors").status_code == 401
+
+    login = client.post(
+        "/api/v1/auth/login",
+        headers=origin_header,
+        json={"username": "m03admin", "password": "temporary-new-password"},
+    )
+    assert login.status_code == 200
+    headers = {**origin_header, "X-CSRF-Token": login.json()["csrf_token"]}
+    roles = client.get("/api/v1/roles").json()["items"]
+    viewer_role = next(role for role in roles if role["name"] == "viewer")
+    created = client.post(
+        "/api/v1/users",
+        headers=headers,
+        json={"username": "m04viewer", "display_name": "M04 Viewer", "password": "m04-viewer-test-password", "role_id": viewer_role["id"]},
+    )
+    assert created.status_code == 201
+
+    identity = VMIdentity(ProviderKind.VIRTUALBOX, "01234567-89ab-cdef-0123-456789abcdef")
+    now = datetime.now(UTC)
+    observation = Observation(identity, "Lab VM", VMState.STOPPED, "poweroff", now, identity.external_id)
+
+    class StubService:
+        fail = False
+        calls = []
+
+        async def discover(self):
+            info = ProviderInfo(ProviderKind.VIRTUALBOX, True, "7.2.0", frozenset(Capability))
+            snapshot = ProviderSnapshot(ProviderKind.VIRTUALBOX, True, (observation,), now, True)
+            return HypervisorDiscovery((info,), (snapshot,), (observation,), now, True)
+
+        async def perform(self, target, action):
+            self.calls.append((target, action))
+            if self.fail:
+                raise HypervisorError("provider_action_failed", r"C:\secret\machine.vmx password=do-not-leak")
+            return ActionResult(target, action, True, True, VMState.RUNNING, now)
+
+    service = StubService()
+    client.app.dependency_overrides[get_hypervisor_service] = lambda: service
+    try:
+        discovery = client.get("/api/v1/hypervisors")
+        assert discovery.status_code == 200
+        assert discovery.json()["items"][0]["state"] == "stopped"
+        assert "target_ref" not in discovery.text
+
+        with TestClient(client.app) as viewer_client:
+            viewer_login = viewer_client.post(
+                "/api/v1/auth/login",
+                headers=origin_header,
+                json={"username": "m04viewer", "password": "m04-viewer-test-password"},
+            )
+            assert viewer_login.status_code == 200
+            denied = viewer_client.post(
+                f"/api/v1/hypervisors/{identity.provider.value}/{identity.external_id}/actions",
+                headers={**origin_header, "X-CSRF-Token": viewer_login.json()["csrf_token"]},
+                json={"action": "start"},
+            )
+            assert denied.status_code == 403
+            assert service.calls == []
+
+        accepted = client.post(
+            f"/api/v1/hypervisors/{identity.provider.value}/{identity.external_id}/actions",
+            headers=headers,
+            json={"action": "start"},
+        )
+        assert accepted.status_code == 200
+        assert accepted.json()["accepted"] is True
+        assert accepted.json()["completed"] is True
+        assert len(service.calls) == 1
+
+        service.fail = True
+        failed = client.post(
+            f"/api/v1/hypervisors/{identity.provider.value}/{identity.external_id}/actions",
+            headers=headers,
+            json={"action": "start"},
+        )
+        assert failed.status_code == 502
+        assert "secret" not in failed.text.casefold()
+        assert "password" not in failed.text.casefold()
+
+        logs = client.get("/api/v1/audit-logs?page=1&page_size=100").json()["items"]
+        vm_logs = [entry for entry in logs if entry["entity_type"] == "virtual_machine"]
+        assert {entry["result"] for entry in vm_logs} >= {"accepted", "failed"}
+        assert all(entry["request_id"] for entry in vm_logs)
+        assert all("secret" not in str(entry["details_json"]).casefold() for entry in vm_logs)
+    finally:
+        client.app.dependency_overrides.pop(get_hypervisor_service, None)

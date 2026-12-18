@@ -1,29 +1,33 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Minus, Save } from 'lucide-react';
 import { api } from '../../services/api.js';
+import { errorMessage } from '../../utils/errors.js';
+import { runSingleFlight } from '../../utils/actions.js';
+/** @typedef {import('../../types').PermissionRecord} PermissionRecord */
+/** @typedef {import('../../types').RoleRecord} RoleRecord */
 
+/** @param {{canManage: boolean}} props */
 export default function RolesPage({ canManage }) {
-  const [roles, setRoles] = useState([]);
-  const [permissions, setPermissions] = useState([]);
-  const [drafts, setDrafts] = useState({});
+  const [roles, setRoles] = useState(/** @type {RoleRecord[]} */ ([]));
+  const [permissions, setPermissions] = useState(/** @type {PermissionRecord[]} */ ([]));
+  const [drafts, setDrafts] = useState(/** @type {Record<number, string[]>} */ ({}));
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(true);
-  const [savingId, setSavingId] = useState(null);
+  const [savingId, setSavingId] = useState(/** @type {number | null} */ (null));
+  const inFlightRef = useRef(new Set());
 
   const load = useCallback(async () => {
     setBusy(true);
     try {
-      const [roleResult, permissionResult] = await Promise.all([
-        api('/api/v1/roles'),
-        api('/api/v1/permissions'),
-      ]);
+      const roleResult = /** @type {{items: RoleRecord[]}} */ (await api('/api/v1/roles'));
+      const permissionResult = /** @type {{items: PermissionRecord[]}} */ (await api('/api/v1/permissions'));
       setRoles(roleResult.items);
       setPermissions(permissionResult.items);
       setDrafts(Object.fromEntries(roleResult.items.map((role) => [role.id, role.permissions])));
       setError('');
     } catch (reason) {
-      setError(reason.message);
+      setError(errorMessage(reason, 'Role permissions could not be loaded.'));
     } finally {
       setBusy(false);
     }
@@ -36,6 +40,7 @@ export default function RolesPage({ canManage }) {
     [roles],
   );
 
+  /** @param {RoleRecord} role @param {string} code */
   function toggle(role, code) {
     setDrafts((current) => {
       const selected = new Set(current[role.id] || []);
@@ -46,12 +51,15 @@ export default function RolesPage({ canManage }) {
     setNotice('');
   }
 
+  /** @param {RoleRecord} role */
   function hasChanges(role) {
     return JSON.stringify([...(drafts[role.id] || [])].sort())
       !== JSON.stringify(original[role.id] || []);
   }
 
+  /** @param {RoleRecord} role */
   async function save(role) {
+    await runSingleFlight(inFlightRef.current, `role-save:${role.id}`, async () => {
     setSavingId(role.id);
     setError('');
     setNotice('');
@@ -64,10 +72,11 @@ export default function RolesPage({ canManage }) {
       setDrafts((current) => ({ ...current, [updated.id]: updated.permissions }));
       setNotice(`Permissions saved for ${updated.name}.`);
     } catch (reason) {
-      setError(reason.message);
+      setError(errorMessage(reason, 'Permission changes could not be saved.'));
     } finally {
       setSavingId(null);
     }
+    });
   }
 
   if (busy) return <div className="slice-state">Loading role permissions…</div>;
@@ -103,13 +112,19 @@ export default function RolesPage({ canManage }) {
                           checked={allowed}
                           onChange={() => toggle(role, permission.code)}
                         />
-                      ) : allowed ? <Check size={17} className="permission-yes" aria-label="allowed" /> : <Minus size={16} className="permission-no" aria-label="denied" />}
+                      ) : (
+                        allowed ? (
+                          <><Check size={17} className="permission-yes" aria-hidden="true" focusable="false" /><span className="slice-sr-only">Allowed</span></>
+                        ) : (
+                          <><Minus size={16} className="permission-no" aria-hidden="true" focusable="false" /><span className="slice-sr-only">Denied</span></>
+                        )
+                      )}
                     </td>
                   );
                 })}
               </tr>
             ))}</tbody>
-            {canManage && <tfoot><tr><th scope="row">Save changes</th>{roles.map((role) => <td key={role.id}>{role.name !== 'admin' && <button className="slice-button slice-save-role" disabled={!hasChanges(role) || savingId !== null} onClick={() => save(role)} aria-label={`Save ${role.name} permissions`}>{savingId === role.id ? 'Saving…' : <><Save size={14} /> Save</>}</button>}</td>)}</tr></tfoot>}
+            {canManage && <tfoot><tr><th scope="row">Save changes</th>{roles.map((role) => <td key={role.id}>{role.name !== 'admin' && <button className="slice-button slice-save-role" disabled={!hasChanges(role) || savingId !== null} onClick={() => save(role)} aria-label={`Save ${role.name} permissions`}>{savingId === role.id ? 'Saving…' : <><Save size={14} aria-hidden="true" focusable="false" /> Save</>}</button>}</td>)}</tr></tfoot>}
           </table>
         </div>
       </section>

@@ -8,7 +8,7 @@ CyberLab Manager is a monorepo project for managing a VMware Workstation and Vir
 
 The approved target is a modular monolith with a layered FastAPI backend and a React/TypeScript hybrid feature-based frontend. It uses SQLAlchemy 2, Pydantic, Alembic, PostgreSQL with Psycopg 3, Vite, and Tailwind CSS, with REST under /api/v1 and the documented WebSocket channel. PostgreSQL is the primary application database; SQLite is retained only as a read-only legacy migration source. The canonical directory responsibilities are in docs/architecture/project-structure.md; system architecture is in docs/02-architecture.md.
 
-The repository includes a legacy MVP and the active M03 authentication vertical slice. M03 uses PostgreSQL at runtime with a restricted `cyberlab_app` role and a separate `cyberlab_migrator` role for explicit Alembic changes; the previous SQLite file is retained as read-only migration input. Existing VM/alert records are not imported automatically, and sample fixtures are used only inside isolated tests.
+The repository includes the legacy MVP, M03 authentication, M04 hypervisor adapters, and the M05–M06 managed inventory/asset/job UI slices. PostgreSQL runtime uses a restricted `cyberlab_app` role and a separate `cyberlab_migrator` role for explicit Alembic changes; the previous SQLite file is retained as read-only migration input. M05 migration `20261217_03` is tested in isolated `cyberlab_test` schemas only until the user approves applying it to `cyberlab`. Existing VM/alert records are not imported automatically, and sample fixtures are used only inside isolated tests.
 
 ## Working rules
 
@@ -35,7 +35,7 @@ The repository includes a legacy MVP and the active M03 authentication vertical 
 
 ## Local development
 
-Làm theo hướng dẫn Windows riêng tại [backend/README.md](backend/README.md), [frontend/README.md](frontend/README.md) và [docs/10-operations.md](docs/10-operations.md). Provision PostgreSQL bằng `scripts/provision-local-postgres.ps1`, bootstrap Admin sau migration app, rồi chạy `scripts/start.ps1`; frontend/API chỉ bind loopback. Dừng bằng `scripts/stop.ps1`. Credential local nằm trong `backend/.env` ignored. Không mở API local ra guest network hoặc bridge VM dễ tổn thương ra mạng vật lý.
+Làm theo hướng dẫn Windows riêng tại [backend/README.md](backend/README.md), [frontend/README.md](frontend/README.md) và [docs/10-operations.md](docs/10-operations.md). Migration trên test DB phải pass trước; migration vào `cyberlab` cần phê duyệt riêng. Bootstrap Admin sau migration app, rồi chạy `scripts/start.ps1`; frontend/API chỉ bind loopback. Worker M05 mặc định tắt. Dừng bằng `scripts/stop.ps1`. Credential local nằm trong `backend/.env` ignored. Không mở API local ra guest network hoặc bridge VM dễ tổn thương ra mạng vật lý.
 
 ## GitHub
 

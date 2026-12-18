@@ -1,15 +1,21 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { api } from '../../services/api.js';
+import { errorMessage } from '../../utils/errors.js';
+import { runSingleFlight } from '../../utils/actions.js';
 
+/** @param {{user: import('../../types').UserPublic, permissions: string[], onPasswordChanged: () => void}} props */
 export default function ProfilePage({ user, permissions, onPasswordChanged }) {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const inFlightRef = useRef(new Set());
 
+  /** @param {import('react').FormEvent<HTMLFormElement>} event */
   async function submit(event) {
     event.preventDefault();
+    await runSingleFlight(inFlightRef.current, 'password-change', async () => {
     setBusy(true);
     setError('');
     setNotice('');
@@ -23,10 +29,11 @@ export default function ProfilePage({ user, permissions, onPasswordChanged }) {
       setNewPassword('');
       await onPasswordChanged();
     } catch (reason) {
-      setError(reason.message);
+      setError(errorMessage(reason, 'Password update failed.'));
     } finally {
       setBusy(false);
     }
+    });
   }
 
   return (

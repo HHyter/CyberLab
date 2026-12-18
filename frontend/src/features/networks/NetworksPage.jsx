@@ -1,6 +1,7 @@
 import { CircleHelp, Globe2, LockKeyhole, Network, Server, ShieldCheck } from 'lucide-react';
 import './networks.css';
 
+/** @param {{networks: import('../../types').NetworkRecord[], notice?: string, uplink?: import('../../types').NetworkUplink, host?: import('../../types').NetworkHost}} props */
 function NetworksPage({ networks, notice, uplink, host }) {
   const lanes = [
     { id: 'vbox-host-only', className: 'vbox-lane' },

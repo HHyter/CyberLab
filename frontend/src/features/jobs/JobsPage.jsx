@@ -1,0 +1,100 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { api } from '../../services/api.js';
+import { errorMessage, isAbortError } from '../../utils/errors.js';
+import { confirmThenRun, runSingleFlight } from '../../utils/actions.js';
+import { startJobsPolling } from '../../utils/jobsPolling.js';
+import './jobs.css';
+/** @typedef {import('../../types').VMJobRecord} VMJobRecord */
+
+const ACTIVE = new Set(['queued', 'running']);
+/** @type {import('../../types').VMJobStatus[]} */
+const STATUSES = ['queued', 'running', 'succeeded', 'failed', 'cancelled', 'uncertain'];
+
+/** @param {VMJobRecord} job */
+function displayError(job) {
+  if (job.error_code === 'authorization_revoked') return 'The actor no longer has permission.';
+  if (job.error_code === 'state_verification_pending') return 'The provider accepted the action, but completion could not be verified.';
+  return job.error_code || '—';
+}
+
+/** @param {{permissions: string[]}} props */
+export default function JobsPage({ permissions }) {
+  const [jobs, setJobs] = useState(/** @type {VMJobRecord[]} */ ([]));
+  const [total, setTotal] = useState(0);
+  const [status, setStatus] = useState(/** @type {import('../../types').VMJobStatus | ''} */ (''));
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const inFlightRef = useRef(new Set());
+  const canOperate = permissions.includes('vm:operate');
+
+  const load = useCallback(/** @param {AbortSignal} [signal] */ async (signal) => {
+    setLoading(true);
+    const query = new URLSearchParams({ page: String(page), page_size: '25' });
+    if (status) query.set('status', status);
+    try {
+      const result = await api(`/api/v1/jobs?${query}`, { signal });
+      setJobs(result.items);
+      setTotal(result.total);
+      setError('');
+    } catch (reason) {
+      if (!isAbortError(reason)) setError(errorMessage(reason, 'Job records could not be loaded.'));
+    } finally {
+      if (!signal?.aborted) setLoading(false);
+    }
+  }, [page, status]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    load(controller.signal);
+    return () => controller.abort();
+  }, [load]);
+
+  const hasActiveJobs = jobs.some((job) => ACTIVE.has(job.status));
+  useEffect(() => {
+    return startJobsPolling(hasActiveJobs, async (signal) => { await load(signal); });
+  }, [hasActiveJobs, load]);
+
+  /** @param {VMJobRecord} job */
+  async function cancel(job) {
+    await runSingleFlight(inFlightRef.current, `job-cancel:${job.id}`, async () => {
+    await confirmThenRun(`Cancel queued VM job ${job.id.slice(0, 8)}? No provider command will be dispatched.`, async () => {
+    setBusy(job.id);
+    setError('');
+    setNotice('');
+    try {
+      await api(`/api/v1/jobs/${job.id}/cancel`, { method: 'POST', body: '{}' });
+      setNotice('Queued job cancelled. No provider command was dispatched.');
+      await load();
+    } catch (reason) {
+      setError(errorMessage(reason, 'The job could not be cancelled.'));
+    } finally {
+      setBusy('');
+    }
+    });
+    });
+  }
+
+  const pageCount = Math.max(1, Math.ceil(total / 25));
+
+  return (
+    <div className="slice-page">
+      <header className="slice-page-heading"><div><p className="slice-eyebrow">DURABLE OPERATIONS</p><h1>VM jobs</h1><p className="slice-muted">Persistent job state comes from PostgreSQL. An uncertain result is never retried automatically.</p></div><span className="slice-count">{total} jobs</span></header>
+      {error && <div className="slice-alert" role="alert">{error}</div>}
+      {notice && <div className="slice-success" role="status">{notice}</div>}
+      <section className="slice-panel">
+        <div className="slice-panel-heading"><div><h2>Operation queue</h2><p>Active jobs refresh every five seconds; polling stops when this page unmounts or jobs reach a terminal state.</p></div><button className="slice-button" onClick={() => load()} disabled={loading}>Refresh</button></div>
+        <label className="slice-filter">Filter by status<select value={status} onChange={(event) => { setPage(1); setStatus(/** @type {import('../../types').VMJobStatus | ''} */ (event.target.value)); }}><option value="">All statuses</option>{STATUSES.map((item) => <option key={item}>{item}</option>)}</select></label>
+        {loading && !jobs.length ? <div className="slice-state" role="status">Loading job history…</div> : jobs.length === 0 ? <div className="slice-state">No jobs have been submitted.</div> : <div className="slice-table-wrap"><table className="slice-table"><thead><tr><th>Job</th><th>VM</th><th>Action</th><th>Status</th><th>State</th><th>Result</th><th>Created</th><th>Control</th></tr></thead><tbody>{jobs.map((job) => <tr key={job.id}>
+          <td><code>{job.id.slice(0, 8)}</code><small className="slice-subline">Attempt {job.attempt_count} · request {job.request_id.slice(0, 8)}</small></td>
+          <td>VM #{job.vm_id}</td><td>{job.action}</td><td><span className={`slice-status ${job.status === 'succeeded' ? 'is-active' : 'is-disabled'}`}>{job.status}</span></td>
+          <td>{job.state_before || '—'} → {job.state_after || '—'}</td><td>{displayError(job)}</td><td>{new Date(job.created_at).toLocaleString()}</td>
+          <td>{canOperate && job.status === 'queued' ? <button className="slice-link danger" disabled={busy === job.id} onClick={() => cancel(job)}>{busy === job.id ? 'Cancelling…' : 'Cancel'}</button> : <span className="slice-muted">—</span>}</td>
+        </tr>)}</tbody></table></div>}
+        <div className="slice-pagination"><span>{total} records</span><div><button className="slice-button" disabled={page <= 1 || loading} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</button><span>Page {page} of {pageCount}</span><button className="slice-button" disabled={page >= pageCount || loading} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>Next</button></div></div>
+      </section>
+    </div>
+  );
+}

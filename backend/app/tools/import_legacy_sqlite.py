@@ -4,11 +4,12 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import sqlite3
 from datetime import datetime
 from pathlib import Path
 
-from sqlalchemy import inspect, text
+from sqlalchemy import event, inspect, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
@@ -95,14 +96,43 @@ def read_legacy_source(path: Path) -> tuple[str, dict[str, list[dict]], dict[str
             connection.close()
 
 
-def import_to_test_database(source: Path, database_url: str) -> dict[str, int]:
-    """Import once into an explicitly named PostgreSQL test database."""
-    url = make_url(database_url)
+def import_to_test_database(
+    source: Path,
+    database_url: str,
+    *,
+    target_schema: str,
+) -> dict[str, int]:
+    """Import once with the separate non-superuser migration role into a test schema."""
+    try:
+        url = make_url(database_url)
+    except Exception as exc:
+        raise LegacyImportError("The PostgreSQL migration URL is invalid.") from exc
     if url.drivername != "postgresql+psycopg" or url.database != "cyberlab_test":
         raise LegacyImportError("Import writes are restricted to the dedicated cyberlab_test database.")
+    runtime_url = os.environ.get("TEST_DATABASE_URL", "").strip()
+    if not runtime_url:
+        raise LegacyImportError("TEST_DATABASE_URL is required to verify the runtime/migration role separation.")
+    try:
+        parsed_runtime_url = make_url(runtime_url)
+    except Exception as exc:
+        raise LegacyImportError("The PostgreSQL runtime URL is invalid.") from exc
+    if parsed_runtime_url.database != "cyberlab_test" or parsed_runtime_url.username == url.username:
+        raise LegacyImportError("SQLite import requires a distinct non-superuser migration role for cyberlab_test.")
+    if not re.fullmatch(r"m03_test_[0-9a-f]{32}", target_schema):
+        raise LegacyImportError("The import target schema is not an approved isolated test schema.")
 
     source_hash, records, counts = read_legacy_source(source)
     engine = create_engine_for_url(database_url, application_name="cyberlab-legacy-import-test")
+
+    @event.listens_for(engine, "connect")
+    def set_test_schema(dbapi_connection, _connection_record) -> None:
+        cursor = dbapi_connection.cursor()
+        try:
+            cursor.execute(f'SET search_path TO "{target_schema}"')
+            dbapi_connection.commit()
+        finally:
+            cursor.close()
+
     factory = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
     try:
         inspector = inspect(engine)
@@ -144,10 +174,15 @@ def main() -> int:
     try:
         digest, _records, counts = read_legacy_source(args.source)
         if args.apply:
-            target = os.environ.get("TEST_DATABASE_URL", "").strip()
+            target = os.environ.get("TEST_MIGRATION_DATABASE_URL", "").strip()
             if not target:
-                raise LegacyImportError("Set TEST_DATABASE_URL to the dedicated PostgreSQL test database.")
-            counts = import_to_test_database(args.source, target)
+                raise LegacyImportError("Set TEST_MIGRATION_DATABASE_URL to the dedicated PostgreSQL test database.")
+            test_schema = os.environ.get("TEST_IMPORT_SCHEMA", "").strip()
+            if not test_schema:
+                raise LegacyImportError(
+                    "Set TEST_IMPORT_SCHEMA to a disposable m03_test_<32 lowercase hex> schema before --apply."
+                )
+            counts = import_to_test_database(args.source, target, target_schema=test_schema)
             print("Test import completed. Counts:", json.dumps(counts, sort_keys=True))
         else:
             print("Dry run only. Counts:", json.dumps(counts, sort_keys=True))

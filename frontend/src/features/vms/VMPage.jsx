@@ -1,6 +1,7 @@
 import { Server, ShieldCheck } from 'lucide-react';
 import { EmptyState, VmRow } from '../../components/ui.jsx';
 
+/** @param {{vms: import('../../types').LegacyVMRecord[]}} props */
 function VMPage({ vms }) {
   const hypervisors = [...new Set(vms.map((vm) => vm.hypervisor))];
   return <>
