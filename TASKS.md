@@ -8,9 +8,9 @@ Kế hoạch này bám theo CyberLab Specification v2.0 trong `docs/architecture
 - [x] **M01 — Infrastructure:** hoàn tất khảo sát chỉ đọc ngày 2026-12-17; báo cáo inventory chi tiết được giữ local/ignored theo quy tắc bảo vệ dữ liệu VM.
 - [x] **M02 — Project Bootstrap:** hoàn tất bootstrap trên `feature/m02-bootstrap`; commit và push đã hoàn thành.
 - [x] **M03 — PostgreSQL, Authentication and Access Management:** **ACCEPTED** bởi project owner ngày 2026-12-17; giữ M03 làm baseline đã duyệt cho M04–M06. Xem `docs/acceptance/M03-acceptance-report.md`.
-- [x] **M04 — Hypervisor Integration:** software gate VERIFIED; BUG-M04-002 follow-up passed. Read-only smoke finds 2 VMware VMs with validated stopped evidence and 1 unknown due to a lock marker; VirtualBox has 1 stopped VM. Start/Resume now request GUI mode. Real VM lifecycle NOT RUN; M04 awaits owner review.
-- [x] **M05 — VM and Asset Management:** software gate VERIFIED; owner đã phê duyệt và migration `20261217_03` đã được áp dụng vào `cyberlab` sau backup được xác minh; dữ liệu cũ được đối chiếu, runtime grants đạt least privilege.
-- [ ] **M06 — Product UI Integration and Accessibility:** UI/API code, automated checks, isolated browser workflows và cleanup test data đã chạy PASS; 10/10 software tickets VERIFIED. Browser AX accessible names/roles, Tab order, 390 px keyboard/focus, responsive behavior, confirmation/cancel, duplicate suppression and polling cleanup are verified. Spoken Narrator/native-dialog output is NOT RUN because the current request makes it conditional and the session lacks audio input; no human action is required for the software gate. Real VM lifecycle remains NOT RUN under the no-power-change instruction. Milestone chưa được owner nghiệm thu.
+- [x] **M04 — Hypervisor Integration — ACCEPTED 2026-12-18:** software gate VERIFIED; latest read-only smoke found 3 VMware VMs and 1 VirtualBox VM with stopped evidence; provider inventory complete. No real VM lifecycle action ran.
+- [x] **M05 — VM and Asset Management — ACCEPTED 2026-12-18:** migrations `20261217_03` and owner-approved `20261218_01` are applied to `cyberlab`; post-migration schema, data row counts and runtime least-privilege grants were verified.
+- [x] **M06 — Product UI Integration and Accessibility — ACCEPTED 2026-12-18:** full-source frontend typecheck/ESLint, 26 tests, production build (1607 modules), and isolated browser asset/dashboard workflows passed. Spoken screen-reader output and real VM lifecycle remain NOT RUN for the documented tool/safety boundaries.
 - [ ] **M07–M14:** chưa bắt đầu.
 
 ## M00 — Architecture Standardization & Documentation Synchronization
@@ -128,10 +128,10 @@ Kế hoạch này bám theo CyberLab Specification v2.0 trong `docs/architecture
 - [x] VMware state is evidence-based: listed VMs are running; a validated `.vmss` marker indicates suspended; clean validated VMX directories without lock/suspend markers support stopped; ambiguous cases remain unknown.
 - [x] Authenticated read-only discovery API and protected/audited lifecycle service; provider status is displayed in the M06 VM page.
 - [x] Full automated M03 regression, lint/type-check and read-only host detection; configured executable paths are local/ignored.
-- [x] Real-provider read-only smoke after BUG-M04-002: VMware detected with three VMX entries (2 stopped with no lock/suspend marker, 1 unknown with a lock marker); VirtualBox detected with one stopped entry. No names, IDs or paths were emitted, no lifecycle command ran.
-- [x] Before BUG-M04-002, authenticated read-only UI discovery persisted both local provider observations, three VMware VMs then classified `unknown`, one stopped VirtualBox VM and eight sync records; the operator-identified VMX maps to exactly one persisted row and the sync has an audit record. Post-fix host smoke confirms corrected states, but authenticated UI refresh is still blocked by Chrome activation failure. No lifecycle action or mock records were used.
+- [x] Latest real-provider read-only smoke after BUG-M04-002: VMware detected with three complete VMX observations, all three `stopped` with validated clean-directory evidence; VirtualBox detected with one `stopped` VM. Direct absolute-path CLI checks found zero running VMs for both providers. No names, IDs or paths were emitted; no lifecycle command ran.
+- [x] Isolated authenticated browser refresh against a temporary schema in `cyberlab_test` displayed both available providers and four host-discovered VMs, all stopped. A separate read-only check confirmed the current `cyberlab` schema remains at `20261217_03` with four stopped observations; no real application-database write was made during this continuation.
 - [ ] Real VM lifecycle acceptance — **NOT RUN**; no VM action was run. Operator review against a disposable VM remains a separate gate.
-- [x] **BUG-M04-002:** corrected VMware stopped/suspended/unknown detection, Start/Resume GUI mode, UI state explanations, and unlinked VMware job availability. Read-only host smoke verified 2 stopped VMware records and 1 lock-ambiguous unknown record; regression tests cover state evidence and asset-independent action availability. Authenticated UI refresh is BLOCKED because Chrome could not be activated twice; no real VM state changed. M04 remains pending owner review.
+- [x] **BUG-M04-002:** corrected evidence-based VMware state detection, Start/Resume GUI mode, UI explanations, and asset-independent action availability. Regression tests and isolated browser refresh pass; latest read-only smoke found all 3 VMware records stopped from validated evidence. No real VM state changed. M04 was accepted by the project owner on 2026-12-18.
 - [x] Final Git workflow: committed `63ba87a2957ef58f524929ec691829786ae7772d` and pushed new `feature/m04-hypervisors`; remote hash verified. No merge, force-push, tag or history rewrite.
 
 **Tiêu chí nghiệm thu:** fake tests cho kết quả/lỗi/timeout pass; input path/identifier nguy hiểm bị chặn; không có live VM action; trạng thái không biết được giữ unknown.
@@ -143,7 +143,7 @@ Kế hoạch này bám theo CyberLab Specification v2.0 trong `docs/architecture
 - [x] PostgreSQL VM/provider observations, metadata, assets CRUD/archive, explicit one-to-one mapping and audit.
 - [x] Durable lifecycle jobs with idempotency, per-VM serialization, authorization/freshness rechecked at CLI dispatch after provider discovery, bounded worker leases and uncertain/no-replay recovery.
 - [x] Isolated migration, data preservation, runtime grants, API validation/pagination, audit and RBAC tested with a distinct non-superuser runtime role.
-- [x] Focused M04/M05 PostgreSQL suite: 59 passed; latest full backend regression: 92 passed, zero failures/skips, 13 passing subtests, one deprecation warning. Regression covers role downgrade during awaited provider discovery and asserts no adapter call plus audit evidence.
+- [x] Latest full backend regression after local migration-credential rotation: 100 passed, 0 failed/skipped, 13 passing subtests, one Starlette/httpx deprecation warning. Regression covers dispatch-time permission revocation, migration safety, asset linking, data integrity and audit.
 - [x] Apply migration to existing `cyberlab` — owner approved; verified pre-migration backup, upgraded `20261217_02 -> 20261217_03`, re-ran idempotently and verified runtime least-privilege grants and existing row counts.
 
 **Tiêu chí nghiệm thu:** contract `docs/04-api.md` được tuân thủ; action không trả thành công giả; conflict/404/422 đúng; audit đầy đủ.
@@ -154,8 +154,8 @@ Kế hoạch này bám theo CyberLab Specification v2.0 trong `docs/architecture
 
 - [x] Reuse the existing React/Vite app; API-backed VM/provider, asset, jobs and audit pages are connected to the real API client and existing auth/RBAC shell.
 - [x] Same-origin client covers session cookies, CSRF, safe errors, timeout and cancellation without mutation retries.
-- [x] Frontend automated tests: 24 passed; clean isolated `npm ci` from the existing lockfile, configured and full-source ESLint, strict JS/JSX TypeScript check (test files excluded), and 1602-module production build PASS.
-- [x] Isolated browser acceptance exercised login/reload/logout, protected routes, dashboard, viewer RBAC, read-only provider status, asset CRUD/archive/duplicate rejection/VM link-unlink, fake job cancel/success/failure/uncertain, audit, route normalization and 390 px keyboard behavior.
+- [x] Frontend automated tests: 26 passed; isolated `npm ci` from the unchanged lockfile; full-source ESLint, strict JS/JSX TypeScript check (all production source, tests run separately), and 1607-module production build PASS.
+- [x] Isolated browser acceptance exercised login, dashboard counts, provider refresh, create-from-VM, Asset details, unlink cancellation (association retained), Asset list and audit. Prior isolated runs cover CRUD/archive/duplicate rejection, fake-job outcomes, route normalization and 390 px keyboard behavior. No real VM action ran.
 - [x] Fixed stale raw provider state after successful job completion; targeted PostgreSQL regression and browser recheck PASS.
 - [x] Automated confirmation dispatch/cancel, duplicate-write suppression, polling overlap/abort/timer cleanup, session-expiry notification, JobsPage effect-cleanup contract and browser AX/keyboard assertions — PASS. Actual spoken screen-reader/native-dialog announcements are NOT RUN because no suitable audio-input tool is available; this check is conditional under the current user instruction. Details are in `docs/reports/overnight/M06-ACCEPTANCE.md`.
 - [x] `npm ci` — PASS in a fresh isolated project copy with the existing lockfile; 180 packages added, 181 audited, 0 vulnerabilities. The prior in-place EPERM is retained in the recovery log as historical.
@@ -163,7 +163,13 @@ Kế hoạch này bám theo CyberLab Specification v2.0 trong `docs/architecture
 - [x] Apply M05 migration to existing cyberlab — PASS after explicit owner approval and verified local backup; revision `20261217_03`; no SQLite import.
 - [ ] Real VM lifecycle acceptance — NOT RUN; no VM state changed under the explicit no-power-change boundary.
 
-**Tiêu chí nghiệm thu:** end-to-end UI/API workflows, automated checks and accessibility/manual review; do not mark milestone accepted until owner review. The application DB migration gate is complete; M06 still awaits remaining manual/accessibility checks and owner acceptance.
+**Tiêu chí nghiệm thu:** end-to-end UI/API workflows, automated checks and accessibility/manual review; project owner accepted M04–M06 on 2026-12-18. Migrations `20261217_03` and `20261218_01` are deployed to `cyberlab`. Spoken screen-reader output and real VM lifecycle remain NOT RUN; real SQLite import also remains NOT RUN and requires separate approval. These limitations do not revoke the recorded milestone acceptance.
+
+## Supplemental M04–M06 enhancements
+
+- [x] **ENH-M05-M06-001:** explicit VM–Asset create/link/unlink/details flows, nullable guest/resource data, atomic linking, one-to-one/RBAC/audit enforcement and migration `20261218_01` verified in isolated PostgreSQL schemas. Browser verification used only a disposable test schema, which was removed. Migration is **not** applied to `cyberlab`; bulk registration is deferred.
+- [x] **ENH-M04-M06-002:** dashboard, VM inventory and Host Resources use canonical PostgreSQL inventory; missing resource metadata stays unknown; uncertain jobs get read-only reconciliation without replay; alerts/network/audit UX and responsive/keyboard safeguards reviewed. Latest safe backend/frontend suites and host smoke pass.
+- [x] **Owner acceptance:** project owner accepted M04–M06 on 2026-12-18. Real VM power changes and real SQLite import remain NOT RUN under their separate approval boundaries. Do not start M07.
 
 ## M07 — Wazuh Deployment
 

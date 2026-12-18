@@ -1,6 +1,6 @@
 # M04 — Hypervisor Integration acceptance report
 
-**Software status:** VERIFIED. **Read-only real-host provider check:** PASS. **Real VM lifecycle acceptance:** NOT RUN. **Human acceptance:** pending.
+**Software status:** VERIFIED. **Read-only real-host provider check:** PASS. **Real VM lifecycle acceptance:** NOT RUN. **Milestone acceptance:** ACCEPTED by the project owner on 2026-12-18.
 
 ## Scope and outcome
 
@@ -23,13 +23,13 @@ M04 adds typed VMware/VirtualBox adapters, bounded command execution, provider d
 | M04-001 | VERIFIED | Typed contracts and missing/unsupported provider tests. |
 | M04-002 | VERIFIED | Secure command runner input, timeout, output and shell-free execution tests. |
 | M04-003 | VERIFIED | Explicit path, PATH, Windows Registry, standard folder, error handling and provider detection tests; real host executables detected. |
-| M04-004 | VERIFIED — regression fix pending owner review | VMware parsing, configured identity/path boundary, lock/suspend evidence and conservative stopped-state tests; post-fix smoke found two stopped and one unknown due to a lock marker. |
+| M04-004 | VERIFIED | VMware parsing, configured identity/path boundary, lock/suspend evidence and conservative stopped-state tests; read-only host smoke found stopped observations and preserves Unknown for ambiguous evidence. |
 | M04-005 | VERIFIED | VirtualBox UUID, machine-readable state, inaccessible/locked and CLI error tests; Start now explicitly requests GUI; read-only host inventory found one stopped record. |
 | M04-006 | VERIFIED | Provider-native state mapping and conservative unknown behavior tests. |
 | M04-007 | VERIFIED | Discovery aggregation, empty inventory, partial failure, deduplication and API authorization tests. |
 | M04-008 | VERIFIED | Fake lifecycle, transition, timeout, duplicate and state-verification tests. |
 | M04-009 | VERIFIED | PostgreSQL-backed RBAC, audit correlation and safe-error tests. |
-| M04-010 | VERIFIED (software gate) | Full backend suite, lint, type check, compile, and read-only host smoke; real lifecycle and owner acceptance remain pending. |
+| M04-010 | VERIFIED (software gate) | Full backend suite, lint, type check, compile and read-only host smoke passed; real lifecycle remains NOT RUN. The owner accepted M04 on 2026-12-18. |
 
 ## Verification results
 
@@ -50,7 +50,7 @@ M04 adds typed VMware/VirtualBox adapters, bounded command execution, provider d
 - Fixed the runner environment so VMware can execute with a narrow set of Windows machine/user identity variables; arbitrary environment entries such as Python paths and secrets remain excluded.
 - VMware's `-v` option is unsupported by this installed CLI. Detection now uses the valid read-only `-T ws list` command and does not infer a version from inventory output.
 - Automated tests exercise shell-free process creation, path and identifier validation, timeouts, bounded output, permission checks, audit and redaction. One Starlette/httpx TestClient deprecation warning remains.
-- Final review covered all 140 staged files. High-confidence token/private-key and machine-specific executable-path scans found no matches. The synthetic `postgresql+psycopg://cyberlab_app:local@127.0.0.1/cyberlab_test` values in `backend/tests/test_m03_security.py` are test-only inputs for local-URL validation, not operational credentials. `backend/.env` and the local backup are Git-ignored. `git diff --check` and `git diff --cached --check` passed; `gitleaks` is unavailable and is not reported as PASS.
+- Final review covered all 140 staged files at that earlier checkpoint. High-confidence token/private-key and machine-specific executable-path scans found no matches. The local-URL rejection cases in `backend/tests/test_m03_security.py` use synthetic placeholders, not operational credentials. `backend/.env` and local backups are Git-ignored. `git diff --check` and `git diff --cached --check` passed; `gitleaks` is unavailable and is not reported as PASS.
 - Read-only provider discovery/inventory is available. Real VM lifecycle acceptance is **NOT RUN**; this unattended review made no VM state change.
 - A provider-reported active list alone cannot prove that absent VMs are stopped. Validated VMX state evidence is now used; the one real VMware VM with a lock marker intentionally remains `unknown` until the owner verifies whether the marker is active or stale. The local Workstation REST API, which exposes explicit poweredOn/poweredOff/paused/suspended values, is not enabled or configured.
 - Real VM power state was not changed. Lifecycle action execution requires operator-initiated acceptance against a disposable VM.
@@ -61,6 +61,17 @@ M04 adds typed VMware/VirtualBox adapters, bounded command execution, provider d
 
 1. Local ignored configuration points to the operator-supplied VMware and VirtualBox executables and three VMware VMX inventory roots. Portable samples leave machine-specific values blank.
 2. From the repository root, run the read-only smoke: `Push-Location .\backend; try { .\.venv\Scripts\python.exe -B -m app.tools.hypervisor_smoke } finally { Pop-Location }`. Current expected result: VMware complete with 2 stopped, 1 unknown due to a lock marker; VirtualBox complete with 1 stopped.
-3. Sign in to the app and open **Virtual machines**. Select **Refresh providers**. Confirm two stopped VMware rows offer Start, the lock-marked row remains Unknown with an explanation and no lifecycle action, and Kali offers Start. This refresh persists observations/audit only. Do not run a lifecycle action without separate explicit approval. M04 remains pending owner acceptance.
+3. Optional live UI review: sign in to the app and open **Virtual machines**. Select **Refresh providers** to persist read-only observations/audit. Do not run a lifecycle action without separate explicit approval. This procedure is supplemental; M04 has already been accepted.
 
-M04 is **not human-accepted**. Executable detection and read-only inventory have host evidence; lifecycle behavior remains untested against real VMs.
+M04 is **ACCEPTED**. Executable detection and read-only inventory have host evidence; lifecycle behavior against real VMs remains NOT RUN under the no-power-change boundary.
+
+## Continuation verification — 2026-12-18
+
+- The prior captured-Chrome activation failure is superseded for software evidence: an isolated authenticated browser session successfully refreshed the real read-only provider inventory into a disposable schema in `cyberlab_test`. Both providers displayed available; four discovered VM rows showed Stopped with provider explanations. No lifecycle control was clicked.
+- Direct absolute-path read-only verification and `app.tools.hypervisor_smoke` now report VMware 3/3 stopped with clean validated VMX evidence and VirtualBox 1/1 stopped; CLI running lists returned zero for both. The earlier lock marker is not present in this latest observation; the adapter still fails closed as Unknown if lock evidence reappears.
+- A separate read-only database inspection at that checkpoint confirmed `cyberlab` at `20261217_03` with four stored stopped observations. No VM power change was made.
+- BUG-M04-002 R01–R08 are PASS for automated/read-only/isolated UI evidence. Owner acceptance is recorded below.
+
+## Owner acceptance — 2026-12-18
+
+The project owner accepted M04. No real VM lifecycle operation was performed; read-only VMware and VirtualBox discovery, provider state evidence, fake-adapter lifecycle tests, RBAC, audit and action-availability regressions are the acceptance evidence. The current application database has since advanced to `20261218_01` with the separately approved additive M05 migration; that migration preserved all existing table row counts and passed runtime-grant verification. M07 remains unstarted.

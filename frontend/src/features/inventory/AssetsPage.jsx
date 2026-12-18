@@ -2,6 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../services/api.js';
 import { errorMessage, isAbortError } from '../../utils/errors.js';
 import { confirmThenRun, runSingleFlight } from '../../utils/actions.js';
+import { Dialog } from '../../components/ui/Dialog.jsx';
+import AssetRegistrationDialog from './AssetRegistrationDialog.jsx';
+import VMSelectionDialog from './VMSelectionDialog.jsx';
 import './inventory.css';
 /** @typedef {import('../../types').AssetForm} AssetForm */
 /** @typedef {import('../../types').AssetRecord} AssetRecord */
@@ -10,14 +13,17 @@ import './inventory.css';
 /** @type {AssetForm} */
 const EMPTY_FORM = { name: '', hostname: '', ip_address: '', asset_type: 'server', criticality: 'unknown', description: '' };
 
-/** @param {{permissions: string[]}} props */
-export default function AssetsPage({ permissions }) {
+/** @param {{permissions: string[], navigate: (path: string) => void}} props */
+export default function AssetsPage({ permissions, navigate }) {
   const [assets, setAssets] = useState(/** @type {AssetRecord[]} */ ([]));
   const [total, setTotal] = useState(0);
   const [vms, setVms] = useState(/** @type {VMRecord[]} */ ([]));
   const [form, setForm] = useState(/** @type {AssetForm} */ (EMPTY_FORM));
   const [editingId, setEditingId] = useState(/** @type {number | null} */ (null));
-  const [selectedVms, setSelectedVms] = useState(/** @type {Record<number, string>} */ ({}));
+  const [registerFromVmOpen, setRegisterFromVmOpen] = useState(false);
+  const [chosenVmId, setChosenVmId] = useState(/** @type {number | null} */ (null));
+  const [registrationVm, setRegistrationVm] = useState(/** @type {VMRecord | null} */ (null));
+  const [assetToLink, setAssetToLink] = useState(/** @type {AssetRecord | null} */ (null));
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [assetType, setAssetType] = useState('');
@@ -37,7 +43,7 @@ export default function AssetsPage({ permissions }) {
     try {
       const [assetResult, vmResult] = await Promise.all([
         api(`/api/v1/inventory/assets?${query}`, { signal }),
-        api('/api/v1/inventory/vms?page=1&page_size=100', { signal }),
+        api('/api/v1/inventory/vms?page=1&page_size=100&unlinked_only=true', { signal }),
       ]);
       setAssets(assetResult.items);
       setTotal(assetResult.total);
@@ -126,41 +132,27 @@ export default function AssetsPage({ permissions }) {
     });
   }
 
-  /** @param {AssetRecord} asset */
-  async function changeLink(asset) {
-    await runSingleFlight(inFlightRef.current, `link:${asset.id}`, async () => {
-      const change = async () => {
-        setBusy(`link:${asset.id}`);
-        setError('');
-        setNotice('');
-        try {
-          if (asset.linked_vm_id) {
-            await api(`/api/v1/inventory/vms/${asset.linked_vm_id}/asset`, { method: 'DELETE' });
-            setNotice('VM and asset were unlinked; both records remain.');
-          } else {
-            const vmId = Number(selectedVms[asset.id]);
-            if (!vmId) throw new Error('Choose a VM before linking this asset.');
-            await api(`/api/v1/inventory/vms/${vmId}/asset/${asset.id}`, { method: 'POST', body: '{}' });
-            setNotice('VM and asset linked.');
-          }
-          await load();
-        } catch (reason) {
-          setError(errorMessage(reason, 'The VM and asset could not be linked.'));
-        } finally {
-          setBusy('');
-        }
-      };
-      if (asset.linked_vm_id) {
-        await confirmThenRun('Unlink this VM and asset? Both records will be retained.', change);
-      } else {
-        await change();
-      }
+  /** @param {import('../../types').VMRecord} vm */
+  async function linkAssetToVm(vm) {
+    if (!assetToLink) return;
+    await runSingleFlight(inFlightRef.current, `link:${assetToLink.id}`, async () => {
+      setBusy(`link:${assetToLink.id}`);
+      setError('');
+      try {
+        await api(`/api/v1/inventory/vms/${vm.id}/asset/${assetToLink.id}`, { method: 'POST', body: '{}' });
+        setNotice('VM and asset linked.');
+        setAssetToLink(null);
+        await load();
+      } catch (reason) {
+        setError(errorMessage(reason, 'The VM and asset could not be linked.'));
+        throw reason;
+      } finally { setBusy(''); }
     });
   }
 
   return (
     <div className="slice-page">
-      <header className="slice-page-heading"><div><p className="slice-eyebrow">MANAGED INVENTORY</p><h1>Assets</h1><p className="slice-muted">Create and maintain asset records. VM links are explicit and one-to-one; hostnames are never matched automatically.</p></div><span className="slice-count">{total} active assets</span></header>
+      <header className="slice-page-heading"><div><p className="slice-eyebrow">MANAGED INVENTORY</p><h1>Assets</h1><p className="slice-muted">Create and maintain asset records. VM links are explicit and one-to-one; hostnames are never matched automatically.</p></div><div className="slice-heading-actions"><span className="slice-count">{total} active assets</span>{canManage && <button className="slice-button" onClick={() => { setChosenVmId(null); setRegisterFromVmOpen(true); }}>Register from VM</button>}</div></header>
       {error && <div className="slice-alert" role="alert">{error}</div>}
       {notice && <div className="slice-success" role="status">{notice}</div>}
       {canManage && <section className="slice-panel">
@@ -182,17 +174,23 @@ export default function AssetsPage({ permissions }) {
           <label className="slice-filter">Type<select value={assetType} onChange={(event) => { setPage(1); setAssetType(event.target.value); }}><option value="">All types</option>{['server', 'workstation', 'network_device', 'security_appliance', 'other'].map((value) => <option key={value}>{value}</option>)}</select></label>
           <button className="slice-button" type="submit">Apply filters</button>
         </form>
-        {loading && !assets.length ? <div className="slice-state" role="status">Loading assets…</div> : assets.length === 0 ? <div className="slice-state">No persisted assets found.</div> : <div className="slice-table-wrap"><table className="slice-table"><thead><tr><th>Name</th><th>Hostname / address</th><th>Type</th><th>Criticality</th><th>VM association</th><th>Actions</th></tr></thead><tbody>{assets.map((asset) => (
+        {loading && !assets.length ? <div className="slice-state" role="status">Loading assets…</div> : assets.length === 0 ? <div className="slice-state">No persisted assets found.</div> : <div className="slice-table-wrap"><table className="slice-table"><thead><tr><th>Name</th><th>Hostname / address</th><th>Type</th><th>Criticality</th><th>VM association</th><th>Actions</th></tr></thead><tbody>{assets.map((asset) => { const linkedVm = asset.linked_vm; return (
           <tr key={asset.id}>
             <td><strong>{asset.name}</strong>{asset.description && <small className="slice-subline">{asset.description}</small>}</td>
             <td>{asset.hostname || '—'}<small className="slice-subline">{asset.ip_address || 'No IP address'}</small></td>
             <td>{asset.asset_type}</td><td>{asset.criticality}</td>
-            <td>{asset.linked_vm_id ? <span>VM #{asset.linked_vm_id}</span> : canManage ? <label className="slice-inline-select"><span className="slice-sr-only">Choose VM for {asset.name}</span><select value={selectedVms[asset.id] || ''} onChange={(event) => setSelectedVms({ ...selectedVms, [asset.id]: event.target.value })}><option value="">Choose VM</option>{vms.filter((vm) => !vm.asset || vm.asset.id === asset.id).map((vm) => <option key={vm.id} value={vm.id}>{vm.display_name || vm.name} · {vm.provider}</option>)}</select></label> : 'Unlinked'}</td>
-            <td>{canManage ? <div className="slice-row-actions"><button className="slice-link" onClick={() => beginEdit(asset)}>Edit</button><button className="slice-link" disabled={busy === `link:${asset.id}`} onClick={() => changeLink(asset)}>{asset.linked_vm_id ? 'Unlink' : 'Link'}</button><button className="slice-link danger" disabled={busy === `archive:${asset.id}`} onClick={() => archive(asset)}>Archive</button></div> : <span className="slice-muted">Read only</span>}</td>
+            <td>{linkedVm ? <><button className="slice-link" onClick={() => navigate(`/vms/${linkedVm.id}`)}>{linkedVm.display_name || linkedVm.name}</button><small className="slice-subline">{linkedVm.provider} · {linkedVm.observed_status}{linkedVm.stale ? ' · stale' : ''}</small><small className="slice-subline">Observed {linkedVm.observed_at ? new Date(linkedVm.observed_at).toLocaleString() : 'never'}</small></> : 'Unlinked'}</td>
+            <td><div className="slice-row-actions"><button className="slice-link" onClick={() => navigate(`/assets/${asset.id}`)}>Details</button>{canManage && <><button className="slice-link" onClick={() => beginEdit(asset)}>Edit</button>{!asset.linked_vm_id && <button className="slice-link" onClick={() => setAssetToLink(asset)}>Link VM</button>}<button className="slice-link danger" disabled={busy === `archive:${asset.id}`} onClick={() => archive(asset)}>Archive</button></>}</div></td>
           </tr>
-        ))}</tbody></table></div>}
+        );})}</tbody></table></div>}
         <div className="slice-pagination"><span>{total} records</span><div><button className="slice-button" disabled={page <= 1 || loading} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</button><span>Page {page} of {Math.max(1, Math.ceil(total / 25))}</span><button className="slice-button" disabled={page >= Math.max(1, Math.ceil(total / 25)) || loading} onClick={() => setPage((current) => Math.min(Math.max(1, Math.ceil(total / 25)), current + 1))}>Next</button></div></div>
       </section>
+      <Dialog open={registerFromVmOpen} title="Register asset from VM" description="Choose a persisted, unlinked provider observation. No VM will be powered on." onClose={() => setRegisterFromVmOpen(false)}>
+        {vms.length ? <div className="slice-choice-list" role="radiogroup" aria-label="Unlinked VMs available for asset registration">{vms.filter((vm) => !vm.asset).map((vm) => <label key={vm.id} className={`slice-choice ${chosenVmId === vm.id ? 'is-selected' : ''}`}><input type="radio" name="register-vm" checked={chosenVmId === vm.id} onChange={() => setChosenVmId(vm.id)} /><span><strong>{vm.display_name || vm.name}</strong><small>{vm.provider} · {vm.observed_status}{vm.stale ? ' · stale' : ''} · {vm.identifier}</small></span></label>)}</div> : <p className="slice-state">No unlinked VM observations are available. Refresh the provider inventory first.</p>}
+        <div className="slice-dialog-actions"><button type="button" className="slice-button" onClick={() => setRegisterFromVmOpen(false)}>Cancel</button><button type="button" className="slice-primary" disabled={!chosenVmId} onClick={() => { const selected = vms.find((vm) => vm.id === chosenVmId); if (selected) { setRegistrationVm(selected); setRegisterFromVmOpen(false); } }}>Continue</button></div>
+      </Dialog>
+      {registrationVm && <AssetRegistrationDialog key={registrationVm.id} vm={registrationVm} onClose={() => setRegistrationVm(null)} onCreated={(assetId) => { setRegistrationVm(null); setNotice('Asset created and linked.'); navigate(`/assets/${assetId}`); }} />}
+      {assetToLink && <VMSelectionDialog open asset={assetToLink} onClose={() => setAssetToLink(null)} onLink={linkAssetToVm} />}
     </div>
   );
 }

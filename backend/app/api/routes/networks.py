@@ -9,4 +9,13 @@ router = APIRouter(prefix="/api")
 
 @router.get("/networks", dependencies=[Depends(require_permission("inventory:read"))])
 def networks():
-    return read_json(CONFIG_DIR / "lab_networks.json", {"uplink": {}, "host": {}, "items": [], "notice": ""})
+    return read_json(
+        CONFIG_DIR / "lab_networks.json",
+        {
+            "source": "unknown",
+            "uplink": {},
+            "host": {},
+            "items": [],
+            "notice": "No topology configuration is available.",
+        },
+    )

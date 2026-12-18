@@ -36,3 +36,8 @@ Ranges such as M04-001..009 mean every ticket in that range.
 - M06-008: M06-003,M06-005,M05-005
 - M06-009: M06-003,M06-005,M05-010
 - M06-010: M06-001..009
+
+## Supplemental enhancements
+
+- ENH-M05-M06-001 builds on M05-005 (Asset CRUD), M05-009 (explicit one-to-one links), M05-012 (PostgreSQL inventory gate), M06-007 (VM interface) and M06-008 (Asset interface). Isolated `20261218_01`, PostgreSQL/browser flows are verified. Applying it to `cyberlab` remains a separate approval gate.
+- ENH-M04-M06-002 builds on all existing M04–M06 slices and adds cross-module inventory checks, read-only uncertain-job observation refresh, and UI/data provenance review. Safe implementation and regressions are complete; the owner accepted M04–M06 on 2026-12-18. This acceptance does not authorize M07, real VM lifecycle or real SQLite import.

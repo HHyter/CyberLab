@@ -28,7 +28,9 @@ M04 adapter software gate and M05 isolated PostgreSQL software gate are VERIFIED
 
 ## Current execution checkpoint — 2026-12-18
 
-M03 remains ACCEPTED. M04–M06 software gates were previously verified; the owner separately approved migration `20261217_03`, which is applied to `cyberlab` after a verified local backup. BUG-M04-002 follow-up read-only smoke found three VMware VMX records: two with validated stopped evidence and one unknown because a lock marker is present; VirtualBox reports one stopped VM. Start/Resume commands now request GUI mode. Automated VM state/action tests pass, but no real VM power state was changed. M04 remains pending owner review; M04–M06 are not human-accepted. Real VM lifecycle and SQLite import remain NOT RUN; do not start M07.
+M03 remains ACCEPTED. The project owner accepted M04–M06 on 2026-12-18. Migrations `20261217_03` and `20261218_01` are applied to `cyberlab` after separate approval and verified custom-format backups. The latter migration passed on `cyberlab_test` before application, upgraded `cyberlab` from `20261217_03` to `20261218_01`, and is idempotent. All 16 application table row counts were unchanged; the new asset column, constraints and least-privilege runtime grants were verified. No real VM power state was changed and no SQLite data was imported. Real VM lifecycle and SQLite import remain outside this accepted scope; M07 has not started and must remain stopped until separately instructed.
+
+The supplemental enhancements ENH-M05-M06-001 (VM/Asset integration) and ENH-M04-M06-002 (cross-module consistency and UX) are implemented and included in the accepted M04–M06 scope. Migration `20261218_01` is now deployed on `cyberlab`; its live use no longer has a schema prerequisite. See acceptance reports for remaining NOT RUN cases and their exact boundaries.
 
 ## Dependencies and critical path
 

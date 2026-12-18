@@ -6,13 +6,19 @@ import asyncio
 import io
 import os
 import sys
+import time
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 
-from app.integrations.command_runner import CommandRunner, ResolvedExecutable
+from app.integrations.command_runner import (
+    GUI_START_TIMEOUT_SECONDS,
+    MAX_TIMEOUT_SECONDS,
+    CommandRunner,
+    ResolvedExecutable,
+)
 from app.integrations.hypervisor_adapters import VirtualBoxAdapter, VMwareAdapter
 from app.integrations.hypervisor_contracts import (
     Capability,
@@ -38,12 +44,20 @@ class FakeRunner:
     ) -> None:
         self.responses = responses or {}
         self.calls: list[tuple[str, ...]] = []
+        self.timeouts: list[float | None] = []
         self.events = events
 
-    def run(self, executable: ResolvedExecutable, arguments: Sequence[str]):
+    def run(
+        self,
+        executable: ResolvedExecutable,
+        arguments: Sequence[str],
+        *,
+        timeout_seconds: float | None = None,
+    ):
         if self.events is not None:
             self.events.append("runner")
         self.calls.append((executable.provider, *arguments))
+        self.timeouts.append(timeout_seconds)
         return FakeResult(*self.responses.get((executable.provider, *arguments), (0, "", "", False)))
 
 
@@ -649,6 +663,12 @@ def test_vmware_and_virtualbox_build_fixed_lifecycle_arguments(tmp_path: Path, m
     assert (
         "virtualbox", "startvm", "01234567-89ab-cdef-0123-456789abcdef", "--type", "gui"
     ) in runner.calls
+    vmware_start_index = runner.calls.index(("vmware", "-T", "ws", "start", str(vmx), "gui"))
+    vbox_start_index = runner.calls.index(
+        ("virtualbox", "startvm", "01234567-89ab-cdef-0123-456789abcdef", "--type", "gui")
+    )
+    assert runner.timeouts[vmware_start_index] == GUI_START_TIMEOUT_SECONDS
+    assert runner.timeouts[vbox_start_index] == GUI_START_TIMEOUT_SECONDS
     assert (
         "virtualbox", "controlvm", "01234567-89ab-cdef-0123-456789abcdef", "acpipowerbutton"
     ) in runner.calls
@@ -772,6 +792,53 @@ def test_command_runner_bounds_timeout_and_rejects_nul(tmp_path: Path, monkeypat
     with pytest.raises(HypervisorError, match="provider_timeout"):
         runner.run(ResolvedExecutable("vmware", executable), ["-T", "ws", "list"])
     assert process is not None and process.killed
+
+
+def test_command_runner_accepts_only_bounded_per_command_timeout(tmp_path: Path) -> None:
+    executable = tmp_path / "VBoxManage.exe"
+    executable.touch()
+    runner = CommandRunner()
+    with pytest.raises(ValueError, match="command timeout"):
+        runner.run(
+            ResolvedExecutable("virtualbox", executable),
+            ["startvm", "01234567-89ab-cdef-0123-456789abcdef", "--type", "gui"],
+            timeout_seconds=MAX_TIMEOUT_SECONDS + 1,
+        )
+
+
+def test_command_runner_honors_per_command_timeout_override(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    executable = tmp_path / "VBoxManage.exe"
+    executable.touch()
+
+    class DelayedProcess:
+        def __init__(self, *_args, **_kwargs) -> None:
+            self.stdout = io.BytesIO()
+            self.stderr = io.BytesIO()
+            self.returncode: int | None = None
+            self.started = time.monotonic()
+            self.killed = False
+
+        def poll(self):
+            if time.monotonic() - self.started >= 0.1:
+                self.returncode = 0
+            return self.returncode
+
+        def kill(self):
+            self.killed = True
+            self.returncode = -9
+
+        def wait(self, timeout=None):
+            return self.returncode or 0
+
+    monkeypatch.setattr("app.integrations.command_runner.subprocess.Popen", DelayedProcess)
+    runner = CommandRunner(timeout_seconds=0.02)
+    result = runner.run(
+        ResolvedExecutable("virtualbox", executable),
+        ["startvm", "01234567-89ab-cdef-0123-456789abcdef", "--type", "gui"],
+        timeout_seconds=0.5,
+    )
+    assert result.returncode == 0
+    assert result.elapsed_seconds >= 0.1
 
 
 def test_legacy_vm_view_does_not_infer_vmware_stopped_state() -> None:

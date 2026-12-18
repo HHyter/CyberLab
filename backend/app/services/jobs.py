@@ -222,6 +222,7 @@ class VMJobWorker:
         after_raw_state: str | None = None
         error_code: str | None = None
         result_json: dict[str, str] | None = None
+        provider_command_attempted = False
         try:
             with self.session_factory() as session:
                 provider_kind, identifier = self._check_dispatch_authorization(
@@ -237,6 +238,7 @@ class VMJobWorker:
             # forwards this callback. Adapters invoke it after target/executable
             # validation and immediately before the CLI runner.
             def recheck_before_dispatch() -> None:
+                nonlocal provider_command_attempted
                 with self.session_factory() as session:
                     self._check_dispatch_authorization(
                         session,
@@ -247,6 +249,7 @@ class VMJobWorker:
                         expected_state=expected_state,
                         renew_lease=True,
                     )
+                provider_command_attempted = True
 
             outcome = await self.hypervisors.perform(
                 VMIdentity(ProviderKind(provider_kind), identifier),
@@ -257,6 +260,8 @@ class VMJobWorker:
             after_state = outcome.state.value
             after_raw_state = outcome.raw_state
             result_json = {"completed": str(outcome.completed).lower()}
+            if not outcome.completed:
+                result_json["phase"] = "state_verification"
             if outcome.error_code:
                 error_code = outcome.error_code
             if outcome.completed:
@@ -269,9 +274,18 @@ class VMJobWorker:
             # Provider timeouts and post-dispatch verification failures may have
             # changed the external VM even when the client did not see success.
             status = "uncertain" if exc.code in {"provider_timeout", "state_verification_pending"} else "failed"
+            if status == "uncertain":
+                result_json = {
+                    "phase": "provider_command_timeout" if exc.code == "provider_timeout" and provider_command_attempted
+                    else "dispatch_attempted_unknown" if provider_command_attempted
+                    else "pre_dispatch_unknown"
+                }
         except Exception:
             status = "uncertain"
             error_code = "worker_result_unknown"
+            result_json = {
+                "phase": "dispatch_attempted_unknown" if provider_command_attempted else "pre_dispatch_unknown"
+            }
 
         with self.session_factory() as session:
             job = repository.job_by_id(session, job_id, lock=True)

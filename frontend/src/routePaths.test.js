@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveAppPath } from './routePaths.js';
+import { isKnownAppPath, resolveAppPath } from './routePaths.js';
 
 const allowedPaths = new Set(['/dashboard', '/users', '/assets']);
 
@@ -12,4 +12,12 @@ test('keeps a known protected route and the login route', () => {
 test('normalizes unknown and empty paths to the dashboard', () => {
   assert.equal(resolveAppPath('/future-module', allowedPaths), '/dashboard');
   assert.equal(resolveAppPath('', allowedPaths), '/dashboard');
+});
+
+test('supports numeric protected VM and asset detail routes without accepting arbitrary paths', () => {
+  assert.equal(resolveAppPath('/assets/12', allowedPaths), '/assets/12');
+  assert.equal(resolveAppPath('/vms/3', allowedPaths), '/vms/3');
+  assert.equal(resolveAppPath('/assets/not-a-number', allowedPaths), '/dashboard');
+  assert.equal(isKnownAppPath('/assets/0', allowedPaths), false);
+  assert.equal(resolveAppPath('/assets/12?tab=vm', allowedPaths), '/assets/12');
 });

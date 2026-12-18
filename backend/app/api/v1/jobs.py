@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Literal
 from uuid import UUID
 
@@ -22,9 +23,42 @@ router = APIRouter(prefix="/api/v1/jobs", tags=["jobs"])
 
 
 def _job_read(job: VMJob) -> VMJobRead:
+    vm = job.vm
+    if job.status == "uncertain":
+        phase = (job.result_json or {}).get("phase")
+        if phase == "provider_command_timeout":
+            human_result = "The provider command timed out after dispatch began. The job remains uncertain; refresh observations and verify in the hypervisor. No automatic retry was made."
+        elif phase == "state_verification":
+            human_result = "The provider accepted the command, but the final state could not be verified. The job remains uncertain; refresh observations before deciding what to do next."
+        elif phase == "dispatch_attempted_unknown":
+            human_result = "Provider dispatch began, but its outcome could not be determined. The job remains uncertain; refresh observations and verify in the hypervisor."
+        elif phase == "pre_dispatch_unknown":
+            human_result = "The worker failed before provider dispatch. The job remains uncertain because the result could not be saved reliably; verify the current observation before acting."
+        else:
+            human_result = "Outcome is uncertain and the timeout phase was not recorded. No automatic retry was made; refresh observations and verify in the hypervisor before deciding what to do next."
+    elif job.status == "succeeded":
+        human_result = "The provider confirmed the requested operation completed."
+    elif job.status == "failed":
+        human_result = "The provider did not confirm completion. Review the technical error and current VM observation."
+    elif job.status == "cancelled":
+        human_result = "The queued operation was cancelled before provider dispatch."
+    elif job.status == "queued":
+        human_result = "The operation is queued and has not been dispatched yet."
+    else:
+        human_result = "The provider operation is in progress."
+    duration_ms = None
+    if job.started_at is not None:
+        duration_end = job.finished_at or datetime.now(UTC)
+        duration_ms = max(0, int((duration_end - job.started_at).total_seconds() * 1000))
     return VMJobRead(
         id=job.id,
         vm_id=job.vm_id,
+        vm_name=vm.display_name or vm.name,
+        vm_provider=vm.hypervisor.kind,
+        vm_identifier=vm.identifier,
+        vm_observed_status=vm.observed_status,  # type: ignore[arg-type]
+        vm_stale=vm.stale,
+        vm_observed_at=vm.observed_at,
         action=job.action,  # type: ignore[arg-type]
         status=job.status,  # type: ignore[arg-type]
         attempt_count=job.attempt_count,
@@ -33,6 +67,8 @@ def _job_read(job: VMJob) -> VMJobRead:
         state_after=job.state_after,
         result=job.result_json,
         error_code=job.error_code,
+        human_result=human_result,
+        duration_ms=duration_ms,
         created_at=job.created_at,
         started_at=job.started_at,
         finished_at=job.finished_at,
@@ -50,10 +86,11 @@ def get_jobs(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
     status: Literal["queued", "running", "succeeded", "failed", "cancelled", "uncertain"] | None = None,
+    vm_id: int | None = Query(default=None, gt=0),
     _: AuthContext = Depends(require_permission("jobs:read")),
     db: Session = Depends(get_session),
 ) -> VMJobPage:
-    rows, total = repository.list_jobs(db, offset=(page - 1) * page_size, limit=page_size, status=status)
+    rows, total = repository.list_jobs(db, offset=(page - 1) * page_size, limit=page_size, status=status, vm_id=vm_id)
     return VMJobPage(items=[_job_read(row) for row in rows], total=total, page=page, page_size=page_size)
 
 

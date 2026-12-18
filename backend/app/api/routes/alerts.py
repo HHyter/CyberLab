@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from ...core.config import INGEST_TOKEN
 from ...database.engine import get_session
+from ...repositories.legacy import alert_counts, recent_alerts
 from ...schemas.requests import AlertIngest
 from ...services.legacy import acknowledge_alert as acknowledge
 from ...services.legacy import alerts as list_alerts
@@ -29,7 +30,16 @@ def alerts(
     status: Literal["open", "acknowledged", "all"] = Query(default="all"),
     db: Session = Depends(get_session),
 ):
-    return {"items": list_alerts(db, status=status)}
+    items = list_alerts(db, status=status)
+    open_count, total_count = alert_counts(db)
+    latest = recent_alerts(db, limit=1)
+    return {
+        "items": items,
+        "total": total_count,
+        "open": open_count,
+        "source_status": "configured_unverified" if INGEST_TOKEN else "not_configured",
+        "last_received_at": latest[0].get("created_at") if latest else None,
+    }
 
 
 @router.put(

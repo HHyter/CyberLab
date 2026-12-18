@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../services/api.js';
 import { errorMessage, isAbortError } from '../../utils/errors.js';
-import { availableVmActions, confirmThenRun, runSingleFlight, vmActionUnavailableMessage, vmObservedStateExplanation } from '../../utils/actions.js';
+import { confirmThenRun, runSingleFlight, vmObservedStateExplanation } from '../../utils/actions.js';
+import AssetRegistrationDialog from './AssetRegistrationDialog.jsx';
+import AssetAssociationDialog from './AssetAssociationDialog.jsx';
+import LifecycleControls from './LifecycleControls.jsx';
 import './inventory.css';
 /** @typedef {import('../../types').VMAction} VMAction */
 /** @typedef {import('../../types').VMRecord} VMRecord */
@@ -14,8 +17,8 @@ function errorText(reason) {
   return errorMessage(reason, 'The inventory request failed.');
 }
 
-/** @param {{permissions: string[]}} props */
-export default function VMsPage({ permissions }) {
+/** @param {{permissions: string[], navigate: (path: string) => void}} props */
+export default function VMsPage({ permissions, navigate }) {
   const [items, setItems] = useState(/** @type {VMRecord[]} */ ([]));
   const [providers, setProviders] = useState(/** @type {ProviderRecord[]} */ ([]));
   const [total, setTotal] = useState(0);
@@ -27,11 +30,12 @@ export default function VMsPage({ permissions }) {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [registrationVm, setRegistrationVm] = useState(/** @type {VMRecord | null} */ (null));
+  const [linkingVm, setLinkingVm] = useState(/** @type {VMRecord | null} */ (null));
   const inFlightRef = useRef(new Set());
 
   const canManage = permissions.includes('inventory:manage');
   const canSync = permissions.includes('inventory:sync');
-  const canOperate = permissions.includes('vm:operate');
 
   const load = useCallback(/** @param {AbortSignal} [signal] */ async (signal) => {
     setLoading(true);
@@ -82,34 +86,6 @@ export default function VMsPage({ permissions }) {
     });
   }
 
-  /** @param {VMRecord} vm @param {VMAction} action */
-  async function queueAction(vm, action) {
-    await runSingleFlight(inFlightRef.current, `vm-action:${vm.id}:${action}`, async () => {
-    const performAction = async () => {
-    setBusy(`${vm.id}:${action}`);
-    setError('');
-    setNotice('');
-    try {
-      const job = await api(`/api/v1/jobs/vms/${vm.id}`, {
-        method: 'POST',
-        headers: { 'Idempotency-Key': window.crypto.randomUUID() },
-        body: JSON.stringify({ action }),
-      });
-      setNotice(`Job ${job.id} is queued. Follow its state in Jobs.`);
-    } catch (reason) {
-      setError(errorText(reason));
-    } finally {
-      setBusy('');
-    }
-    };
-    if (action === 'graceful_shutdown' || action === 'suspend') {
-      await confirmThenRun(`${action === 'suspend' ? 'Suspend' : 'Shut down'} ${vm.display_name || vm.name}?`, performAction);
-    } else {
-      await performAction();
-    }
-    });
-  }
-
   /** @param {VMRecord} vm @param {string} value */
   async function saveDisplayName(vm, value) {
     await runSingleFlight(inFlightRef.current, `vm-metadata:${vm.id}`, async () => {
@@ -151,6 +127,15 @@ export default function VMsPage({ permissions }) {
     });
   }
 
+  /** @param {import('../../types').AssetRecord} asset */
+  async function linkAsset(asset) {
+    if (!linkingVm) return;
+    await api(`/api/v1/inventory/vms/${linkingVm.id}/asset/${asset.id}`, { method: 'POST', body: '{}' });
+    setLinkingVm(null);
+    setNotice('VM and asset linked.');
+    await load();
+  }
+
   /** @param {import('react').FormEvent<HTMLFormElement>} event */
   function applyFilters(event) {
     event.preventDefault();
@@ -185,17 +170,16 @@ export default function VMsPage({ permissions }) {
               <thead><tr><th>Name</th><th>Provider</th><th>Observed state</th><th>Freshness</th><th>Linked asset</th><th>Actions</th></tr></thead>
               <tbody>{items.map((vm) => {
                 const name = vm.display_name || vm.name;
+                const linkedAsset = vm.asset;
                 const providerRecord = providers.find((item) => item.provider === vm.provider);
                 const providerAvailable = providerRecord?.available === true;
-                const availableActions = availableVmActions(vm, canOperate, providerAvailable);
-                const unavailableMessage = vmActionUnavailableMessage(vm, canOperate, providerAvailable, providerRecord?.reason);
                 return <tr key={vm.id}>
-                  <td><strong>{name}</strong><small className="slice-subline">{vm.name !== name ? vm.name : vm.identifier}</small>{canManage && <DisplayNameEditor key={`${vm.id}:${vm.display_name || ''}`} vm={vm} busy={busy === `metadata:${vm.id}`} onSave={saveDisplayName} />}</td>
+                  <td><button className="slice-link vm-name-link" onClick={() => navigate(`/vms/${vm.id}`)}><strong>{name}</strong></button><small className="slice-subline">{vm.name !== name ? vm.name : vm.identifier}</small>{canManage && <DisplayNameEditor key={`${vm.id}:${vm.display_name || ''}`} vm={vm} busy={busy === `metadata:${vm.id}`} onSave={saveDisplayName} />}</td>
                   <td><span className="slice-role-tag">{vm.provider}</span></td>
                   <td><span className={`slice-status ${vm.observed_status === 'running' ? 'is-active' : 'is-disabled'}`}>{vm.observed_status}</span><small className="slice-subline" title={vm.raw_state || undefined}>{vmObservedStateExplanation(vm)}</small></td>
                   <td>{vm.observed_at ? new Date(vm.observed_at).toLocaleString() : 'Never observed'}</td>
-                  <td>{vm.asset ? <>{vm.asset.name}{vm.asset.archived_at && <small className="slice-subline">Archived</small>}</> : 'Unlinked'}</td>
-                  <td><div className="slice-row-actions">{availableActions.map((item) => <button key={item.action} className="slice-link" disabled={busy === `${vm.id}:${item.action}`} onClick={() => queueAction(vm, item.action)}>{busy === `${vm.id}:${item.action}` ? 'Queuing…' : item.label}</button>)}{canManage && vm.asset && <button className="slice-link danger" disabled={busy === `unlink:${vm.id}`} onClick={() => unlinkAsset(vm)}>Unlink asset</button>}{!availableActions.length && <span className="slice-muted" title={unavailableMessage}>{unavailableMessage}</span>}</div></td>
+                  <td>{linkedAsset ? <button className="slice-link" onClick={() => navigate(`/assets/${linkedAsset.id}`)}>{linkedAsset.name}</button> : <span>Unlinked</span>}</td>
+                  <td><div className="slice-row-actions slice-vm-row-actions"><button className="slice-link" onClick={() => navigate(`/vms/${vm.id}`)}>Details</button>{canManage && !vm.asset && <><button className="slice-link" onClick={() => setRegistrationVm(vm)}>Create asset</button><button className="slice-link" onClick={() => setLinkingVm(vm)}>Link asset</button></>}{canManage && vm.asset && <button className="slice-link danger" disabled={busy === `unlink:${vm.id}`} onClick={() => unlinkAsset(vm)}>Unlink asset</button>}<LifecycleControls compact vm={vm} canOperate={permissions.includes('vm:operate')} providerAvailable={providerAvailable} providerReason={providerRecord?.reason} onQueued={() => load()} /></div></td>
                 </tr>;
               })}</tbody>
             </table>
@@ -203,6 +187,8 @@ export default function VMsPage({ permissions }) {
         )}
         <div className="slice-pagination"><span>{total} VM records</span><div><button className="slice-button" disabled={page <= 1 || loading} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</button><span>Page {page} of {pageCount}</span><button className="slice-button" disabled={page >= pageCount || loading} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>Next</button></div></div>
       </section>
+      {registrationVm && <AssetRegistrationDialog key={registrationVm.id} vm={registrationVm} onClose={() => setRegistrationVm(null)} onCreated={(assetId) => { setRegistrationVm(null); setNotice('Asset created and linked.'); load(); navigate(`/assets/${assetId}`); }} />}
+      {linkingVm && <AssetAssociationDialog open vm={linkingVm} onClose={() => setLinkingVm(null)} onLink={linkAsset} />}
     </div>
   );
 }

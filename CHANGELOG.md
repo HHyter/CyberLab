@@ -4,7 +4,15 @@ Project changes are recorded by milestone. Entries describe committed or locally
 
 ## Unreleased
 
-### Milestones 04–06 — Hypervisors, Inventory and Product UI (feature branch published; acceptance pending)
+### M04–M06 owner acceptance and application migration — 2026-12-18
+
+- The project owner accepted M04, M05 and M06. M03 remains the accepted baseline; M07 has not started.
+- After explicit approval, verified test migration and PostgreSQL regression tests, Alembic revision `20261218_01` was applied to `cyberlab` from `20261217_03`. A fresh ignored custom-format backup was verified (`pg_restore --list`: 149 archive items; SHA-256 is recorded in the M05 acceptance report). A repeated upgrade was a no-op at head.
+- Post-migration checks confirmed revision `20261218_01`, the new `assets.registration_source` column/check constraints, least-privilege `cyberlab_app` grants, and unchanged row counts in all 16 application tables. No SQLite data was imported.
+- The migration test command and focused PostgreSQL regression run passed (33 tests). Previously recorded full backend/frontend, lint, typecheck, accessibility, read-only host and isolated browser results remain in the acceptance reports. Spoken screen-reader output, real VM lifecycle and real SQLite import remain NOT RUN under their stated capability/approval boundaries.
+- Commit and push of the accepted M04–M06 changes are being completed on `feature/m04-hypervisors`; no merge, force-push, tag or M07 work is included.
+
+### Milestones 04–06 — Hypervisors, Inventory and Product UI (pre-acceptance verification record)
 
 - Added typed VMware and VirtualBox adapters, a bounded shell-free command runner, conservative state normalization, and discovery through explicit configuration, PATH, Windows Registry and standard installation directories. The ignored local config points to the operator-supplied VMware executable and three inventory roots. Post-fix read-only smoke found 3 VMware entries (2 stopped from validated VMX evidence, 1 unknown due to a lock marker) and one VirtualBox observation `stopped`. No lifecycle command was issued.
 - Fixed **BUG-M04-002**: VMware stopped/suspended detection now requires validated inventory, VMX identity, checkpoint and lock evidence; absence from `vmrun list` alone never means stopped. Start/Resume now request GUI mode for VMware and VirtualBox, and the VM page explains why actions remain unavailable in Vietnamese. Actions are withheld when the provider itself is unavailable, even if a previously persisted VM observation is fresh. An authorized VMware VM can queue lifecycle work without an Asset link; RBAC, freshness, state, idempotency, concurrency and audit checks remain in place. One lock-marked real VMware VM intentionally remains unknown pending owner review.
@@ -23,6 +31,17 @@ Project changes are recorded by milestone. Entries describe committed or locally
 - A local credential was exposed in diagnostic tool output and rotated with owner approval. Both API backends were restarted; the value is not present in repository files.
 - The authenticated post-fix provider refresh and owner review remain outstanding. M04–M06 are not marked accepted; no real VM lifecycle action ran.
 - Published `feature/m04-hypervisors` at commit `63ba87a2957ef58f524929ec691829786ae7772d` after staged diff, secret-pattern and history checks; the remote ref was verified at the same hash. No merge to `main` was performed.
+
+### Supplemental M04–M06 enhancements — pre-acceptance verification record (2026-12-18)
+
+- Completed ENH-M05-M06-001 VM–Asset integration: create Asset from a discovered VM, search/select and link an existing Asset, explicit link/unlink, Asset/VM detail navigation and authorized lifecycle controls through the existing job path. Guest hostname/IP/OS remain unknown unless verified; atomicity, one-to-one constraints, concurrency, RBAC and audit remain covered by PostgreSQL tests. Migration `20261218_01` is verified in isolated `cyberlab_test` schemas only and has not been applied to `cyberlab`.
+- Completed ENH-M04-M06-002 consistency and UX changes: Overview, VM inventory and Host Resources share canonical PostgreSQL data; missing configured CPU/RAM/disk remain null/Unknown; uncertain VM jobs support safe read-only observation refresh and are never replayed. Alert timestamps now communicate freshness without implying live source health; network data remains declared/unverified.
+- Expanded the frontend ESLint scope to all `src/**/*.js` and `src/**/*.jsx` after review found the old script omitted legacy pages. Removed a render-time `Date.now()` check from Alerts and made the stored timestamp/source-health explanation explicit.
+- Latest backend suite: 100 passed, 0 failed/skipped, 13 subtests passed; Ruff, Mypy (63 source files) and compileall using an external bytecode cache passed. One Starlette/httpx deprecation warning remains.
+- In an isolated frontend copy, `npm ci` used the unchanged lockfile and added 180 packages; full-source ESLint, strict JS/JSX typecheck, 26 frontend tests and 1607-module production build passed.
+- Isolated browser verification used a temporary schema in `cyberlab_test`: provider refresh displayed four read-only discovered VMs stopped; create-from-VM, Asset details/list, unlink cancellation, Overview counts and audit worked. The temporary schema and listeners were removed. No live DB write, SQLite import or VM power change occurred.
+- Read-only checks confirmed `cyberlab` remains at `20261217_03`, lacks the new `registration_source` column, and has one historical uncertain VM job. M04–M06 remain unaccepted; no commit/push, merge, tag or M07 work occurred.
+- A local migration-role credential was rotated after a diagnostic error echoed its connection URL. Updated URLs remain only in ignored `backend/.env`; both databases authenticate with the non-superuser migration role. Database data/schema and runtime-role privileges were not changed.
 
 ### Milestone 03 — PostgreSQL and Authentication (accepted 2026-12-17)
 

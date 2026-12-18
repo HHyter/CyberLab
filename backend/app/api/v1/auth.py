@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from ...core.rate_limit import LoginRateLimiter
 from ...core.security import csrf_token
 from ...database.engine import get_session
-from ...models.identity import User
+from ...models.identity import AuditLog, User
 from ...repositories.auth import audit_logs, list_permissions, list_roles
 from ...schemas.auth import (
     AuditLogPage,
@@ -322,6 +322,7 @@ def get_audit_logs(
             AuditLogRead(
                 id=row.id,
                 actor_id=row.actor_id,
+                actor_username=row.actor.username if row.actor else None,
                 action=row.action,
                 entity_type=row.entity_type,
                 entity_id=row.entity_id,
@@ -340,16 +341,78 @@ def get_audit_logs(
 
 @router.get("/dashboard", response_model=DashboardSummary)
 def dashboard(context: AuthContext = Depends(require_permission("inventory:read")), db: Session = Depends(get_session)):
-    from ...repositories.inventory import dashboard_vm_counts
-    from ...repositories.legacy import alert_counts
+    from ...core.config import INGEST_TOKEN
+    from ...repositories.auth import audit_logs
+    from ...repositories.inventory import (
+        dashboard_asset_counts,
+        dashboard_job_counts,
+        dashboard_vm_counts,
+        list_hypervisors,
+        list_jobs,
+    )
+    from ...repositories.legacy import alert_counts, recent_alerts
     from ...services.monitoring import windows_host_metrics
 
     vm_counts = dashboard_vm_counts(db)
+    asset_counts = dashboard_asset_counts(db)
+    job_counts = dashboard_job_counts(db)
+    job_rows, _ = list_jobs(db, offset=0, limit=5, status=None)
+    provider_rows = list_hypervisors(db)
     open_alerts, total_alerts = alert_counts(db)
+    latest_alerts = recent_alerts(db, limit=1)
+    latest_alert = latest_alerts[0].get("created_at") if latest_alerts else None
+    activity_rows: list[AuditLog] = []
+    if "audit:read" in permission_codes(context.user):
+        activity_rows, _ = audit_logs(db, offset=0, limit=5)
+    metrics = windows_host_metrics()
     return {
         "source": "PostgreSQL",
         "vms": vm_counts,
+        "assets": asset_counts,
+        "hypervisors": [
+            {
+                "provider": item.kind,
+                "available": item.available,
+                "last_checked_at": item.last_checked_at,
+                "last_error_code": item.last_error_code,
+            }
+            for item in provider_rows
+        ],
+        "jobs_failed": job_counts["failed"],
+        "jobs_uncertain": job_counts["uncertain"],
+        "recent_jobs": [
+            {
+                "id": str(job.id),
+                "vm_id": job.vm_id,
+                "vm_name": job.vm.display_name or job.vm.name,
+                "provider": job.vm.hypervisor.kind,
+                "action": job.action,
+                "status": job.status,
+                "state_before": job.state_before,
+                "state_after": job.state_after,
+                "error_code": job.error_code,
+                "created_at": job.created_at,
+            }
+            for job in job_rows
+        ],
+        "recent_activity": [
+            {
+                "id": row.id,
+                "actor_username": row.actor.username if row.actor else None,
+                "action": row.action,
+                "entity_type": row.entity_type,
+                "result": row.result,
+                "created_at": row.created_at,
+            }
+            for row in activity_rows
+        ],
         "alerts_open": open_alerts,
         "alerts_total": total_alerts,
-        "resources": windows_host_metrics(),
+        "alerts": {
+            "open": open_alerts,
+            "total": total_alerts,
+            "source_status": "configured_unverified" if INGEST_TOKEN else "not_configured",
+            "last_received_at": latest_alert,
+        },
+        "resources": metrics,
     }

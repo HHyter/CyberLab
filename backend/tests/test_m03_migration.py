@@ -100,7 +100,7 @@ def test_m03_upgrade_downgrade_upgrade_cycle() -> None:
                 {"schema": schema},
             ).scalar_one()
         assert table_count == 17
-        assert revision == expected_head == "20261217_03"
+        assert revision == expected_head == "20261218_01"
         assert checks >= 30
         assert indexes >= 35
         assert jsonb_type == "jsonb"

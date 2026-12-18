@@ -41,6 +41,9 @@ class SettingsTests(unittest.TestCase):
 
 class HealthEndpointTests(unittest.TestCase):
     def test_minimal_health_response_over_loopback_http(self) -> None:
+        worker_setting = patch.dict(os.environ, {"CYBERLAB_JOB_WORKER_ENABLED": "false"})
+        worker_setting.start()
+        self.addCleanup(worker_setting.stop)
         application = create_app(database_initializer=lambda: None)
         listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         listener.bind((DEFAULT_HOST, 0))

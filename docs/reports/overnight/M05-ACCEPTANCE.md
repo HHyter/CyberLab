@@ -1,10 +1,10 @@
 # M05 — VM and Asset Management acceptance report
 
-**Software gate:** VERIFIED in isolated PostgreSQL test schemas. **Application database deployment:** PASS — owner-approved migration is applied and verified. **Human acceptance:** pending.
+**Software gate:** VERIFIED in isolated PostgreSQL test schemas. **Application database deployment:** PASS — migrations `20261217_03` and `20261218_01` are applied and verified. **Milestone acceptance:** ACCEPTED by the project owner on 2026-12-18.
 
 ## Scope and outcome
 
-M05 adds persistent hypervisor observations and managed VM metadata, asset CRUD/archive, explicit one-to-one VM–asset links, audited APIs, durable VM action jobs, and bounded inventory/job recovery. After explicit owner approval, migration `20261217_03` was applied to `cyberlab` using the separate migration role. No SQLite legacy import or real VM action occurred.
+M05 adds persistent hypervisor observations and managed VM metadata, asset CRUD/archive, explicit one-to-one VM–asset links, audited APIs, durable VM action jobs, and bounded inventory/job recovery. After explicit owner approvals and verified local backups, migrations `20261217_03` and `20261218_01` were applied to `cyberlab` using the separate migration role. No SQLite legacy import or real VM action occurred.
 
 | Requirement ID | Test Case ID | Expected result | Actual result / evidence | Status |
 |---|---|---|---|---|
@@ -59,7 +59,25 @@ M05 adds persistent hypervisor observations and managed VM metadata, asset CRUD/
 
 The approved migration used a pre-migration custom-format backup and the non-superuser migration role, not `cyberlab_app`. Alembic head and effective runtime grants were verified afterward. No downgrade was run or is prescribed for the live application database; recovery should use a reviewed forward migration or restore a verified backup. The archive was list-verified but not restore-rehearsed.
 
-M05 has passed its software gate and is deployed to the local application database. It remains **not human-accepted** pending owner review of M04–M06; real VM lifecycle and SQLite import remain outside executed scope.
+M05 has passed its software gate and is deployed to the local application database. The project owner accepted M04–M06 on 2026-12-18. Real VM lifecycle and SQLite import remain outside executed scope.
+
+## Supplemental VM–Asset integration update — 2026-12-18
+
+- ENH-M05-M06-001 create-from-VM, existing Asset link/unlink, Asset details, VM details, nullable guest fields, audit, one-to-one concurrency and migration preservation all pass isolated PostgreSQL regression coverage. Full backend suite: 100 passed, 0 failed/skipped, 13 subtests; one Starlette/httpx warning.
+- Browser flow in a disposable `cyberlab_test` schema created an Asset from a discovered VM without inventing hostname/IP/OS, rendered the provider/state and unknown resource data, listed the linked Asset, showed dashboard counts/audit, and confirmed unlink cancellation retained the association. Temporary schema/listeners were removed.
+- At this checkpoint, new additive migration `20261218_01` was verified only in `cyberlab_test`; live application and owner acceptance were still pending. The later approved migration and acceptance are recorded below.
+- Bulk registration remains deferred; the exact design reason is recorded in ENH-M05-M06-001.
+
+## Owner acceptance and additive migration — 2026-12-18
+
+The project owner accepted M05 and explicitly approved applying `20261218_01` to the existing `cyberlab` database. Before migration, `cyberlab` was at `20261217_03`; a fresh ignored custom-format backup was created at `logs/backups/cyberlab_pre_20261218_01_20261218_165101.dump` and verified with `pg_restore --list` (149 archive items; 59,457 bytes; SHA-256 `4db38b3d5a9825e6fcf06fbefc302c3613e54fa3112f3aee2f0f86b078e7e5fb`). The archive remains local and Git-ignored; no restore rehearsal was performed.
+
+- `python -B -m app.tools.db_migrate --target test` — PASS; isolated `cyberlab_test` schema reached `20261218_01`.
+- `pytest tests/test_m05_inventory_postgres.py tests/test_m03_db_migrate_regression.py -q --tb=short` — PASS, 33 tests; one pre-existing Starlette/httpx deprecation warning.
+- `python -B -m app.tools.db_migrate --target app` — PASS; advanced `cyberlab` from `20261217_03` to `20261218_01` using `cyberlab_migrator`. A repeated run was idempotent; `--verify-head` confirmed the supported head.
+- Pre/post counts matched for all 16 application tables: assets 0, audit_logs 27, hypervisors 2, inventory_sync_runs 14, legacy tables 0, permissions 20, role_permissions 41, roles 4, sessions 4, users 3, virtual_machines 4, vm_assets 0 and vm_jobs 2.
+- The new column is non-null `varchar` with default `manual`; expected registration and network-identity constraints exist. Runtime role `cyberlab_app` can SELECT/INSERT/UPDATE the table/column and cannot DELETE/TRUNCATE or CREATE in the schema. Runtime/migration roles remain separate non-superusers.
+- No SQLite import, Asset creation, downgrade, or real VM lifecycle operation was performed.
 
 ## Latest regression follow-up (2026-12-18)
 

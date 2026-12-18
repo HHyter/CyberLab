@@ -63,7 +63,11 @@ class Asset(Base):
             name="asset_type_supported",
         ),
         CheckConstraint("criticality IN ('unknown', 'low', 'medium', 'high', 'critical')", name="asset_criticality"),
-        CheckConstraint("hostname IS NOT NULL OR ip_address IS NOT NULL", name="asset_has_network_identity"),
+        CheckConstraint(
+            "hostname IS NOT NULL OR ip_address IS NOT NULL OR registration_source = 'virtual_machine'",
+            name="asset_network_identity_or_vm_source",
+        ),
+        CheckConstraint("registration_source IN ('manual', 'virtual_machine')", name="asset_registration_source"),
         Index("uq_assets_ip_address", "ip_address", unique=True, postgresql_where=sql_text("ip_address IS NOT NULL")),
         Index("ix_assets_type_archived", "asset_type", "archived_at"),
         Index("ix_assets_owner_id", "owner_id"),
@@ -74,6 +78,7 @@ class Asset(Base):
     hostname: Mapped[str | None] = mapped_column(String(253), nullable=True)
     hostname_normalized: Mapped[str | None] = mapped_column(String(253), nullable=True)
     ip_address: Mapped[str | None] = mapped_column(INET, nullable=True)
+    registration_source: Mapped[str] = mapped_column(String(24), nullable=False, default="manual", server_default="manual")
     asset_type: Mapped[str] = mapped_column(String(32), nullable=False)
     criticality: Mapped[str] = mapped_column(String(16), nullable=False, default="unknown", server_default="unknown")
     description: Mapped[str | None] = mapped_column(Text, nullable=True)

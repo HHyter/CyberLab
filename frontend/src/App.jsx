@@ -5,8 +5,8 @@ import {
 } from 'lucide-react';
 import { api, setCsrfToken } from './services/api.js';
 import { ApiError } from './services/api.js';
-import { resolveAppPath } from './routePaths.js';
-import { errorMessage } from './utils/errors.js';
+import { isKnownAppPath, resolveAppPath } from './routePaths.js';
+import { errorMessage, isAbortError } from './utils/errors.js';
 import LoginPage from './features/auth/LoginPage.jsx';
 import OverviewPage from './features/dashboard/OverviewPage.jsx';
 import UsersPage from './features/users/UsersPage.jsx';
@@ -15,6 +15,8 @@ import ProfilePage from './features/profile/ProfilePage.jsx';
 import AuditLogsPage from './features/audit/AuditLogsPage.jsx';
 import VMsPage from './features/inventory/VMsPage.jsx';
 import AssetsPage from './features/inventory/AssetsPage.jsx';
+import AssetDetailsPage from './features/inventory/AssetDetailsPage.jsx';
+import VMDetailsPage from './features/inventory/VMDetailsPage.jsx';
 import JobsPage from './features/jobs/JobsPage.jsx';
 import ResourcesPage from './features/resources/ResourcesPage.jsx';
 import AlertsPage from './features/alerts/AlertsPage.jsx';
@@ -174,7 +176,7 @@ function App() {
       setUser(profile.user);
       setPermissions(profile.permissions);
       setAuthState('signed-in');
-      const nextPath = ROUTES.has(requestedPathRef.current) ? requestedPathRef.current : '/dashboard';
+      const nextPath = isKnownAppPath(requestedPathRef.current, ROUTES) ? requestedPathRef.current : '/dashboard';
       navigate(nextPath, true);
     } catch (reason) {
       setCsrfToken('');
@@ -201,7 +203,9 @@ function App() {
     return <LoginPage onLogin={login} error={loginError} busy={loginBusy} />;
   }
 
-  const current = NAV.find((item) => item.path === path) || NAV[0];
+  const current = NAV.find((item) => item.path === path)
+    || NAV.find((item) => path.startsWith(`${item.path}/`))
+    || NAV[0];
   const isAllowed = current.permission == null || permissions.includes(current.permission);
 
   return (
@@ -223,7 +227,7 @@ function App() {
       <main className="slice-main">
         <header className="slice-topbar"><button ref={openNavButtonRef} className="slice-icon-button slice-open-nav" onClick={() => setMobileNav(true)} aria-label="Open navigation" aria-expanded={mobileNav} aria-controls="cyberlab-sidebar"><Menu size={19} aria-hidden="true" focusable="false" /></button><div className="slice-breadcrumb">CyberLab <span>/</span> <strong>{current.label}</strong></div><div className="slice-account"><div className="slice-avatar">{user.display_name.slice(0, 1).toUpperCase()}</div><div className="slice-account-copy"><strong>{user.display_name}</strong><small>{user.role}</small></div><button className="slice-logout" aria-label="Sign out" onClick={logout}><LogOut size={15} aria-hidden="true" focusable="false" /><span>Sign out</span></button></div></header>
         <section className="slice-content">
-          {!isAllowed ? <div className="slice-denied"><h1>Access denied</h1><p>Your account does not have permission to view this page.</p></div> : <PageContent page={current.id} user={user} permissions={permissions} onPasswordChanged={expireSession} />}
+          {!isAllowed ? <div className="slice-denied"><h1>Access denied</h1><p>Your account does not have permission to view this page.</p></div> : <PageContent page={current.id} routePath={path} user={user} permissions={permissions} navigate={navigate} onPasswordChanged={expireSession} />}
           <footer className="slice-footer"><span>CyberLab Manager</span><span>Backend and database are local-only</span></footer>
         </section>
       </main>
@@ -231,52 +235,71 @@ function App() {
   );
 }
 
-/** @param {{page: string, user: import('./types').UserPublic, permissions: string[], onPasswordChanged: () => void}} props */
-function PageContent({ page, user, permissions, onPasswordChanged }) {
+/** @param {{page: string, routePath: string, user: import('./types').UserPublic, permissions: string[], navigate: (path: string, replace?: boolean) => void, onPasswordChanged: () => void}} props */
+function PageContent({ page, routePath, user, permissions, navigate, onPasswordChanged }) {
   switch (page) {
     case 'users': return <UsersPage currentUser={user} />;
     case 'roles': return <RolesPage canManage={permissions.includes('roles:manage')} />;
     case 'profile': return <ProfilePage user={user} permissions={permissions} onPasswordChanged={onPasswordChanged} />;
     case 'audit': return <AuditLogsPage />;
-    case 'vms': return <VMsPage permissions={permissions} />;
-    case 'assets': return <AssetsPage permissions={permissions} />;
-    case 'jobs': return <JobsPage permissions={permissions} />;
-    case 'resources':
+    case 'vms': {
+      const vmDetail = routePath.match(/^\/vms\/([1-9]\d*)$/);
+      return vmDetail
+        ? <VMDetailsPage vmId={Number(vmDetail[1])} permissions={permissions} navigate={navigate} />
+        : <VMsPage permissions={permissions} navigate={navigate} />;
+    }
+    case 'assets': {
+      const assetDetail = routePath.match(/^\/assets\/([1-9]\d*)$/);
+      return assetDetail
+        ? <AssetDetailsPage assetId={Number(assetDetail[1])} permissions={permissions} navigate={navigate} />
+        : <AssetsPage permissions={permissions} navigate={navigate} />;
+    }
+    case 'jobs': return <JobsPage permissions={permissions} navigate={navigate} />;
+    case 'resources': return <ResourcesPage navigate={navigate} />;
     case 'alerts':
-    case 'networks': return <LegacyPage page={page} />;
-    default: return <OverviewPage />;
+    case 'networks': return <LegacyPage page={page} permissions={permissions} />;
+    default: return <OverviewPage permissions={permissions} navigate={navigate} />;
   }
 }
 
-/** @param {{page: 'resources' | 'alerts' | 'networks'}} props */
-function LegacyPage({ page }) {
-  const [data, setData] = useState(/** @type {{ resources?: import('./types').HostResourceRecord, vms?: import('./types').LegacyVMRecord[], alerts?: import('./types').LegacyAlertRecord[], networks?: import('./types').NetworkRecord[], notice?: string, uplink?: import('./types').NetworkUplink, host?: import('./types').NetworkHost }} */ ({}));
+/** @param {{page: 'alerts' | 'networks', permissions: string[]}} props */
+function LegacyPage({ page, permissions }) {
+  const [data, setData] = useState(/** @type {{ alerts?: import('./types').LegacyAlertRecord[], alertSource?: import('./types').LegacyAlertSource, networkData?: import('./types').NetworkPageData }} */ ({}));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
   const [loading, setLoading] = useState(true);
 
-  const load = useCallback(async () => {
+  const load = useCallback(/** @param {AbortSignal} [signal] */ async (signal) => {
     setLoading(true);
     try {
-      if (page === 'resources') {
-        const [resources, vms] = await Promise.all([api('/api/resources'), api('/api/vms')]);
-        setData({ resources, vms: vms.items });
-      } else if (page === 'alerts') {
-        const result = await api('/api/alerts');
-        setData({ alerts: result.items });
+      if (page === 'alerts') {
+        const result = await api('/api/alerts', { signal });
+        setData({
+          alerts: result.items,
+          alertSource: {
+            source_status: result.source_status,
+            last_received_at: result.last_received_at,
+            total: result.total,
+            open: result.open,
+          },
+        });
       } else if (page === 'networks') {
-        const result = await api('/api/networks');
-        setData({ networks: result.items, notice: result.notice, uplink: result.uplink, host: result.host });
+        const result = await api('/api/networks', { signal });
+        setData({ networkData: { source: result.source, networks: result.items, notice: result.notice, uplink: result.uplink, host: result.host } });
       }
       setError('');
     } catch (reason) {
-      setError(errorMessage(reason, 'The requested data could not be loaded.'));
+      if (!isAbortError(reason)) setError(errorMessage(reason, 'The requested data could not be loaded.'));
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }, [page]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    const controller = new AbortController();
+    load(controller.signal);
+    return () => controller.abort();
+  }, [load]);
 
   /** @param {number | string} id */
   async function acknowledge(id) {
@@ -292,10 +315,9 @@ function LegacyPage({ page }) {
   }
 
   if (loading) return <div className="slice-loading">Loading data from PostgreSQL…</div>;
-  if (error) return <div className="slice-page"><div className="slice-alert" role="alert">{error}</div><button className="slice-button" onClick={load}>Retry</button></div>;
-  if (page === 'resources') return <div className="legacy-feature"><ResourcesPage resources={data.resources || {}} vms={data.vms || []} /></div>;
-  if (page === 'alerts') return <div className="legacy-feature"><AlertsPage alerts={data.alerts || []} busy={busy} onAcknowledge={acknowledge} /></div>;
-  return <div className="legacy-feature"><NetworksPage networks={data.networks || []} notice={data.notice} uplink={data.uplink} host={data.host} /></div>;
+  if (error) return <div className="slice-page"><div className="slice-alert" role="alert">{error}</div><button className="slice-button" onClick={() => load()}>Retry</button></div>;
+  if (page === 'alerts') return <div className="legacy-feature"><AlertsPage alerts={data.alerts || []} source={data.alertSource} busy={busy} canTriage={permissions.includes('alerts:triage')} onAcknowledge={acknowledge} /></div>;
+  return <div className="legacy-feature"><NetworksPage networks={data.networkData?.networks || []} notice={data.networkData?.notice} uplink={data.networkData?.uplink} host={data.networkData?.host} /></div>;
 }
 
 export default App;

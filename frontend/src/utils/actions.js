@@ -25,6 +25,16 @@ export async function confirmThenRun(message, action, confirm = (text) => window
   return true;
 }
 
+const MAX_ACTION_OBSERVATION_AGE_MS = 2 * 60 * 1000;
+
+/** @param {{observed_at?: string|null, stale?: boolean}} vm @param {number} [now] */
+export function hasFreshObservation(vm, now = Date.now()) {
+  if (vm.stale || !vm.observed_at) return false;
+  const observedAt = Date.parse(vm.observed_at);
+  const age = now - observedAt;
+  return Number.isFinite(observedAt) && age >= -30_000 && age <= MAX_ACTION_OBSERVATION_AGE_MS;
+}
+
 /** @type {{action: 'start'|'graceful_shutdown'|'suspend'|'resume', label: string, states: string[], capability: string}[]} */
 export const VM_LIFECYCLE_ACTIONS = [
   { action: 'start', label: 'Start', states: ['stopped'], capability: 'start' },
@@ -40,7 +50,7 @@ export const VM_LIFECYCLE_ACTIONS = [
  * @param {boolean} [providerAvailable]
  */
 export function availableVmActions(vm, canOperate, providerAvailable = true) {
-  if (!canOperate || !providerAvailable || vm.stale || !vm.observed_at) return [];
+  if (!canOperate || !providerAvailable || !hasFreshObservation(vm)) return [];
   return VM_LIFECYCLE_ACTIONS.filter(
     (item) => vm.capabilities.includes(item.capability) && item.states.includes(vm.observed_status),
   );
@@ -50,23 +60,23 @@ export function availableVmActions(vm, canOperate, providerAvailable = true) {
  * @param {{observed_status: string, raw_state?: string|null, stale?: boolean, observed_at?: string|null}} vm
  */
 export function vmObservedStateExplanation(vm) {
-  if (vm.stale) return 'Quan sát trạng thái đã cũ. Hãy làm mới inventory của hypervisor trước khi thao tác.';
+  if (vm.stale) return 'Hypervisor đánh dấu lần quan sát này đã cũ. Hãy làm mới inventory trước khi thao tác.';
   switch (vm.raw_state) {
-    case 'listed-running': return 'VMware xác nhận máy ảo này trong danh sách đang chạy.';
+    case 'listed-running': return 'VMware xác nhận máy ảo này đang có trong danh sách chạy.';
     case 'powered-off-no-lock-or-suspend-state': return 'Thư mục VMX hợp lệ không có dấu khóa VMware hoặc tệp trạng thái tạm ngưng.';
-    case 'suspend-state-file-present': return 'Tệp tạm ngưng được cấu hình tham chiếu tồn tại trong thư mục máy ảo.';
-    case 'not-in-running-list': return 'VMware không liệt kê máy ảo đang chạy; riêng thông tin này không phân biệt được đã dừng hay tạm ngưng.';
-    case 'vmware-lock-marker-present': return 'Có dấu khóa VMware; dấu này có thể thuộc máy đang chạy hoặc khóa cũ.';
-    case 'suspend-state-file-missing': return 'Cấu hình tham chiếu tệp tạm ngưng nhưng không xác minh được tệp đó.';
-    case 'suspend-state-path-invalid': return 'Đường dẫn tệp tạm ngưng nằm ngoài thư mục máy ảo đã xác minh.';
-    case 'unreferenced-suspend-state-present': return 'Có tệp trạng thái tạm ngưng nhưng cấu hình không tham chiếu tới tệp đó.';
-    case 'provider-inventory-incomplete': return 'Inventory hypervisor chưa đầy đủ nên trạng thái máy ảo vẫn chưa xác định.';
+    case 'suspend-state-file-present': return 'Tệp trạng thái tạm ngưng được cấu hình tham chiếu đang tồn tại trong thư mục máy ảo đã xác minh.';
+    case 'not-in-running-list': return 'Danh sách VMware đang chạy không gồm VM đã dừng hoặc tạm ngưng. Riêng thông tin này không phân biệt được hai trạng thái đó.';
+    case 'vmware-lock-marker-present': return 'Có dấu khóa VMware; dấu này có thể thuộc máy đang chạy hoặc là khóa cũ.';
+    case 'suspend-state-file-missing': return 'VMX tham chiếu tệp trạng thái tạm ngưng nhưng không thể xác minh tệp đó.';
+    case 'suspend-state-path-invalid': return 'Đường dẫn trạng thái tạm ngưng nằm ngoài thư mục máy ảo đã xác minh.';
+    case 'unreferenced-suspend-state-present': return 'Có tệp trạng thái tạm ngưng nhưng cấu hình VMX không tham chiếu tới tệp đó.';
+    case 'provider-inventory-incomplete': return 'Inventory hypervisor chưa đầy đủ nên chưa thể xác định trạng thái máy ảo.';
     case 'vm-state-probe-inaccessible': return 'CyberLab không thể kiểm tra an toàn dấu trạng thái VMware của máy ảo này.';
-    case 'vm-state-probe-incomplete': return 'Thư mục máy ảo quá lớn để kiểm tra an toàn; trạng thái vẫn chưa xác định.';
+    case 'vm-state-probe-incomplete': return 'Thư mục máy ảo vượt giới hạn kiểm tra an toàn; trạng thái vẫn chưa xác định.';
     case 'vmx-identity-unverified': return 'Không xác minh được đường dẫn hoặc định danh cấu hình VMware.';
     default:
       if (vm.observed_status === 'unknown') return 'Hypervisor chưa xác nhận được trạng thái an toàn. Hãy làm mới inventory hoặc kiểm tra trực tiếp trong hypervisor.';
-      return `Trạng thái do hypervisor báo cáo: ${vm.raw_state || vm.observed_status}.`;
+      return `Trạng thái hypervisor báo cáo: ${vm.raw_state || vm.observed_status}.`;
   }
 }
 
@@ -74,10 +84,10 @@ export function vmObservedStateExplanation(vm) {
 function providerUnavailableExplanation(reason) {
   switch (reason) {
     case 'provider_missing': return 'Không tìm thấy CLI hypervisor đã cấu hình.';
-    case 'provider_invalid': return 'Đường dẫn CLI hypervisor không hợp lệ.';
+    case 'provider_invalid': return 'Đường dẫn executable hypervisor đã cấu hình không hợp lệ.';
     case 'provider_timeout': return 'CLI hypervisor không phản hồi trong thời gian cho phép.';
     case 'provider_unsupported': return 'Phiên bản hypervisor này chưa được hỗ trợ.';
-    default: return 'Không kết nối được tới CLI hypervisor đã cấu hình.';
+    default: return 'Không thể kết nối CLI hypervisor đã cấu hình.';
   }
 }
 
@@ -90,12 +100,12 @@ function providerUnavailableExplanation(reason) {
 export function vmActionUnavailableMessage(vm, canOperate, providerAvailable = true, providerReason = null) {
   if (!canOperate) return 'Vai trò của bạn không được phép thực hiện thao tác vòng đời máy ảo.';
   if (!providerAvailable) return `${providerUnavailableExplanation(providerReason)} Hãy kiểm tra cấu hình rồi làm mới inventory.`;
-  if (vm.stale || !vm.observed_at) return 'Hãy làm mới inventory hypervisor trước khi yêu cầu thao tác.';
+  if (!hasFreshObservation(vm)) return 'Quan sát từ hypervisor chưa có, đã cũ hoặc quá hai phút. Hãy làm mới inventory trước khi yêu cầu thao tác.';
   switch (vm.raw_state) {
     case 'not-in-running-list':
       return 'Danh sách VMware đang chạy không gồm VM đã dừng hoặc tạm ngưng. Hãy làm mới hoặc kiểm tra trong VMware trước khi thao tác.';
     case 'vmware-lock-marker-present':
-      return 'Dấu khóa VMware có thể thuộc VM đang chạy hoặc khóa cũ. Hãy xác minh trong VMware Workstation trước khi thao tác.';
+      return 'Dấu khóa VMware có thể thuộc VM đang chạy hoặc là khóa cũ. Hãy xác minh máy ảo trong VMware Workstation trước khi thao tác.';
     case 'suspend-state-file-missing':
     case 'suspend-state-path-invalid':
     case 'unreferenced-suspend-state-present':
@@ -108,6 +118,6 @@ export function vmActionUnavailableMessage(vm, canOperate, providerAvailable = t
       if (vm.observed_status === 'unknown' || vm.observed_status === 'transitioning' || vm.observed_status === 'unavailable') {
         return `${vmObservedStateExplanation(vm)} Không có thao tác phù hợp với trạng thái này.`;
       }
-      return 'Hypervisor không xác nhận thao tác an toàn cho trạng thái hiện tại.';
+      return 'Hypervisor chưa xác nhận thao tác nào an toàn cho trạng thái hiện tại.';
   }
 }

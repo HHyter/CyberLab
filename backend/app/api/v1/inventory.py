@@ -13,9 +13,12 @@ from ...models.inventory import Asset, VirtualMachine
 from ...repositories import inventory as repository
 from ...schemas.inventory import (
     AssetCreate,
+    AssetDetailRead,
+    AssetFromVMCreate,
     AssetPage,
     AssetRead,
     AssetUpdate,
+    AssetVMRead,
     InventorySyncRead,
     ProviderSyncRead,
     VMMetadataUpdate,
@@ -31,12 +34,38 @@ router = APIRouter(prefix="/api/v1/inventory", tags=["inventory"])
 _PAGE_SIZE_MAX = 100
 
 
-def _asset_read(asset: Asset, linked_vm_id: int | None = None) -> AssetRead:
+def _asset_vm_read(vm: VirtualMachine) -> AssetVMRead:
+    return AssetVMRead(
+        id=vm.id,
+        provider=vm.hypervisor.kind,
+        provider_available=vm.hypervisor.available,
+        provider_observed_at=vm.hypervisor.last_checked_at,
+        identifier=vm.identifier,
+        name=vm.name,
+        display_name=vm.display_name,
+        os_type=vm.os_type,
+        observed_status=vm.observed_status,  # type: ignore[arg-type]
+        raw_state=vm.raw_state,
+        capabilities=list(vm.capabilities_json),
+        observed_at=vm.observed_at,
+        stale=vm.stale,
+        cpu_cores=vm.cpu_cores,
+        ram_mb=vm.ram_mb,
+        disk_gb=vm.disk_gb,
+    )
+
+
+def _asset_read(
+    asset: Asset, linked_vm_id: int | None = None, *, include_vm_summary: bool = True
+) -> AssetRead:
+    link = asset.vm_link
+    linked_vm = link.vm if link and include_vm_summary else None
     return AssetRead(
         id=asset.id,
         name=asset.name,
         hostname=asset.hostname,
         ip_address=str(asset.ip_address) if asset.ip_address is not None else None,
+        registration_source=asset.registration_source,  # type: ignore[arg-type]
         asset_type=asset.asset_type,  # type: ignore[arg-type]
         criticality=asset.criticality,  # type: ignore[arg-type]
         description=asset.description,
@@ -44,7 +73,8 @@ def _asset_read(asset: Asset, linked_vm_id: int | None = None) -> AssetRead:
         archived_at=asset.archived_at,
         created_at=asset.created_at,
         updated_at=asset.updated_at,
-        linked_vm_id=linked_vm_id,
+        linked_vm_id=linked_vm_id if linked_vm_id is not None else (link.vm_id if link else None),
+        linked_vm=_asset_vm_read(linked_vm) if linked_vm else None,
     )
 
 
@@ -68,7 +98,7 @@ def _vm_read(vm: VirtualMachine) -> VMRead:
         ram_mb=vm.ram_mb,
         disk_gb=vm.disk_gb,
         owner_id=vm.owner_id,
-        asset=_asset_read(link.asset, vm.id) if link else None,
+        asset=_asset_read(link.asset, vm.id, include_vm_summary=False) if link else None,
         created_at=vm.created_at,
         updated_at=vm.updated_at,
     )
@@ -92,6 +122,7 @@ def get_vms(
     provider: Literal["vmware", "virtualbox"] | None = None,
     state: Literal["running", "stopped", "paused", "suspended", "transitioning", "unknown", "unavailable"] | None = None,
     stale: bool | None = None,
+    unlinked_only: bool = False,
     sort: Literal["name", "status", "provider", "last_seen", "created"] = "name",
     order: Literal["asc", "desc"] = "asc",
     _: AuthContext = Depends(require_permission("inventory:read")),
@@ -107,6 +138,7 @@ def get_vms(
         stale=stale,
         sort=sort,
         descending=order == "desc",
+        unlinked_only=unlinked_only,
     )
     return VMPage(items=[_vm_read(row) for row in rows], total=total, page=page, page_size=page_size)
 
@@ -177,6 +209,18 @@ def get_assets(
     return AssetPage(items=[_asset_read(row, row.vm_link.vm_id if row.vm_link else None) for row in rows], total=total, page=page, page_size=page_size)
 
 
+@router.get("/assets/{asset_id}", response_model=AssetDetailRead)
+def get_asset(
+    asset_id: int,
+    _: AuthContext = Depends(require_permission("inventory:read")),
+    db: Session = Depends(get_session),
+) -> AssetDetailRead:
+    asset = repository.asset_by_id(db, asset_id)
+    if asset is None:
+        raise AuthAPIError(404, "not_found", "Asset was not found.")
+    return AssetDetailRead(**_asset_read(asset).model_dump())
+
+
 @router.post("/assets", response_model=AssetRead, status_code=201)
 def post_asset(
     payload: AssetCreate,
@@ -193,6 +237,25 @@ def post_asset(
     except SQLAlchemyError as exc:
         db.rollback()
         raise AuthAPIError(503, "inventory_unavailable", "Asset storage is unavailable.") from exc
+
+
+@router.post("/vms/{vm_id}/asset", response_model=AssetDetailRead, status_code=201)
+def post_asset_from_vm(
+    vm_id: int,
+    payload: AssetFromVMCreate,
+    request: Request,
+    context: AuthContext = Depends(require_permission("inventory:manage")),
+    _: AuthContext = Depends(require_csrf),
+    db: Session = Depends(get_session),
+) -> AssetDetailRead:
+    try:
+        asset = service.create_asset_from_vm(db, context.user, vm_id, payload, request_id(request))
+        return AssetDetailRead(**_asset_read(asset).model_dump())
+    except (service.InventoryNotFoundError, service.InventoryConflictError, service.InventoryValidationError) as exc:
+        raise _map_service_error(exc) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise AuthAPIError(503, "inventory_unavailable", "Asset registration could not be stored.") from exc
 
 
 @router.patch("/assets/{asset_id}", response_model=AssetRead)

@@ -43,7 +43,7 @@ One full-suite invocation was started from the repository root while using a bac
 | Real VM lifecycle | NOT RUN | Explicit current boundary prohibits changing real VM power states. Fake-adapter lifecycle cases passed. Missing prerequisite and exact future acceptance procedure are documented in M06-ACCEPTANCE.md. |
 | Isolated SQLite-to-PostgreSQL importer | PASS | Five tests passed only on copied sources and disposable `cyberlab_test` schemas; source bytes and all transaction rollback invariants were checked. |
 | Import of the existing legacy SQLite database | NOT RUN | No approval to import real legacy data; source was not altered and `cyberlab` was untouched. |
-| Owner acceptance of M04–M06 | NOT RUN | The project owner has not accepted these milestones. M03 remains ACCEPTED. No M07 work occurred. |
+| Owner acceptance of M04–M06 | ACCEPTED | The project owner accepted M04–M06 on 2026-12-18. This is a human decision, not an automated test result. M03 remains ACCEPTED; no M07 work occurred. |
 
 ## PostgreSQL baseline and deployment
 
@@ -54,4 +54,44 @@ One full-suite invocation was started from the repository root while using a bac
 
 ## Status interpretation
 
-PASS means the stated command or assertion ran and passed. FAIL identifies an executed check that did not pass at the time; automated suites have 0 failures. BLOCKED means a concrete tool-integrity/manual prerequisite prevents a verification; the post-fix authenticated UI refresh is BLOCKED because Chrome activation failed twice. NOT RUN means no evidence exists for a conditional or explicitly withheld case. Spoken screen-reader output was conditional on suitable audio tools and was not run; real VM lifecycle and production SQLite import remain withheld by explicit safety boundaries. Fake-adapter results are not evidence of live VM lifecycle. M04–M06 remain unaccepted; do not start M07.
+PASS means the stated command or assertion ran and passed. FAIL identifies an executed check that did not pass at the time; automated suites have 0 failures. BLOCKED means a concrete tool-integrity/manual prerequisite prevents a verification. NOT RUN means no evidence exists for a conditional or explicitly withheld case. Spoken screen-reader output was conditional on suitable audio tools and was not run; real VM lifecycle and production SQLite import remain withheld by their separate boundaries. Fake-adapter results are not evidence of live VM lifecycle. This is the earlier test checkpoint; milestone acceptance and later live migration are recorded below. M07 has not started.
+
+## Continuation verification — 2026-12-18 (supersedes earlier run totals and browser block for isolated evidence)
+
+| Check | Result | Final evidence / scope |
+|---|---|---|
+| Full backend suite after migration-role rotation | PASS — 100 passed, 0 failed/skipped, 13 subtests passed | From `backend/`: `.venv\Scripts\python.exe -B -m pytest -q`; one Starlette/httpx TestClient deprecation warning. PostgreSQL tests use only `cyberlab_test` schemas. |
+| Ruff | PASS | `.venv\Scripts\python.exe -B -m ruff check app tests migrations` — all checks passed. |
+| Mypy | PASS — 63 source files | `.venv\Scripts\python.exe -B -m mypy app` — no issues. |
+| Python compileall | PASS | `PYTHONPYCACHEPREFIX=<external temp cache> .venv\Scripts\python.exe -m compileall -q app migrations tests`; bytecode stayed outside the source tree. |
+| Fresh frontend install and package audit | PASS | `npm ci --no-audit --no-fund` in the isolated source/config copy used the unchanged lockfile and added 180 packages; separate `npm audit --no-fund` reported 0 vulnerabilities. |
+| Frontend ESLint | PASS — 0 warnings/errors | `npm run lint` now runs `eslint src`; the flat config covers all frontend `.js` and `.jsx` files. |
+| Frontend strict typecheck | PASS | `npm run typecheck`; `allowJs`, `checkJs`, `strict` enabled for all production source JS/JSX, declarations and `vite.config.js`; tests are executed separately. |
+| Frontend automated tests | PASS — 26/26 | `npm test`; includes route/API/session/CSRF/error/timeout/cancellation, confirmation/cancel, VMware action explanations, single-flight duplicate suppression, polling overlap/abort/timer/effect cleanup and loopback proxy. |
+| Frontend production build | PASS — 1607 modules | `npm run build` using the fresh isolated installation. |
+| Read-only VMware / VirtualBox host verification | PASS for detection only | Absolute executable checks: VMware inventory 3/3 `stopped` with validated clean VMX evidence; VirtualBox `7.2.20r175154`, 1 registered/0 running, adapter observation `stopped`; `vmrun -T ws list` and `VBoxManage list runningvms` each found zero running VMs. No names, UUIDs or paths were recorded, and no lifecycle command ran. |
+| Isolated browser workflow | PASS for exercised routes | Temporary authenticated browser/API used a disposable schema in `cyberlab_test`: refresh showed both providers available and four discovered VMs stopped; create-from-VM left unverified guest fields unknown; Asset details/list, Overview counts, audit and unlink-cancel behavior were verified. Cancel retained the association. Temporary listeners and only that temporary schema were removed. No real app database or VM action was used. |
+| Live application health | PASS — HTTP 200 | `http://127.0.0.1:5173/login` and `http://127.0.0.1:8000/api/v1/health` returned 200; health body was `{"status":"ok"}`. |
+
+### Earlier database checkpoint (superseded by owner-approved migration below)
+
+- Read-only verification through the local non-superuser migration role found `cyberlab` at revision `20261217_03`, four persisted VM observations (`stopped`), two VM jobs including one historical `uncertain` job, zero Assets and zero VM–Asset links. `assets.registration_source` is absent, confirming that `20261218_01` was not applied. The existing app data/schema were not written by this continuation; the one VM-job outcome was not retried or changed.
+- Test schema cleanup was scoped to a generated `m06_test_<32-hex>` schema in `cyberlab_test`; it was dropped after stopping listeners on 8011/5181. The full backend suite then confirmed database connectivity after the local migration credential rotation.
+- **FAIL:** 0 final backend/frontend test cases. An initial reading of the dashboard state-chip sequence was corrected by checking DOM order; it showed 0 running and 4 stopped, matching the summary, so no erroneous code change was made. A single ESLint purity warning was fixed by removing render-time `Date.now()` and explaining freshness through the stored timestamp.
+- At this earlier checkpoint, live VM–Asset operations were blocked pending approval for `20261218_01`; the owner subsequently approved and the migration was applied and verified, as recorded below.
+- **NOT RUN:** real VM lifecycle (explicit no-power-change boundary); real legacy SQLite import (no approval); spoken screen-reader/native-dialog audio (no audio-capable tool; conditional requirement); live Host Resources browser view. The last browser navigation to `http://127.0.0.1:5173/resources` redirected to login because the disposable test session is not valid in `cyberlab`; no credential was entered and no DB write occurred. Its shared inventory/API contract and unknown-resource semantics passed the PostgreSQL integration test. Optional exact procedure: sign in through the live UI, open Host Resources, compare its discovered count with Overview, and confirm null resource values are Unknown and configured totals are not called runtime utilization. A dedicated Axe/Pa11y conformance scan is unavailable in existing dependencies.
+
+No merge, force-push, tag or M07 work occurred at the earlier checkpoint. M03 remains ACCEPTED and unchanged as the approved baseline.
+
+## Owner acceptance and live migration — 2026-12-18
+
+The project owner accepted M04–M06. Separately, the owner approved applying additive revision `20261218_01` to the existing `cyberlab` database. The migration ran only after the following checks:
+
+- `cd backend; .\.venv\Scripts\python.exe -B -m app.tools.db_migrate --target test` — **PASS**, isolated schema reached head `20261218_01`.
+- `pytest tests\test_m05_inventory_postgres.py tests\test_m03_db_migrate_regression.py -q --tb=short` — **PASS**, 33 passed; one existing Starlette/httpx deprecation warning.
+- Fresh ignored custom-format backup `logs/backups/cyberlab_pre_20261218_01_20261218_165101.dump` — **PASS**, `pg_restore --list` reported 149 archive items; 59,457 bytes; SHA-256 `4db38b3d5a9825e6fcf06fbefc302c3613e54fa3112f3aee2f0f86b078e7e5fb`. No restore rehearsal was performed and the dump is not a Git candidate.
+- `python -B -m app.tools.db_migrate --target app` — **PASS**, migration role upgraded `cyberlab` from `20261217_03` to `20261218_01`; repeated run was idempotent. `--verify-head` — **PASS**.
+- Post-migration checks — **PASS**: new non-null `assets.registration_source varchar` with default `manual`, expected check constraints, runtime role `cyberlab_app` remains non-superuser and has no inherited roles, ownership, schema CREATE, DELETE or TRUNCATE on `assets`; its needed table/column SELECT/INSERT/UPDATE privileges are present.
+- Pre/post row counts were identical across all 16 application tables: assets 0; audit_logs 27; hypervisors 2; inventory_sync_runs 14; legacy alerts/audit/import batches/VMs 0; permissions 20; role_permissions 41; roles 4; sessions 4; users 3; virtual_machines 4; vm_assets 0; vm_jobs 2. No SQLite data was imported.
+
+This approval did not authorize a downgrade, real VM lifecycle action or M07. Real VM lifecycle, real SQLite import and spoken screen-reader output remain **NOT RUN** under their separate boundaries. The earlier live Host Resources browser attempt remains supplemental NOT RUN because the disposable test session redirected to login; its PostgreSQL contract tests passed.

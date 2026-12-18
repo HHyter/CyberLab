@@ -23,7 +23,7 @@ Các trường dưới đây bổ sung cho `id`, `created_at` và `updated_at` n
 | role_permissions | role_id FK, permission_id FK, composite U |
 | sessions | user_id FK, token_hash U, expires_at, revoked_at nullable |
 | hypervisors | name U, kind, executable_path, enabled |
-| assets | name, hostname, hostname_normalized U, ip_address INET U khi có giá trị, asset_type, criticality, description, owner_id FK nullable, archived_at nullable |
+| assets | name, hostname, hostname_normalized U, ip_address INET U khi có giá trị, `registration_source` (`manual`/`virtual_machine`), asset_type, criticality, description, owner_id FK nullable, archived_at nullable |
 | vm_groups | name U, description |
 | virtual_machines | hypervisor_id FK, identifier, name, display_name nullable, group_id FK nullable, owner_id FK nullable, os_type, criticality, ram_mb, cpu_cores, disk_gb, observed_status, raw_state, capabilities JSONB, observed_at, last_seen_at, stale, archived_at; U(hypervisor_id,identifier) |
 | vm_assets | vm_id PK/FK, asset_id U/FK, linked_by FK nullable, linked_at; explicit one-to-one association |
@@ -71,6 +71,8 @@ Migration `20261217_03` bổ sung `hypervisors`, `assets`, `virtual_machines`, `
 Asset có identity riêng, hostname chuẩn hóa không phân biệt hoa thường và địa chỉ `INET` duy nhất; cần ít nhất một trong hai. Archive dùng `archived_at`, không xóa asset hoặc audit. Liên kết VM–Asset là một-một: một VM tối đa một asset và một asset tối đa một VM. Người dùng liên kết rõ ràng; không tự ghép theo hostname/IP. Hủy liên kết chỉ xóa dòng junction và giữ nguyên hai thực thể. Quyết định cardinality được ghi trong `docs/reports/overnight/DECISIONS.md` theo ticket M05-009.
 
 Mỗi VM giữ identity ổn định `(hypervisor_id, identifier)`. Provider chỉ cập nhật trường quan sát; nhãn, owner, criticality, tài nguyên và archive do người vận hành quản lý không bị ghi đè. Lượt quét không hoàn chỉnh không đánh dấu VM vắng mặt là stale hoặc xóa chúng; chỉ lượt quét hoàn chỉnh mới đánh stale identity không còn được quan sát, đồng thời giữ trạng thái và thời điểm cuối cùng.
+
+Migration additive `20261218_01` thêm `assets.registration_source` với mặc định/backfill `manual`, giữ nguyên mọi asset hiện có và chỉ nới constraint identity cho asset được tạo từ VM. Asset nguồn `virtual_machine` có thể để hostname/IP rỗng khi guest identity chưa được xác minh; dữ liệu không được suy diễn từ tên VM hoặc provider ID. Association vẫn explicit one-to-one trong `vm_assets`. Migration và grants cho cột mới đã được kiểm thử trong schema cô lập `cyberlab_test`; chưa áp dụng vào `cyberlab` và cần owner approval riêng. Runtime role chỉ được SELECT/INSERT/UPDATE cột theo quyền bảng hiện có, không được DELETE/TRUNCATE/DDL; migration role và runtime role vẫn tách biệt.
 
 `vm_jobs` là hàng đợi bền vững trong PostgreSQL, không cần broker. Unique partial index giới hạn một job queued/running/uncertain trên mỗi VM; idempotency key ngăn tạo lặp. Worker giới hạn một lần dispatch. Job hết lease sau crash chuyển sang `uncertain`, không tự chạy lại. Job thành công cập nhật trạng thái từ adapter; kết quả mơ hồ đánh stale và cần reconciliation chỉ đọc.
 
