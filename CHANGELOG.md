@@ -8,7 +8,7 @@ Project changes are recorded by milestone. Entries describe committed or locally
 
 - Rechecked the accepted M00–M06 code and project state. Backend suite (100 passed, 13 subtests), Ruff, Mypy, compileall, migration-head verification, frontend suite (26 passed), ESLint, strict JS/JSX typecheck, and production build passed; PostgreSQL/host checks found no data-integrity or loopback-security anomaly.
 - Corrected stale status/runbook statements: `cyberlab` is at `20261218_01`, M04–M06 are accepted, and frontend JavaScript/JSX is checked by strict TypeScript `checkJs`.
-- Repo-local `npm ci` currently fails with Windows `EPERM` unlinking a generated Vite cache file; the exact 51 non-Markdown frontend source/config/package files pass isolated install and all frontend checks. Local app services are stopped until the host-side dependency install succeeds. No real database data or VM power state was changed.
+- Resolved the repo-local frontend install failure: the cache file was not locked; descendant ACLs under ignored `frontend/node_modules` gave the normal operator write but not delete access. After an elevated, scoped Modify grant over that dependency tree, `npm ci` added 180 packages without changing the lockfile. Frontend tests (26), lint, strict JS/JSX typecheck and build (1607 modules) passed. `scripts/start.ps1` started backend/frontend; health, Swagger and UI returned HTTP 200 on loopback. Authenticated live Dashboard and Host Resources pages rendered PostgreSQL-backed data read-only; missing VM capacity metadata remained Unknown. No database data or VM power state was changed.
 
 ### M04–M06 owner acceptance and application migration — 2026-12-18
 

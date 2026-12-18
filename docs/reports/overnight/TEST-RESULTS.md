@@ -103,8 +103,11 @@ This approval did not authorize a downgrade, real VM lifecycle action or M07. Re
 - PASS — PostgreSQL service was running with only 127.0.0.1 and ::1 listeners; pg_hba.conf had zero trust and zero non-loopback host rules.
 - PASS — Read-only provider smoke found VMware available with three complete stopped observations and VirtualBox available with one complete stopped observation. No lifecycle command ran.
 - PASS — Frontend checks in a clean isolated copy: all 51 non-Markdown source/config/package files matched the repository byte-for-byte; lockfile install, 26 tests, ESLint, strict JavaScript/JSX typecheck, and 1607-module production build passed.
-- FAIL — Repo-local npm ci returned Windows EPERM unlink on generated Vite cache metadata. No Vite process remained and an exclusive read/write open passed, but execution policy blocked the direct rename/delete diagnostic. The repo Vite package is missing.
-- BLOCKED — Local scripts/start.ps1 readiness and live UI/Health checks cannot run until npm ci succeeds in ordinary host PowerShell. After install, run the repository launcher and verify the UI root, Swagger, and /api/v1/health. The backend/frontend services are currently stopped and their ports are free.
+- PASS — Repo-local npm ci recovery: ACL inspection found no file lock; generated dependency descendants lacked delete permission for the operator. An elevated, project-local Modify grant processed 676 entries with zero failures. `npm ci --prefix frontend --no-audit --no-fund` used the unchanged lockfile and added 180 packages.
+- PASS — Repo-local frontend verification after recovery: `npm test` — 26 passed; `npm run lint`, `npm run typecheck`, and `npm run build` passed; Vite transformed 1607 modules.
+- PASS — Live service readiness after recovery: `scripts/start.ps1` succeeded. UI root, Swagger and `/api/v1/health` each returned HTTP 200; backend and frontend listeners were 127.0.0.1 only. Chrome loaded the signed-in dashboard with real PostgreSQL summary data; this was read-only.
+- PASS — Live Host Resources visual check: authenticated Chrome displayed the four actual VM inventory rows and current host snapshot. vCPU/RAM/storage configuration remains Unknown for 4/4 VMs and is excluded from aggregates; host CPU was 88.5% and memory 87% used (about 1.9 GB available) at capture time. No mutation was performed.
+- No database migration/write/import or real VM lifecycle command occurred during recovery.
 - NOT RUN — Spoken screen-reader output, real VM lifecycle, and real SQLite import retain their documented capability/approval boundaries.
 
 ## Git publication — 2026-12-18
