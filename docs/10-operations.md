@@ -16,7 +16,7 @@ Hướng dẫn setup và môi trường riêng nằm tại [backend/README.md](.
 
 ## M05–M06 schema gate and workers
 
-Migration `20261217_03` was tested in disposable schemas under `cyberlab_test`, then applied to the existing `cyberlab` database after explicit owner approval and verification of a local backup. `cyberlab` is at `20261217_03`; the migration is additive, preserves M03 legacy tables, and does not import SQLite rows. Temporary UI/API listeners on 5181/8011 and their test schema have been stopped/removed. The normal app runs at `http://127.0.0.1:5173`, API at `http://127.0.0.1:8000`, and health at `http://127.0.0.1:8000/api/v1/health`.
+Migrations `20261217_03` and `20261218_01` were tested in disposable schemas under `cyberlab_test`, then applied to `cyberlab` after separate explicit approvals and local backup verification. The database is at Alembic head `20261218_01`; both migrations are additive, preserve existing M03 data and do not import SQLite rows. The supported launcher exposes the UI at `http://127.0.0.1:5173`, API at `http://127.0.0.1:8000`, and health at `http://127.0.0.1:8000/api/v1/health` only after both readiness checks pass; configured URLs do not imply that a server is currently listening. The last recheck found the services stopped and the repository's generated Vite package missing after `npm ci` was blocked by Windows `EPERM`; the exact frontend source passed all checks in an isolated lockfile install. See `PROGRESS.md` for the current local recovery status.
 
 For any future application migration, run the dedicated test migration and tests first, review the schema diff, take and verify a backup, and obtain explicit user approval before `--target app`. Never apply migrations as part of startup or routine tests. Do not downgrade an application database.
 
@@ -28,7 +28,7 @@ Không xóa/ghi đè `backend/data/cyberlab.sqlite3`. Importer chỉ mở nguồ
 
 Chạy backend tests bằng `python -m pytest tests -v` với `TEST_DATABASE_URL` trỏ tới `cyberlab_test`, tách biệt database chính. Test xác minh tên DB và role non-superuser, chạy trong schema tạm rồi chỉ xóa schema đó. Nếu URL chưa có, PostgreSQL integration suite thất bại rõ ràng; không trỏ test runner vào `DATABASE_URL` của ứng dụng. Kiểm tra cú pháp bytecode dùng cache nằm trong `.cache` đã ignore:
 
-Backend static checks: chạy Ruff và Mypy theo lệnh trong `backend/README.md`; frontend có `npm.cmd run lint --prefix frontend`, `npm.cmd run typecheck --prefix frontend`, `npm.cmd test --prefix frontend` và `npm.cmd run build --prefix frontend`. TypeScript gate kiểm tra API client JSDoc; các UI pages hiện vẫn JavaScript/JSX và chưa được chuyển toàn bộ sang TypeScript.
+Backend static checks: chạy Ruff và Mypy theo lệnh trong `backend/README.md`; frontend có `npm.cmd run lint --prefix frontend`, `npm.cmd run typecheck --prefix frontend`, `npm.cmd test --prefix frontend` và `npm.cmd run build --prefix frontend`. UI vẫn là JavaScript/JSX; `tsc --noEmit` bật `allowJs`, `checkJs` và `strict` để kiểm tra toàn bộ source production, declarations và cấu hình Vite, không phải là tuyên bố đã chuyển frontend sang TypeScript.
 
 ```powershell
 $cache = Join-Path (Get-Location) '.cache\python-bytecode'

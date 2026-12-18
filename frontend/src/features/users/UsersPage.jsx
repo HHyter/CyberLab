@@ -18,6 +18,7 @@ export default function UsersPage({ currentUser }) {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [savingId, setSavingId] = useState(/** @type {number | null} */ (null));
+  const [search, setSearch] = useState('');
   const inFlightRef = useRef(new Set());
 
   const load = useCallback(async () => {
@@ -38,6 +39,8 @@ export default function UsersPage({ currentUser }) {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+
+  const visibleUsers = users.filter((user) => `${user.username} ${user.display_name} ${user.role} ${user.active ? 'active' : 'disabled'}`.toLowerCase().includes(search.trim().toLowerCase()));
 
   /** @param {UserRecord} user */
   function startEdit(user) {
@@ -119,7 +122,8 @@ export default function UsersPage({ currentUser }) {
       </section>
       <section className="slice-panel">
         <div className="slice-panel-heading"><div><h2>Accounts</h2><p>Only active accounts can start sessions.</p></div><button className="slice-button" onClick={load} disabled={busy}>Refresh</button></div>
-        {busy && !users.length ? <div className="slice-state">Loading users…</div> : users.length === 0 ? <div className="slice-state">No users found.</div> : <div className="slice-table-wrap"><table className="slice-table"><thead><tr><th>Username</th><th>Display name</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody>{users.map((user) => <tr key={user.id}><td><strong>{user.username}</strong>{user.id === currentUser.id && <small className="slice-inline-tag">You</small>}</td><td>{user.display_name}</td><td><span className="slice-role-tag">{user.role}</span></td><td><span className={`slice-status ${user.active ? 'is-active' : 'is-disabled'}`}>{user.active ? 'Active' : 'Disabled'}</span></td><td><div className="slice-row-actions"><button className="slice-link" disabled={savingId === user.id} onClick={() => startEdit(user)}>Edit</button>{user.active ? <button className="slice-link danger" disabled={savingId === user.id} onClick={() => setActive(user, false)}>Disable</button> : <button className="slice-link" disabled={savingId === user.id} onClick={() => setActive(user, true)}>Enable</button>}</div></td></tr>)}</tbody></table></div>}
+        <label className="slice-filter">Search accounts<input type="search" maxLength={128} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Username, display name, role or status" /></label>
+        {busy && !users.length ? <div className="slice-state">Loading users…</div> : visibleUsers.length === 0 ? <div className="slice-state">{users.length ? 'No accounts match this search.' : 'No users found.'}</div> : <div className="slice-table-wrap"><table className="slice-table"><thead><tr><th>Username</th><th>Display name</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody>{visibleUsers.map((user) => <tr key={user.id}><td><strong>{user.username}</strong>{user.id === currentUser.id && <small className="slice-inline-tag">You</small>}</td><td>{user.display_name}</td><td><span className="slice-role-tag">{user.role}</span></td><td><span className={`slice-status ${user.active ? 'is-active' : 'is-disabled'}`}>{user.active ? 'Active' : 'Disabled'}</span></td><td><div className="slice-row-actions"><button className="slice-link" disabled={savingId === user.id} onClick={() => startEdit(user)}>Edit</button>{user.active ? <button className="slice-link danger" disabled={savingId === user.id} onClick={() => setActive(user, false)}>Disable</button> : <button className="slice-link" disabled={savingId === user.id} onClick={() => setActive(user, true)}>Enable</button>}</div></td></tr>)}</tbody></table></div>}
       </section>
     </div>
   );

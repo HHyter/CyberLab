@@ -33,4 +33,4 @@
 
 - The owner separately approved migration `20261217_03`; it is now applied to cyberlab after local backup verification. No downgrade or SQLite import was performed.
 - Both configured hypervisor executables passed read-only detection/inventory. Real VM lifecycle remains NOT RUN.
-- M03 is accepted; M04–M06 are pending human acceptance. No M07, SQLite import or Git history rewrite was performed; the separately approved app migration is complete.
+- M03 and M04–M06 are accepted by the project owner. Migrations `20261217_03` and `20261218_01` were separately approved and applied with verified backups. No M07, SQLite import, real VM lifecycle action or Git history rewrite was performed.

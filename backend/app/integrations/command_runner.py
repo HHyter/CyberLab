@@ -16,6 +16,7 @@ MAX_ARGUMENTS = 32
 MAX_ARGUMENT_LENGTH = 4096
 MAX_OUTPUT_BYTES = 128 * 1024
 MAX_TIMEOUT_SECONDS = 30.0
+GUI_START_TIMEOUT_SECONDS = MAX_TIMEOUT_SECONDS
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,7 +35,13 @@ class CommandResult:
 
 
 class Runner(Protocol):
-    def run(self, executable: ResolvedExecutable, arguments: Sequence[str]) -> CommandResult: ...
+    def run(
+        self,
+        executable: ResolvedExecutable,
+        arguments: Sequence[str],
+        *,
+        timeout_seconds: float | None = None,
+    ) -> CommandResult: ...
 
 
 class CommandRunner:
@@ -48,7 +55,13 @@ class CommandRunner:
         self.timeout_seconds = timeout_seconds
         self.max_output_bytes = max_output_bytes
 
-    def run(self, executable: ResolvedExecutable, arguments: Sequence[str]) -> CommandResult:
+    def run(
+        self,
+        executable: ResolvedExecutable,
+        arguments: Sequence[str],
+        *,
+        timeout_seconds: float | None = None,
+    ) -> CommandResult:
         path = executable.path
         if not path.is_absolute() or not path.is_file():
             raise HypervisorError("provider_missing")
@@ -60,6 +73,9 @@ class CommandRunner:
             not isinstance(arg, str) or "\x00" in arg or len(arg) > MAX_ARGUMENT_LENGTH for arg in args
         ):
             raise HypervisorError("invalid_command")
+        command_timeout = self.timeout_seconds if timeout_seconds is None else timeout_seconds
+        if not 0 < command_timeout <= MAX_TIMEOUT_SECONDS:
+            raise ValueError("command timeout must be between 0 and 30 seconds")
 
         env = self._trusted_environment(path)
         stdout_chunks: list[bytes] = []
@@ -107,7 +123,7 @@ class CommandRunner:
         for thread in threads:
             thread.start()
 
-        deadline = start + self.timeout_seconds
+        deadline = start + command_timeout
         timed_out = False
         while process.poll() is None:
             if exceeded.is_set():

@@ -107,3 +107,4 @@ class AuditLog(Base):
     details_json: Mapped[dict | list | None] = mapped_column(JSONB, nullable=True)
     request_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    actor: Mapped[User | None] = relationship(lazy="joined")

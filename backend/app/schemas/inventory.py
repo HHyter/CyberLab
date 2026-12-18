@@ -9,6 +9,7 @@ from typing_extensions import Annotated
 
 AssetType = Literal["server", "workstation", "network_device", "security_appliance", "other"]
 Criticality = Literal["unknown", "low", "medium", "high", "critical"]
+AssetRegistrationSource = Literal["manual", "virtual_machine"]
 VMStatus = Literal["running", "stopped", "paused", "suspended", "transitioning", "unknown", "unavailable"]
 VMAction = Literal["start", "graceful_shutdown", "suspend", "resume"]
 Hostname = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=253)]
@@ -37,6 +38,20 @@ class AssetCreate(BaseModel):
         return self
 
 
+class AssetFromVMCreate(BaseModel):
+    """Operator-entered asset metadata; missing guest identity stays unset."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)] | None = None
+    hostname: Hostname | None = None
+    ip_address: IPvAnyAddress | None = None
+    asset_type: AssetType
+    criticality: Criticality = "unknown"
+    description: Annotated[str, StringConstraints(strip_whitespace=True, max_length=4000)] | None = None
+    owner_id: int | None = Field(default=None, gt=0)
+
+
 class AssetUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -62,6 +77,7 @@ class AssetRead(BaseModel):
     name: str
     hostname: str | None
     ip_address: str | None
+    registration_source: AssetRegistrationSource
     asset_type: AssetType
     criticality: Criticality
     description: str | None
@@ -70,6 +86,87 @@ class AssetRead(BaseModel):
     created_at: datetime
     updated_at: datetime
     linked_vm_id: int | None = None
+    linked_vm: "AssetVMRead | None" = None
+
+
+class AssetVMRead(BaseModel):
+    id: int
+    provider: str
+    provider_available: bool
+    provider_observed_at: datetime | None
+    identifier: str
+    name: str
+    display_name: str | None
+    os_type: str | None
+    observed_status: VMStatus
+    raw_state: str | None
+    capabilities: list[str]
+    observed_at: datetime | None
+    stale: bool
+    cpu_cores: int | None
+    ram_mb: int | None
+    disk_gb: int | None
+
+
+class AssetDetailRead(AssetRead):
+    """Asset detail has the same optional VM summary as the register."""
+
+
+class HostResourceVMRead(BaseModel):
+    id: int
+    name: str
+    display_name: str | None
+    provider: str
+    observed_status: VMStatus
+    observed_at: datetime | None
+    stale: bool
+    cpu_cores: int | None
+    ram_mb: int | None
+    disk_gb: int | None
+
+
+class HostVMResourceTotals(BaseModel):
+    discovered_vms: int
+    observed_running_vms: int
+    fresh_running_vms: int
+    known_configured_vcpu: int | None
+    vms_with_vcpu: int
+    vms_missing_vcpu: int
+    known_configured_ram_mb: int | None
+    vms_with_ram: int
+    vms_missing_ram: int
+    known_configured_disk_gb: int | None
+    vms_with_disk: int
+    vms_missing_disk: int
+    fresh_running_known_vcpu: int | None
+    fresh_running_known_ram_mb: int | None
+
+
+class HostProviderRead(BaseModel):
+    provider: str
+    available: bool
+    last_checked_at: datetime | None
+    last_error_code: str | None
+
+
+class HostMonitoringRead(BaseModel):
+    captured_at: datetime
+    cpu_percent: float | None
+    logical_cpu_count: int | None
+    memory_percent: float | None
+    memory_used_gb: float | None
+    memory_available_gb: float | None
+    memory_total_gb: float | None
+    memory_available_mb: int | None
+    storage_used_gb: float | None
+    storage_available_gb: float | None
+    storage_total_gb: float | None
+    inventory: HostVMResourceTotals
+    hypervisors: list[HostProviderRead]
+    vms: list[HostResourceVMRead]
+    total_vms: int
+    page: int
+    page_size: int
 
 
 class AssetPage(BaseModel):
@@ -152,6 +249,12 @@ class VMJobCreate(BaseModel):
 class VMJobRead(BaseModel):
     id: UUID
     vm_id: int
+    vm_name: str
+    vm_provider: str
+    vm_identifier: str
+    vm_observed_status: VMStatus
+    vm_stale: bool
+    vm_observed_at: datetime | None
     action: VMAction
     status: Literal["queued", "running", "succeeded", "failed", "cancelled", "uncertain"]
     attempt_count: int
@@ -160,6 +263,8 @@ class VMJobRead(BaseModel):
     state_after: str | None
     result: dict | None
     error_code: str | None
+    human_result: str
+    duration_ms: int | None
     created_at: datetime
     started_at: datetime | None
     finished_at: datetime | None

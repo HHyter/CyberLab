@@ -14,7 +14,7 @@ from ..models.identity import User
 from ..models.inventory import Asset, Hypervisor, InventorySyncRun, VirtualMachine, VirtualMachineAsset
 from ..repositories import auth as auth_repository
 from ..repositories import inventory as repository
-from ..schemas.inventory import AssetCreate, AssetUpdate, VMMetadataUpdate
+from ..schemas.inventory import AssetCreate, AssetFromVMCreate, AssetUpdate, VMMetadataUpdate
 from .hypervisors import HypervisorDiscovery
 
 _HOST_LABEL = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$", re.IGNORECASE)
@@ -209,6 +209,7 @@ def create_asset(session: Session, actor: User, payload: AssetCreate, request_id
         hostname=hostname,
         hostname_normalized=normalized,
         ip_address=_ip_text(payload.ip_address),
+        registration_source="manual",
         asset_type=payload.asset_type,
         criticality=payload.criticality,
         description=payload.description,
@@ -227,6 +228,77 @@ def create_asset(session: Session, actor: User, payload: AssetCreate, request_id
     return asset
 
 
+def create_asset_from_vm(
+    session: Session, actor: User, vm_id: int, payload: AssetFromVMCreate, request_id: str
+) -> Asset:
+    """Create and link one asset in a single transaction under a locked VM row."""
+    vm = repository.vm_by_id(session, vm_id, lock=True)
+    if vm is None:
+        raise InventoryNotFoundError("Virtual machine was not found.")
+    if repository.vm_asset_link(session, vm_id) is not None:
+        raise InventoryConflictError("The virtual machine already has a linked asset.")
+    _validate_owner(session, payload.owner_id)
+    hostname, normalized = _normalize_hostname(payload.hostname)
+    asset = Asset(
+        name=payload.name or vm.display_name or vm.name,
+        hostname=hostname,
+        hostname_normalized=normalized,
+        ip_address=_ip_text(payload.ip_address),
+        registration_source="virtual_machine",
+        asset_type=payload.asset_type,
+        criticality=payload.criticality,
+        description=payload.description,
+        owner_id=payload.owner_id,
+    )
+    session.add(asset)
+    try:
+        session.flush()
+        link = VirtualMachineAsset(vm_id=vm.id, asset_id=asset.id, linked_by=actor.id)
+        session.add(link)
+        session.flush()
+    except IntegrityError as exc:
+        session.rollback()
+        _audit(
+            session,
+            actor,
+            "inventory.vm_asset.create.failure",
+            "virtual_machine",
+            str(vm_id),
+            request_id,
+            "failure",
+            {"reason": "identity_or_link_conflict"},
+        )
+        session.commit()
+        raise InventoryConflictError("The asset identity or VM association conflicts with another record.") from exc
+
+    _audit(
+        session,
+        actor,
+        "assets.create_from_vm",
+        "asset",
+        str(asset.id),
+        request_id,
+        "success",
+        {"vm_id": vm.id, "changed_fields": ["name", "hostname", "ip_address", "asset_type"]},
+    )
+    _audit(
+        session,
+        actor,
+        "inventory.vm_asset.link",
+        "virtual_machine",
+        str(vm.id),
+        request_id,
+        "success",
+        {"asset_id": asset.id, "source": "virtual_machine_registration"},
+    )
+    asset_id = asset.id
+    session.commit()
+    result = repository.asset_by_id(session, asset_id)
+    if result is None:
+        raise InventoryNotFoundError("The newly created asset could not be reloaded.")
+    return result
+
+
 def update_asset(session: Session, actor: User, asset_id: int, payload: AssetUpdate, request_id: str) -> Asset:
     asset = repository.asset_by_id(session, asset_id, lock=True)
     if asset is None:
@@ -236,7 +308,7 @@ def update_asset(session: Session, actor: User, asset_id: int, payload: AssetUpd
         _validate_owner(session, changes["owner_id"])
     next_hostname = changes.get("hostname", asset.hostname)
     next_ip = changes.get("ip_address", asset.ip_address)
-    if next_hostname is None and next_ip is None:
+    if next_hostname is None and next_ip is None and asset.registration_source == "manual":
         raise InventoryValidationError("An asset must include a hostname or IP address.")
     if "hostname" in changes:
         display, normalized = _normalize_hostname(changes["hostname"])

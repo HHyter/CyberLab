@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { availableVmActions, confirmThenRun, runSingleFlight, vmActionUnavailableMessage, vmObservedStateExplanation } from './actions.js';
+import { availableVmActions, confirmThenRun, hasFreshObservation, runSingleFlight, vmActionUnavailableMessage, vmObservedStateExplanation } from './actions.js';
 import { startRecursivePolling } from './polling.js';
 import { startJobsPolling } from './jobsPolling.js';
 
@@ -52,25 +52,25 @@ test('VMware unknown state explains why lifecycle actions stay disabled', () => 
     provider: 'vmware',
     observed_status: 'unknown',
     raw_state: 'not-in-running-list',
-    observed_at: '2026-12-18T00:00:00Z',
+    observed_at: new Date().toISOString(),
     stale: false,
     asset: null,
   };
-  assert.match(vmObservedStateExplanation(vm), /không phân biệt được đã dừng hay tạm ngưng/);
-  assert.match(vmActionUnavailableMessage(vm, true), /trước khi thao tác/);
+  assert.match(vmObservedStateExplanation(vm), /không phân biệt được hai trạng thái/);
+  assert.match(vmActionUnavailableMessage(vm, true), /danh sách VMware đang chạy không gồm VM đã dừng hoặc tạm ngưng/i);
 });
 
 test('asset association does not gate action availability explanations', () => {
   const vm = {
     observed_status: 'stopped',
     raw_state: 'powered-off-no-lock-or-suspend-state',
-    observed_at: '2026-12-18T00:00:00Z',
+    observed_at: new Date().toISOString(),
     stale: false,
     asset: null,
   };
   assert.match(vmObservedStateExplanation(vm), /không có dấu khóa VMware/);
   assert.match(vmActionUnavailableMessage(vm, false), /Vai trò của bạn không được phép/);
-  assert.match(vmActionUnavailableMessage(vm, true), /Hypervisor không xác nhận thao tác an toàn/);
+  assert.match(vmActionUnavailableMessage(vm, true), /Hypervisor chưa xác nhận thao tác nào an toàn/);
 });
 
 test('fresh authorized unlinked VMware observation exposes Start; unknown or stale state does not', () => {
@@ -78,7 +78,7 @@ test('fresh authorized unlinked VMware observation exposes Start; unknown or sta
     provider: 'vmware',
     observed_status: 'stopped',
     capabilities: ['start', 'graceful_shutdown', 'suspend', 'resume'],
-    observed_at: '2026-12-18T00:00:00Z',
+    observed_at: new Date().toISOString(),
     stale: false,
     asset: null,
   };
@@ -99,13 +99,20 @@ test('unavailable provider blocks lifecycle actions and explains the provider fa
     asset: null,
   };
   assert.deepEqual(availableVmActions(vm, true, false), []);
-  assert.match(vmActionUnavailableMessage(vm, true, false, 'provider_missing'), /Không tìm thấy CLI hypervisor/);
+  assert.match(vmActionUnavailableMessage(vm, true, false, 'provider_missing'), /Không tìm thấy CLI hypervisor đã cấu hình/);
 });
 
 test('VMware lock and stale observations explain why actions are withheld', () => {
-  const locked = { observed_status: 'unknown', raw_state: 'vmware-lock-marker-present', stale: false, observed_at: 'now' };
-  assert.match(vmActionUnavailableMessage(locked, true), /Dấu khóa VMware có thể thuộc VM đang chạy hoặc khóa cũ/);
-  assert.match(vmActionUnavailableMessage({ ...locked, stale: true }, true), /làm mới inventory hypervisor/);
+  const locked = { observed_status: 'unknown', raw_state: 'vmware-lock-marker-present', stale: false, observed_at: new Date().toISOString() };
+  assert.match(vmActionUnavailableMessage(locked, true), /Dấu khóa VMware có thể thuộc VM đang chạy hoặc là khóa cũ/);
+  assert.match(vmActionUnavailableMessage({ ...locked, stale: true }, true), /đã cũ hoặc quá hai phút/);
+});
+
+test('action availability expires at the backend two-minute freshness boundary', () => {
+  const now = Date.now();
+  assert.equal(hasFreshObservation({ stale: false, observed_at: new Date(now - 119_000).toISOString() }, now), true);
+  assert.equal(hasFreshObservation({ stale: false, observed_at: new Date(now - 121_000).toISOString() }, now), false);
+  assert.equal(hasFreshObservation({ stale: false, observed_at: 'not-a-date' }, now), false);
 });
 
 test('the default confirmation uses the browser dialog and cancellation is side-effect free', async () => {

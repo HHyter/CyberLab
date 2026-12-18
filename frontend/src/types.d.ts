@@ -3,6 +3,26 @@ export type AssetType = 'server' | 'workstation' | 'network_device' | 'security_
 export type VMStatus = 'running' | 'stopped' | 'paused' | 'suspended' | 'transitioning' | 'unknown' | 'unavailable';
 export type VMAction = 'start' | 'graceful_shutdown' | 'suspend' | 'resume';
 export type VMJobStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled' | 'uncertain';
+export type AssetRegistrationSource = 'manual' | 'virtual_machine';
+
+export interface AssetVMRecord {
+  id: number;
+  provider: string;
+  provider_available: boolean;
+  provider_observed_at: string | null;
+  identifier: string;
+  name: string;
+  display_name: string | null;
+  os_type: string | null;
+  observed_status: VMStatus;
+  raw_state: string | null;
+  capabilities: string[];
+  observed_at: string | null;
+  stale: boolean;
+  cpu_cores: number | null;
+  ram_mb: number | null;
+  disk_gb: number | null;
+}
 
 export interface UserPublic {
   id: number;
@@ -40,6 +60,7 @@ export interface AssetRecord {
   name: string;
   hostname: string | null;
   ip_address: string | null;
+  registration_source: AssetRegistrationSource;
   asset_type: AssetType;
   criticality: Criticality;
   description: string | null;
@@ -48,6 +69,7 @@ export interface AssetRecord {
   created_at: string;
   updated_at: string;
   linked_vm_id: number | null;
+  linked_vm: AssetVMRecord | null;
 }
 
 export interface AssetForm {
@@ -100,6 +122,12 @@ export interface ProviderRecord {
 export interface VMJobRecord {
   id: string;
   vm_id: number;
+  vm_name: string;
+  vm_provider: string;
+  vm_identifier: string;
+  vm_observed_status: VMStatus;
+  vm_stale: boolean;
+  vm_observed_at: string | null;
   action: VMAction;
   status: VMJobStatus;
   attempt_count: number;
@@ -108,6 +136,8 @@ export interface VMJobRecord {
   state_after: string | null;
   result: Record<string, unknown> | null;
   error_code: string | null;
+  human_result: string;
+  duration_ms: number | null;
   created_at: string;
   started_at: string | null;
   finished_at: string | null;
@@ -116,6 +146,7 @@ export interface VMJobRecord {
 export interface AuditRecord {
   id: number;
   actor_id: number | null;
+  actor_username?: string | null;
   action: string;
   entity_type: string;
   entity_id: string | null;
@@ -127,7 +158,14 @@ export interface AuditRecord {
 
 export interface DashboardSummary {
   source: string;
-  vms: { total: number; running: number; stopped: number; unknown: number; stale: number };
+  vms: { total: number; running: number; stopped: number; paused: number; suspended: number; transitioning: number; unknown: number; unavailable: number; stale: number; linked: number; unlinked: number };
+  assets: { total: number; linked: number; unlinked: number };
+  hypervisors: { provider: string; available: boolean; last_checked_at: string | null; last_error_code: string | null }[];
+  jobs_failed: number;
+  jobs_uncertain: number;
+  recent_jobs: { id: string; vm_id: number; vm_name: string; provider: string; action: string; status: string; state_before: string | null; state_after: string | null; error_code: string | null; created_at: string }[];
+  recent_activity: { id: number; actor_username: string | null; action: string; entity_type: string; result: string; created_at: string }[];
+  alerts: { open: number; total: number; source_status: 'not_configured' | 'configured_unverified' | string; last_received_at: string | null };
   alerts_open: number;
   alerts_total: number;
   resources: {
@@ -135,6 +173,12 @@ export interface DashboardSummary {
     memory_percent: number | null;
     memory_used_gb: number | null;
     memory_total_gb: number | null;
+    memory_available_gb: number | null;
+    captured_at: string;
+    logical_cpu_count: number | null;
+    storage_used_gb: number | null;
+    storage_available_gb: number | null;
+    storage_total_gb: number | null;
   };
 }
 
@@ -160,6 +204,13 @@ export interface LegacyAlertRecord {
   source_ip: string | null;
   created_at: string;
   status: 'open' | 'acknowledged' | string;
+}
+
+export interface LegacyAlertSource {
+  source_status: 'not_configured' | 'configured_unverified' | string;
+  last_received_at: string | null;
+  total: number;
+  open: number;
 }
 
 export interface LegacyAuditRecord {
@@ -195,12 +246,57 @@ export interface NetworkAddressPlanItem {
 export interface NetworkRecord {
   id: string;
   name: string;
+  hypervisor?: string;
   cidr: string;
   host_ip: string;
   status: string;
   purpose: string;
   address_plan: NetworkAddressPlanItem[];
   verification_note: string;
+  provenance?: string;
+}
+
+export interface NetworkPageData {
+  source?: string;
+  networks: NetworkRecord[];
+  notice?: string;
+  uplink?: NetworkUplink;
+  host?: NetworkHost;
+}
+
+export interface HostMonitoringRecord {
+  captured_at: string;
+  cpu_percent: number | null;
+  logical_cpu_count: number | null;
+  memory_percent: number | null;
+  memory_used_gb: number | null;
+  memory_available_gb: number | null;
+  memory_total_gb: number | null;
+  memory_available_mb: number | null;
+  storage_used_gb: number | null;
+  storage_available_gb: number | null;
+  storage_total_gb: number | null;
+  inventory: {
+    discovered_vms: number;
+    observed_running_vms: number;
+    fresh_running_vms: number;
+    known_configured_vcpu: number | null;
+    vms_with_vcpu: number;
+    vms_missing_vcpu: number;
+    known_configured_ram_mb: number | null;
+    vms_with_ram: number;
+    vms_missing_ram: number;
+    known_configured_disk_gb: number | null;
+    vms_with_disk: number;
+    vms_missing_disk: number;
+    fresh_running_known_vcpu: number | null;
+    fresh_running_known_ram_mb: number | null;
+  };
+  hypervisors: { provider: string; available: boolean; last_checked_at: string | null; last_error_code: string | null }[];
+  vms: { id: number; name: string; display_name: string | null; provider: string; observed_status: VMStatus; observed_at: string | null; stale: boolean; cpu_cores: number | null; ram_mb: number | null; disk_gb: number | null }[];
+  total_vms: number;
+  page: number;
+  page_size: number;
 }
 
 export interface NetworkHost {

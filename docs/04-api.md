@@ -67,20 +67,26 @@ Provider errors use stable codes such as `provider_missing`, `provider_timeout`,
 
 | Route | Methods | Access and behavior |
 |---|---|---|
-| `/api/v1/inventory/vms` | GET | `inventory:read`; paginated VM records with allowlisted provider/state/stale/search/sort filters and linked asset summary. |
+| `/api/v1/inventory/vms` | GET | `inventory:read`; paginated VM records with allowlisted provider/state/stale/search/sort filters, `unlinked_only=true`, and linked asset summary. |
 | `/api/v1/inventory/vms/{vm_id}` | GET | `inventory:read`; stored observation and managed metadata. |
 | `/api/v1/inventory/vms/{vm_id}/metadata` | PATCH | `inventory:manage` + CSRF; only allowlisted display label, OS, criticality, resources and owner fields. |
 | `/api/v1/inventory/sync` | POST | `inventory:sync` + CSRF; read-only adapter scan persisted as sync runs; incomplete providers never mark unseen VMs stale. |
-| `/api/v1/inventory/assets` | GET, POST | Read uses `inventory:read`; create uses admin-only `inventory:manage` + CSRF; supports paginated search and IPv4/IPv6. |
-| `/api/v1/inventory/assets/{asset_id}` | PATCH, DELETE | Admin-only `inventory:manage` + CSRF; update allowlist, soft archive with retained row. |
+| `/api/v1/inventory/assets` | GET, POST | Read uses `inventory:read`; manual create uses `inventory:manage` + CSRF and requires hostname or IP; supports paginated search by name/hostname/IP and IPv4/IPv6. |
+| `/api/v1/inventory/assets/{asset_id}` | GET, PATCH, DELETE | GET uses `inventory:read`; updates/archive use `inventory:manage` + CSRF. GET includes the optional linked VM summary; DELETE soft-archives and retains the row. |
+| `/api/v1/inventory/vms/{vm_id}/asset` | POST | `inventory:manage` + CSRF; creates and links an asset atomically. VM name is the default asset name; unknown guest hostname/IP remain null. |
 | `/api/v1/inventory/vms/{vm_id}/asset/{asset_id}` | POST | `inventory:manage` + CSRF; explicit one-to-one link, no hostname auto-match. |
 | `/api/v1/inventory/vms/{vm_id}/asset` | DELETE | `inventory:manage` + CSRF; unlink junction only; VM and asset remain. |
-| `/api/v1/jobs` | GET | `jobs:read`; paginated durable job history with allowlisted status filter. |
+| `/api/v1/jobs` | GET | `jobs:read`; paginated durable job history with allowlisted status and `vm_id` filters. |
 | `/api/v1/jobs/{job_id}` | GET | `jobs:read`; state and sanitized result. |
 | `/api/v1/jobs/vms/{vm_id}` | POST | `vm:operate` + CSRF; requires a fresh compatible observation/capability, persists job, returns 202; optional `Idempotency-Key`. |
 | `/api/v1/jobs/{job_id}/cancel` | POST | `vm:operate` + CSRF; queued jobs only; cancellation before dispatch. |
 | `/api/v1/audit-logs` | GET | `audit:read`; page, exact action, entity type and result filters; no credential, raw command output or host path fields. |
 | `/api/v1/dashboard` | GET | `inventory:read`; counts persisted M05 VM observations, stale/unknown counts, existing alert totals, and current Windows host measurements. |
+| `/api/v1/monitoring/host` | GET | `inventory:read`; current host CPU/memory/storage measurements plus the same PostgreSQL VM inventory used by Overview and Virtual machines. Null configured resources remain unknown; configured allocation is separate from running allocation and actual host utilization. |
+
+`AssetDetailRead.linked_vm` carries provider availability, stable provider identifier, observed state/freshness, capabilities, known OS and configured CPU/RAM/storage. It contains no guest data unless the provider or operator has reliably supplied it. The VM-to-Asset relationship is always explicit; no hostname/IP matching is performed. Asset lifecycle buttons use `POST /api/v1/jobs/vms/{vm_id}` and the existing authorization, confirmation, durable-job, freshness, concurrency and audit path. No asset association is required for an otherwise authorized VM lifecycle operation.
+
+Migration `20261218_01` supports VM-derived assets with unknown hostname/IP. The project owner separately approved it; after passing isolated PostgreSQL tests and a verified local backup, it was applied to `cyberlab` and verified at Alembic head. Existing application table row counts were preserved and runtime privileges were rechecked. Real SQLite import remains separate and unapproved.
 
 Job states are `queued`, `running`, `succeeded`, `failed`, `cancelled` and `uncertain`. After the final read-only provider discovery and executable resolution, the worker validates the actor's active status and current `vm:operate` permission, job claim/lease, and fresh persisted/provider state immediately before the CLI runner. No database session is held across provider I/O. Each job is dispatched at most once. Expired leases and post-dispatch ambiguity become `uncertain`; no automatic replay or forced power-off occurs. Job worker and periodic inventory reconciliation remain disabled unless explicitly enabled in local environment after the application migration is approved and applied.
 

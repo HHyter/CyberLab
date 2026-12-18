@@ -1,10 +1,12 @@
 # CyberLab M04–M06 overnight handover
 
+> Historical handover. The authoritative status is the owner-acceptance and post-migration update at the end of this file.
+
 Date: 2026-12-18 (Asia/Saigon)
 
 ## Final status
 
-M03 was accepted by the project owner and remains the approved baseline. M04, M05 and M06 software gates are verified. The owner separately approved the M05 application migration; `cyberlab` remains at `20261217_03`. Clean install, strict full-source typecheck, browser AX/keyboard checks and backend/frontend regressions passed. BUG-M04-002 now detects two VMware VMs as stopped from validated evidence and leaves one lock-marked VM unknown. The authenticated application snapshot has not been refreshed after the fix because Chrome activation failed twice; the owner can refresh providers in the running UI. Spoken screen-reader output is NOT RUN because the current request makes it conditional on suitable tools and audio input is unavailable. Real VM lifecycle remains NOT RUN under the explicit no-power-change instruction. M04–M06 have not been human-accepted. **M07 readiness: NOT READY.**
+This summary is an earlier checkpoint and is superseded by the owner-acceptance and post-migration update below. M03 and M04–M06 are accepted. Migration `20261218_01` is applied and verified on `cyberlab`; spoken screen-reader output, real VM lifecycle and real SQLite import remain NOT RUN for their documented boundaries. **M07 has not started.**
 
 The application migration was applied only after explicit approval and backup verification. No real VM lifecycle command, SQLite import, Git history rewrite, or M07 work occurred.
 
@@ -115,4 +117,21 @@ The application migration has already been applied and verified. The existing se
 
 Spoken screen-reader/native-dialog output is NOT RUN because the user made it conditional on suitable tools and this session has no audio input. No human intervention is required to complete the software gate; the optional review procedure is documented in M06-ACCEPTANCE.md.
 
-**Final recommendation: READY FOR OWNER ACCEPTANCE / NOT READY FOR M07.** M04–M06 software gates, the approved local database deployment and tested workflows are verified. Owner acceptance is pending; no M07 work was performed.
+**Historical recommendation before owner decision: READY FOR OWNER ACCEPTANCE / NOT READY FOR M07. The project owner subsequently accepted M04–M06 on 2026-12-18; no M07 work was performed.
+
+## Earlier continuation update — 2026-12-18 (historical checkpoint; superseded by owner-approved migration below)
+
+- Latest final verification: backend 100 passed, 0 failed/skipped, 13 subtests; frontend 26 passed; full-source ESLint, strict typecheck, 1607-module build, Ruff, Mypy (63 files), compileall and clean isolated npm install passed. One backend deprecation warning remains.
+- Latest read-only provider smoke and isolated browser refresh show VMware 3/3 stopped and VirtualBox 1/1 stopped, both providers available. Neither `vmrun` nor VBox reports a running VM. No real lifecycle operation ran.
+- The isolated browser verified create-from-VM, Asset detail/list, dashboard counts, audit and unlink cancellation in `cyberlab_test`; it did not write to `cyberlab`. The test schema and temporary 8011/5181 listeners were removed.
+- The live DB remains at `20261217_03`, has 4 persisted stopped VM observations and 1 historical uncertain job, and lacks `assets.registration_source`; the new migration `20261218_01` remains unapplied pending separate owner approval. The existing uncertain job was preserved and not replayed.
+- Migration-role credential was rotated locally after diagnostic output exposed its URL; only ignored `backend/.env` changed for migration URLs, and connections to both DBs passed. No runtime privilege or database content/schema change occurred.
+- The earlier browser activation block is superseded for isolated software evidence; actual spoken screen-reader output, real VM lifecycle, real SQLite import and owner acceptance remain NOT RUN for the reasons documented in TEST-RESULTS.md/BLOCKERS.md. No commit/push, merge, tag or M07 work occurred.
+
+## Owner acceptance and post-migration update — 2026-12-18
+
+The project owner accepted M04–M06. M03 remains the accepted baseline. Migration `20261218_01` was separately approved, passed the isolated test migration and 33 focused PostgreSQL regressions, and was applied to `cyberlab` after a fresh custom-format backup passed archive listing (149 items; SHA-256 recorded in M05-ACCEPTANCE.md). The app database advanced from `20261217_03` to `20261218_01`; repeated upgrade and head verification passed. All 16 application-table row counts stayed unchanged, the new column/constraints were present, and the `cyberlab_app` runtime grant check passed. No SQLite import or VM power-state change occurred.
+
+Current nonblocking NOT RUN cases: actual spoken screen-reader output (no audio-input support), real VM lifecycle (no exact real operation approved), and real SQLite import (no separate import approval). Live Host Resources visual inspection is supplemental and remains NOT RUN because the disposable browser session redirected to login. See the current BLOCKERS.md for exact reasons, prerequisites and procedures.
+
+The implementation is published on [feature/m04-hypervisors](https://github.com/HHyter/CyberLab/tree/feature/m04-hypervisors) at commit `9f5748601d6a1ca98c9ce15de5bffd21316d55a8`; remote hash verification matched. No merge, force-push, tag or M07 work is included.

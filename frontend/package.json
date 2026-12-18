@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "lint": "eslint src/App.jsx src/components/ui.jsx src/services/api.js src/services/api.test.js src/features/auth/LoginPage.jsx src/features/dashboard/OverviewPage.jsx src/features/users/UsersPage.jsx src/features/roles/RolesPage.jsx src/features/profile/ProfilePage.jsx src/features/audit/AuditLogsPage.jsx src/features/inventory src/features/jobs",
+    "lint": "eslint src",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --test src/services/api.test.js src/routePaths.test.js src/utils/actions.test.js vite.config.test.js"

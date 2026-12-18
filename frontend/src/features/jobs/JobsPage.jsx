@@ -14,11 +14,16 @@ const STATUSES = ['queued', 'running', 'succeeded', 'failed', 'cancelled', 'unce
 function displayError(job) {
   if (job.error_code === 'authorization_revoked') return 'The actor no longer has permission.';
   if (job.error_code === 'state_verification_pending') return 'The provider accepted the action, but completion could not be verified.';
+  if (job.status === 'uncertain' && job.error_code === 'provider_timeout' && !job.result?.phase) return 'The timeout phase was not recorded, so its cause cannot be determined.';
+  if (job.result?.phase === 'provider_command_timeout') return 'The provider command timed out after dispatch began.';
+  if (job.result?.phase === 'state_verification') return 'The provider accepted the command, but final state verification timed out.';
+  if (job.result?.phase === 'dispatch_attempted_unknown') return 'Provider dispatch began, but its outcome could not be determined.';
+  if (job.result?.phase === 'pre_dispatch_unknown') return 'The worker failed before provider dispatch; verify the current observation.';
   return job.error_code || '—';
 }
 
-/** @param {{permissions: string[]}} props */
-export default function JobsPage({ permissions }) {
+/** @param {{permissions: string[], navigate: (path: string) => void}} props */
+export default function JobsPage({ permissions, navigate }) {
   const [jobs, setJobs] = useState(/** @type {VMJobRecord[]} */ ([]));
   const [total, setTotal] = useState(0);
   const [status, setStatus] = useState(/** @type {import('../../types').VMJobStatus | ''} */ (''));
@@ -29,6 +34,7 @@ export default function JobsPage({ permissions }) {
   const [notice, setNotice] = useState('');
   const inFlightRef = useRef(new Set());
   const canOperate = permissions.includes('vm:operate');
+  const canSync = permissions.includes('inventory:sync');
 
   const load = useCallback(/** @param {AbortSignal} [signal] */ async (signal) => {
     setLoading(true);
@@ -77,6 +83,25 @@ export default function JobsPage({ permissions }) {
     });
   }
 
+  /** @param {VMJobRecord} job */
+  async function refreshUncertainObservation(job) {
+    if (!canSync || job.status !== 'uncertain') return;
+    await runSingleFlight(inFlightRef.current, `job-reconcile:${job.id}`, async () => {
+      setBusy(`reconcile:${job.id}`);
+      setError('');
+      setNotice('');
+      try {
+        await api('/api/v1/inventory/sync', { method: 'POST', body: '{}' });
+        setNotice(`Provider observations refreshed for review. Job ${job.id.slice(0, 8)} remains uncertain; no retry was submitted.`);
+        await load();
+      } catch (reason) {
+        setError(errorMessage(reason, 'Provider observations could not be refreshed. The uncertain job was not retried.'));
+      } finally {
+        setBusy('');
+      }
+    });
+  }
+
   const pageCount = Math.max(1, Math.ceil(total / 25));
 
   return (
@@ -89,9 +114,9 @@ export default function JobsPage({ permissions }) {
         <label className="slice-filter">Filter by status<select value={status} onChange={(event) => { setPage(1); setStatus(/** @type {import('../../types').VMJobStatus | ''} */ (event.target.value)); }}><option value="">All statuses</option>{STATUSES.map((item) => <option key={item}>{item}</option>)}</select></label>
         {loading && !jobs.length ? <div className="slice-state" role="status">Loading job history…</div> : jobs.length === 0 ? <div className="slice-state">No jobs have been submitted.</div> : <div className="slice-table-wrap"><table className="slice-table"><thead><tr><th>Job</th><th>VM</th><th>Action</th><th>Status</th><th>State</th><th>Result</th><th>Created</th><th>Control</th></tr></thead><tbody>{jobs.map((job) => <tr key={job.id}>
           <td><code>{job.id.slice(0, 8)}</code><small className="slice-subline">Attempt {job.attempt_count} · request {job.request_id.slice(0, 8)}</small></td>
-          <td>VM #{job.vm_id}</td><td>{job.action}</td><td><span className={`slice-status ${job.status === 'succeeded' ? 'is-active' : 'is-disabled'}`}>{job.status}</span></td>
-          <td>{job.state_before || '—'} → {job.state_after || '—'}</td><td>{displayError(job)}</td><td>{new Date(job.created_at).toLocaleString()}</td>
-          <td>{canOperate && job.status === 'queued' ? <button className="slice-link danger" disabled={busy === job.id} onClick={() => cancel(job)}>{busy === job.id ? 'Cancelling…' : 'Cancel'}</button> : <span className="slice-muted">—</span>}</td>
+          <td><button className="slice-link" onClick={() => navigate(`/vms/${job.vm_id}`)}>{job.vm_name}</button><small className="slice-subline">{job.vm_provider} · ID {job.vm_id}</small><small className="slice-subline"><code>{job.vm_identifier}</code></small></td><td>{job.action.replaceAll('_', ' ')}</td><td><span className={`slice-status ${job.status === 'succeeded' ? 'is-active' : 'is-disabled'}`}>{job.status}</span></td>
+          <td>{job.state_before || '—'} → {job.state_after || '—'}<small className="slice-subline">Current observation: {job.vm_observed_status}{job.vm_stale ? ' · stale' : ''} · {job.vm_observed_at ? new Date(job.vm_observed_at).toLocaleString() : 'never'}</small></td><td>{job.human_result}<small className="slice-subline">{displayError(job)}</small>{job.status === 'uncertain' && <small className="slice-subline">Safe recovery: refresh provider observations to compare the current state. This does not change job outcome or retry it.</small>}</td><td>{new Date(job.created_at).toLocaleString()}<small className="slice-subline">Started {job.started_at ? new Date(job.started_at).toLocaleString() : 'not started'}</small><small className="slice-subline">Finished {job.finished_at ? new Date(job.finished_at).toLocaleString() : 'not finished'}</small>{job.duration_ms != null && <small className="slice-subline">Duration {(job.duration_ms / 1000).toFixed(1)} seconds</small>}</td>
+          <td>{canOperate && job.status === 'queued' ? <button className="slice-link danger" disabled={busy === job.id} onClick={() => cancel(job)}>{busy === job.id ? 'Cancelling…' : 'Cancel'}</button> : job.status === 'uncertain' && canSync ? <button className="slice-link" disabled={busy.startsWith('reconcile:')} onClick={() => refreshUncertainObservation(job)}>{busy === `reconcile:${job.id}` ? 'Refreshing…' : 'Refresh observations'}</button> : job.status === 'uncertain' ? <span className="slice-muted" title="This action requires inventory:sync permission.">Requires inventory sync</span> : <span className="slice-muted">—</span>}</td>
         </tr>)}</tbody></table></div>}
         <div className="slice-pagination"><span>{total} records</span><div><button className="slice-button" disabled={page <= 1 || loading} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</button><span>Page {page} of {pageCount}</span><button className="slice-button" disabled={page >= pageCount || loading} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>Next</button></div></div>
       </section>

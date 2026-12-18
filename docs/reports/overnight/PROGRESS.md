@@ -2,6 +2,27 @@
 
 Date: 2026-12-18 (Asia/Saigon)
 
+## Current status — owner acceptance and migration complete
+
+> The lower M04–M06 sections are dated execution snapshots. Their earlier pending-approval and pre-migration statements are superseded by the owner-acceptance and live-migration record at the end of this file.
+
+- M03 remains ACCEPTED. The project owner accepted M04–M06 on 2026-12-18; M07 has not started.
+- Following explicit approval, `20261218_01` was applied to `cyberlab` after isolated migration and PostgreSQL regression checks and a fresh archive-list-verified backup. The app is at head; a repeated migration was idempotent.
+- All 16 application-table row counts matched their pre-migration values. `cyberlab_app` retained SELECT/INSERT/UPDATE only on `assets`, without DELETE/TRUNCATE or schema CREATE.
+- Focused migration/PostgreSQL tests passed 33/33. Previously recorded full backend (100 plus 13 subtests) and frontend (26) suites, lint, typecheck, build, Ruff, Mypy, compileall and isolated browser workflows passed. One Starlette/httpx deprecation warning remains.
+- Post-acceptance M00–M06 recheck: backend 100/100 and frontend 26/26 passed; Ruff/Mypy/compileall, strict JS/JSX typecheck, production build, migration-head check, Markdown local-link check, PostgreSQL loopback/pg_hba verification, read-only hypervisor discovery and read-only live data-integrity queries passed. No real data repair was needed.
+- Operational follow-up (resolved): the generated Vite cache was not locked. Descendant ACLs in ignored `frontend/node_modules` allowed write but not delete for the operator; an elevated, narrowly scoped Modify grant processed all 676 existing entries with zero failures. Repo-local `npm ci --prefix frontend --no-audit --no-fund` then added 180 packages from the unchanged lockfile. Frontend tests (26), lint, strict JS/JSX typecheck and 1607-module build passed. `scripts/start.ps1` started the app and live Health/UI/Swagger checks returned HTTP 200 on loopback. Chrome loaded authenticated Dashboard and Host Resources read-only; four VMs have unknown configured capacity values, displayed as Unknown and excluded from totals. The host snapshot showed CPU 88.5% and memory 87% used. No app data or VM state changed.
+- Real VM lifecycle, real SQLite import and spoken screen-reader output remain NOT RUN; see BLOCKERS.md for reason, prerequisite and exact procedure. No merge, force-push, tag or M07 work.
+
+## Earlier continuation update — 2026-12-18 (historical; superseded by owner acceptance below)
+
+- Final backend suite after the local migration-role credential rotation: 100 passed, 0 failed/skipped, 13 subtests passed; one Starlette/httpx warning. Ruff, Mypy (63 source files) and external-cache compileall passed.
+- Latest isolated frontend `npm ci` used the unchanged lockfile and added 180 packages; `npm audit` found 0 vulnerabilities. Full-source ESLint, strict typecheck, 26 tests and a 1607-module production build passed. ESLint now actually covers all frontend JS/JSX; the prior render-time clock warning was removed.
+- Read-only host inventory and the isolated authenticated browser refresh both showed 3 VMware and 1 VirtualBox VMs, all stopped; no VM lifecycle command was issued. Browser-tested create-from-VM, Asset detail/list, unlink cancellation, dashboard counts and audit only in a disposable `cyberlab_test` schema.
+- `cyberlab` remains at `20261217_03`, has four persisted stopped VM observations and one historical uncertain VM job; `assets.registration_source` is absent and Assets/links are zero. No live database row/schema migration occurred. The generated browser schema and listeners were removed.
+- The current live UI and Health API return HTTP 200. Migration role credentials were rotated locally after an unsafe diagnostic error; only ignored `backend/.env` changed, and connections to both databases passed. No runtime role/grants changed.
+- M03 remains accepted; ENH implementation is complete for isolated review. Applying `20261218_01` to `cyberlab` requires separate approval. Spoken screen-reader audio, real VM lifecycle and real SQLite import remain NOT RUN under the stated tool/safety/approval boundaries. M04–M06 owner acceptance is pending; no commit/push or M07 work occurred.
+
 ## Final checkpoint
 
 - M03 was accepted by the project owner on 2026-12-17 and remains the approved baseline.

@@ -1,5 +1,6 @@
 """Pydantic request/response models for authentication."""
 
+from datetime import datetime
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
@@ -119,6 +120,7 @@ class RoleUpdateRequest(BaseModel):
 class AuditLogRead(BaseModel):
     id: int
     actor_id: int | None
+    actor_username: str | None = None
     action: str
     entity_type: str
     entity_id: str | None
@@ -139,20 +141,81 @@ class VMCounts(BaseModel):
     total: int
     running: int
     stopped: int
+    paused: int = 0
+    suspended: int = 0
+    transitioning: int = 0
     unknown: int = 0
+    unavailable: int = 0
     stale: int = 0
+    linked: int = 0
+    unlinked: int = 0
+
+
+class AssetCounts(BaseModel):
+    total: int
+    linked: int
+    unlinked: int
 
 
 class HostMetrics(BaseModel):
+    captured_at: datetime | None = None
     cpu_percent: float | None
+    logical_cpu_count: int | None = None
     memory_percent: float | None
     memory_used_gb: float | None
+    memory_available_gb: float | None = None
     memory_total_gb: float | None
+    storage_used_gb: float | None = None
+    storage_available_gb: float | None = None
+    storage_total_gb: float | None = None
+
+
+class DashboardHypervisor(BaseModel):
+    provider: str
+    available: bool
+    last_checked_at: datetime | None
+    last_error_code: str | None
+
+
+class DashboardJob(BaseModel):
+    id: str
+    vm_id: int
+    vm_name: str
+    provider: str
+    action: str
+    status: str
+    state_before: str | None
+    state_after: str | None
+    error_code: str | None
+    created_at: datetime
+
+
+class DashboardAuditActivity(BaseModel):
+    id: int
+    actor_username: str | None
+    action: str
+    entity_type: str
+    result: str
+    created_at: datetime
+
+
+class DashboardAlerts(BaseModel):
+    open: int
+    total: int
+    source_status: str
+    last_received_at: str | None
 
 
 class DashboardSummary(BaseModel):
     source: str
     vms: VMCounts
+    assets: AssetCounts
+    hypervisors: list[DashboardHypervisor]
+    jobs_failed: int
+    jobs_uncertain: int
+    recent_jobs: list[DashboardJob]
+    recent_activity: list[DashboardAuditActivity] = Field(default_factory=list)
+    alerts: DashboardAlerts
     alerts_open: int
     alerts_total: int
     resources: HostMetrics

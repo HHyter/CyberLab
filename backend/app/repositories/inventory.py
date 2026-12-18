@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import func, select, text
+from sqlalchemy import String, case, cast, func, select, text
 from sqlalchemy.orm import Session, joinedload
 
 from ..models.inventory import Asset, Hypervisor, InventorySyncRun, VirtualMachine, VirtualMachineAsset, VMJob
@@ -56,6 +56,7 @@ def list_vms(
     stale: bool | None,
     sort: str,
     descending: bool,
+    unlinked_only: bool = False,
 ) -> tuple[list[VirtualMachine], int]:
     columns = {
         "name": VirtualMachine.name,
@@ -78,6 +79,8 @@ def list_vms(
         statement = statement.where(VirtualMachine.observed_status == state)
     if stale is not None:
         statement = statement.where(VirtualMachine.stale.is_(stale))
+    if unlinked_only:
+        statement = statement.where(~VirtualMachine.asset_link.has())
     count_statement = select(func.count()).select_from(statement.subquery())
     total = int(session.scalar(count_statement) or 0)
     column = columns[sort]
@@ -92,27 +95,127 @@ def dashboard_vm_counts(session: Session) -> dict[str, int]:
         .where(VirtualMachine.archived_at.is_(None))
         .group_by(VirtualMachine.observed_status, VirtualMachine.stale)
     ).all()
-    counts = {"total": 0, "running": 0, "stopped": 0, "unknown": 0, "stale": 0}
+    counts = {
+        "total": 0,
+        "running": 0,
+        "stopped": 0,
+        "paused": 0,
+        "suspended": 0,
+        "transitioning": 0,
+        "unknown": 0,
+        "unavailable": 0,
+        "stale": 0,
+    }
     for state, stale, amount in rows:
         counts["total"] += int(amount)
-        if state == "running":
-            counts["running"] += int(amount)
-        if state == "stopped":
-            counts["stopped"] += int(amount)
-        if state in {"unknown", "unavailable"}:
-            counts["unknown"] += int(amount)
+        if state in counts:
+            counts[state] += int(amount)
         if stale:
             counts["stale"] += int(amount)
+    counts["linked"] = int(
+        session.scalar(
+            select(func.count())
+            .select_from(VirtualMachine)
+            .where(VirtualMachine.archived_at.is_(None), VirtualMachine.asset_link.has())
+        )
+        or 0
+    )
+    counts["unlinked"] = counts["total"] - counts["linked"]
+    return counts
+
+
+def dashboard_asset_counts(session: Session) -> dict[str, int]:
+    active_assets = Asset.archived_at.is_(None)
+    total = int(session.scalar(select(func.count()).select_from(Asset).where(active_assets)) or 0)
+    linked = int(
+        session.scalar(
+            select(func.count())
+            .select_from(Asset)
+            .where(active_assets, Asset.vm_link.has())
+        )
+        or 0
+    )
+    return {"total": total, "linked": linked, "unlinked": total - linked}
+
+
+def dashboard_host_vm_resources(session: Session) -> dict[str, int | None]:
+    active_vm = VirtualMachine.archived_at.is_(None)
+    row = session.execute(
+        select(
+            func.count(VirtualMachine.id).label("total"),
+            func.count(VirtualMachine.cpu_cores).label("vms_with_vcpu"),
+            func.sum(VirtualMachine.cpu_cores).label("known_vcpu_total"),
+            func.count(VirtualMachine.ram_mb).label("vms_with_ram"),
+            func.sum(VirtualMachine.ram_mb).label("known_ram_total_mb"),
+            func.count(VirtualMachine.disk_gb).label("vms_with_disk"),
+            func.sum(VirtualMachine.disk_gb).label("known_disk_total_gb"),
+            func.sum(case((VirtualMachine.observed_status == "running", 1), else_=0)).label("observed_running"),
+            func.sum(
+                case(
+                    (VirtualMachine.observed_status == "running", 1),
+                    else_=0,
+                )
+            ).filter(VirtualMachine.stale.is_(False)).label("fresh_running"),
+            func.sum(
+                case(
+                    (VirtualMachine.observed_status == "running", VirtualMachine.cpu_cores),
+                    else_=None,
+                )
+            ).filter(VirtualMachine.stale.is_(False)).label("running_known_vcpu_total"),
+            func.sum(
+                case(
+                    (VirtualMachine.observed_status == "running", VirtualMachine.ram_mb),
+                    else_=None,
+                )
+            ).filter(VirtualMachine.stale.is_(False)).label("running_known_ram_total_mb"),
+        ).where(active_vm)
+    ).one()
+    return {
+        "discovered_vms": int(row.total or 0),
+        "vms_with_vcpu": int(row.vms_with_vcpu or 0),
+        "known_vcpu_total": int(row.known_vcpu_total) if row.known_vcpu_total is not None else None,
+        "vms_with_ram": int(row.vms_with_ram or 0),
+        "known_ram_total_mb": int(row.known_ram_total_mb) if row.known_ram_total_mb is not None else None,
+        "vms_with_disk": int(row.vms_with_disk or 0),
+        "known_disk_total_gb": int(row.known_disk_total_gb) if row.known_disk_total_gb is not None else None,
+        "observed_running": int(row.observed_running or 0),
+        "fresh_running": int(row.fresh_running or 0),
+        "running_known_vcpu_total": int(row.running_known_vcpu_total) if row.running_known_vcpu_total is not None else None,
+        "running_known_ram_total_mb": int(row.running_known_ram_total_mb) if row.running_known_ram_total_mb is not None else None,
+    }
+
+
+def list_hypervisors(session: Session) -> list[Hypervisor]:
+    return list(session.scalars(select(Hypervisor).order_by(Hypervisor.kind)).all())
+
+
+def dashboard_job_counts(session: Session) -> dict[str, int]:
+    rows = session.execute(select(VMJob.status, func.count()).group_by(VMJob.status)).all()
+    counts = {"failed": 0, "uncertain": 0}
+    for status, amount in rows:
+        if status in counts:
+            counts[status] = int(amount)
     return counts
 
 
 def list_assets(
     session: Session, *, offset: int, limit: int, search: str | None, asset_type: str | None
 ) -> tuple[list[Asset], int]:
-    statement = select(Asset).options(joinedload(Asset.owner)).where(Asset.archived_at.is_(None))
+    statement = (
+        select(Asset)
+        .options(
+            joinedload(Asset.owner),
+            joinedload(Asset.vm_link).joinedload(VirtualMachineAsset.vm).joinedload(VirtualMachine.hypervisor),
+        )
+        .where(Asset.archived_at.is_(None))
+    )
     if search:
         pattern = f"%{search}%"
-        statement = statement.where(Asset.name.ilike(pattern) | Asset.hostname.ilike(pattern))
+        statement = statement.where(
+            Asset.name.ilike(pattern)
+            | Asset.hostname.ilike(pattern)
+            | cast(Asset.ip_address, String).ilike(pattern)
+        )
     if asset_type:
         statement = statement.where(Asset.asset_type == asset_type)
     total = int(session.scalar(select(func.count()).select_from(statement.subquery())) or 0)
@@ -121,7 +224,10 @@ def list_assets(
 
 
 def asset_by_id(session: Session, asset_id: int, *, lock: bool = False) -> Asset | None:
-    statement = select(Asset).options(joinedload(Asset.owner)).where(
+    statement = select(Asset).options(
+        joinedload(Asset.owner),
+        joinedload(Asset.vm_link).joinedload(VirtualMachineAsset.vm).joinedload(VirtualMachine.hypervisor),
+    ).where(
         Asset.id == asset_id, Asset.archived_at.is_(None)
     )
     if lock:
@@ -171,10 +277,14 @@ def job_by_id(session: Session, job_id: UUID, *, lock: bool = False) -> VMJob | 
     return session.execute(statement).unique().scalar_one_or_none()
 
 
-def list_jobs(session: Session, *, offset: int, limit: int, status: str | None) -> tuple[list[VMJob], int]:
+def list_jobs(
+    session: Session, *, offset: int, limit: int, status: str | None, vm_id: int | None = None
+) -> tuple[list[VMJob], int]:
     statement = select(VMJob).options(joinedload(VMJob.vm)).order_by(VMJob.created_at.desc(), VMJob.id.desc())
     if status:
         statement = statement.where(VMJob.status == status)
+    if vm_id is not None:
+        statement = statement.where(VMJob.vm_id == vm_id)
     total = int(session.scalar(select(func.count()).select_from(statement.subquery())) or 0)
     rows = session.execute(statement.offset(offset).limit(limit)).unique().scalars().all()
     return list(rows), total

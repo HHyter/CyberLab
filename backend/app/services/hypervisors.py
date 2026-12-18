@@ -140,11 +140,16 @@ class HypervisorService:
             }[action]
             verified: Observation | None = None
             for attempt in range(4):
-                refreshed = await provider.discover()
+                try:
+                    refreshed = await provider.discover()
+                except Exception:
+                    # A failed post-dispatch read is a verification problem,
+                    # not evidence that the lifecycle command itself failed.
+                    refreshed = None
                 verified = next(
                     (item for item in refreshed.observations if item.identity.external_id == identity.external_id),
                     None,
-                )
+                ) if refreshed is not None and refreshed.available and refreshed.complete else None
                 if verified and verified.state is expected_state:
                     self._cache[key] = verified
                     return ActionResult(

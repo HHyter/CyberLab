@@ -44,7 +44,7 @@ from app.models.identity import AuditLog, Role, User
 from app.models.inventory import Asset, Hypervisor, InventorySyncRun, VirtualMachine, VirtualMachineAsset, VMJob
 from app.services.auth import create_first_admin
 from app.services.hypervisors import HypervisorService
-from app.services.inventory import synchronize_inventory
+from app.services.inventory import InventoryConflictError, link_vm_asset, synchronize_inventory
 from app.services.jobs import VMJobWorker
 from app.workers.inventory_reconciler import InventoryReconciler
 
@@ -146,12 +146,16 @@ class FakeInventoryProvider:
         self.complete = True
         self.include_observation = True
         self.fail_after_execute = False
+        self.fail_discovery = False
+        self.fail_discovery_after_execute = False
         self.calls: list[LifecycleAction] = []
 
     async def detect(self) -> ProviderInfo:
         return ProviderInfo(self.kind, True, "test-adapter", frozenset(Capability))
 
     async def discover(self) -> ProviderSnapshot:
+        if self.fail_discovery:
+            raise HypervisorError("provider_timeout")
         now = datetime.now(UTC)
         observations = (
             (Observation(self.identity, self.name, self.state, self.state.value, now),)
@@ -176,6 +180,8 @@ class FakeInventoryProvider:
             LifecycleAction.SUSPEND: VMState.SUSPENDED,
             LifecycleAction.RESUME: VMState.RUNNING,
         }[action]
+        if self.fail_discovery_after_execute:
+            self.fail_discovery = True
         if self.fail_after_execute:
             raise HypervisorError("provider_timeout")
 
@@ -277,8 +283,14 @@ def test_m05_sync_preserves_managed_metadata_and_partial_state(m05_environment: 
         "total": 1,
         "running": 1,
         "stopped": 0,
+        "paused": 0,
+        "suspended": 0,
+        "transitioning": 0,
         "unknown": 0,
+        "unavailable": 0,
         "stale": 1,
+        "linked": 0,
+        "unlinked": 1,
     }
     with m05_environment.factory() as session:
         assert session.scalar(select(InventorySyncRun).where(InventorySyncRun.provider == "virtualbox")) is not None
@@ -803,8 +815,72 @@ def test_m05_dispatched_timeout_is_uncertain_and_never_replayed(m05_environment:
     assert result["status"] == "uncertain"
     assert result["error_code"] == "provider_timeout"
     assert result["attempt_count"] == 1
+    assert result["result"]["phase"] == "provider_command_timeout"
+    assert "uncertain" in result["human_result"].lower()
+    assert "no automatic retry" in result["human_result"].lower()
     assert provider.calls == [LifecycleAction.START]
     assert asyncio.run(worker.run_once()) is False
+    assert provider.calls == [LifecycleAction.START]
+
+    refreshed = m05_environment.client.post("/api/v1/inventory/sync", headers=headers)
+    assert refreshed.status_code == 200, refreshed.text
+    reconciled_job = m05_environment.client.get(f"/api/v1/jobs/{queued.json()['id']}").json()
+    reconciled_vm = m05_environment.client.get(f"/api/v1/inventory/vms/{vm_id}").json()
+    assert reconciled_job["status"] == "uncertain"
+    assert reconciled_job["error_code"] == "provider_timeout"
+    assert reconciled_job["state_after"] is None
+    assert reconciled_job["attempt_count"] == 1
+    assert reconciled_vm["observed_status"] == "running"
+    assert reconciled_vm["stale"] is False
+    assert provider.calls == [LifecycleAction.START]
+
+
+def test_m05_pre_dispatch_inventory_timeout_sends_no_lifecycle_command(m05_environment: M05Environment) -> None:
+    headers = _login(m05_environment)
+    provider = FakeInventoryProvider(f"m05-predispatch-timeout-{uuid4()}")
+    vm_id = _discover_vm(m05_environment, headers, provider)
+    queued = m05_environment.client.post(
+        f"/api/v1/jobs/vms/{vm_id}", headers=headers, json={"action": "start"}
+    )
+    assert queued.status_code == 202
+    provider.fail_discovery = True
+    worker = VMJobWorker(m05_environment.factory, HypervisorService({ProviderKind.VIRTUALBOX: provider}))
+    assert asyncio.run(worker.run_once()) is True
+    result = m05_environment.client.get(f"/api/v1/jobs/{queued.json()['id']}").json()
+    assert result["status"] == "failed"
+    assert result["error_code"] == "incomplete_inventory"
+    assert provider.calls == []
+
+
+def test_m05_state_verification_uncertain_job_is_read_only_reconciled(m05_environment: M05Environment) -> None:
+    headers = _login(m05_environment)
+    provider = FakeInventoryProvider(f"m05-state-verification-{uuid4()}")
+    vm_id = _discover_vm(m05_environment, headers, provider)
+    queued = m05_environment.client.post(
+        f"/api/v1/jobs/vms/{vm_id}", headers=headers, json={"action": "start"}
+    )
+    assert queued.status_code == 202
+    provider.fail_discovery_after_execute = True
+    worker = VMJobWorker(m05_environment.factory, HypervisorService({ProviderKind.VIRTUALBOX: provider}))
+    assert asyncio.run(worker.run_once()) is True
+    job_id = queued.json()["id"]
+    uncertain = m05_environment.client.get(f"/api/v1/jobs/{job_id}").json()
+    assert uncertain["status"] == "uncertain"
+    assert uncertain["error_code"] == "state_verification_pending"
+    assert uncertain["result"]["phase"] == "state_verification"
+    assert provider.calls == [LifecycleAction.START]
+    assert asyncio.run(worker.run_once()) is False
+    provider.fail_discovery = False
+
+    refresh = m05_environment.client.post("/api/v1/inventory/sync", headers=headers)
+    assert refresh.status_code == 200, refresh.text
+    reconciled_job = m05_environment.client.get(f"/api/v1/jobs/{job_id}").json()
+    reconciled_vm = m05_environment.client.get(f"/api/v1/inventory/vms/{vm_id}").json()
+    assert reconciled_job["status"] == "uncertain"
+    assert reconciled_job["error_code"] == "state_verification_pending"
+    assert reconciled_job["state_after"] == uncertain["state_after"]
+    assert reconciled_vm["observed_status"] == "running"
+    assert reconciled_vm["stale"] is False
     assert provider.calls == [LifecycleAction.START]
 
 
@@ -845,6 +921,166 @@ def test_m05_database_outage_after_dispatch_recovers_without_replay(m05_environm
     assert provider.calls == [LifecycleAction.START]
 
 
+def test_m05_vm_asset_creation_linking_and_unlinking_round_trip(m05_environment: M05Environment) -> None:
+    headers = _login(m05_environment)
+    vm_provider = FakeVMwareInventoryProvider(f"m05-from-vm-{uuid4()}")
+    vm_id = _discover_vm(m05_environment, headers, vm_provider)
+
+    created = m05_environment.client.post(
+        f"/api/v1/inventory/vms/{vm_id}/asset",
+        headers=headers,
+        json={"asset_type": "server", "criticality": "unknown"},
+    )
+    assert created.status_code == 201, created.text
+    asset = created.json()
+    asset_id = asset["id"]
+    assert asset["registration_source"] == "virtual_machine"
+    assert asset["hostname"] is None and asset["ip_address"] is None
+    assert asset["linked_vm_id"] == vm_id
+    assert asset["linked_vm"]["id"] == vm_id
+    assert asset["linked_vm"]["identifier"] == vm_provider.identity.external_id
+    assert asset["linked_vm"]["cpu_cores"] is None
+    assert asset["linked_vm"]["ram_mb"] is None
+    assert asset["linked_vm"]["disk_gb"] is None
+
+    asset_detail = m05_environment.client.get(f"/api/v1/inventory/assets/{asset_id}")
+    assert asset_detail.status_code == 200
+    assert asset_detail.json()["linked_vm"]["provider"] == "vmware"
+    vm_detail = m05_environment.client.get(f"/api/v1/inventory/vms/{vm_id}")
+    assert vm_detail.status_code == 200
+    assert vm_detail.json()["asset"]["id"] == asset_id
+
+    duplicate = m05_environment.client.post(
+        f"/api/v1/inventory/vms/{vm_id}/asset",
+        headers=headers,
+        json={"asset_type": "server"},
+    )
+    assert duplicate.status_code == 409
+
+    existing_vm_provider = FakeInventoryProvider(f"m05-existing-link-{uuid4()}")
+    existing_vm_id = _discover_vm(m05_environment, headers, existing_vm_provider)
+    manual_asset = m05_environment.client.post(
+        "/api/v1/inventory/assets",
+        headers=headers,
+        json={"name": f"M05 manual {uuid4()}", "hostname": f"m05-{uuid4().hex}.lab", "asset_type": "server"},
+    )
+    assert manual_asset.status_code == 201, manual_asset.text
+    manual_asset_id = manual_asset.json()["id"]
+    linked = m05_environment.client.post(
+        f"/api/v1/inventory/vms/{existing_vm_id}/asset/{manual_asset_id}",
+        headers=headers,
+        json={},
+    )
+    assert linked.status_code == 200, linked.text
+    assert linked.json()["asset"]["id"] == manual_asset_id
+    assert m05_environment.client.get(f"/api/v1/inventory/assets/{manual_asset_id}").json()["linked_vm_id"] == existing_vm_id
+
+    unlink = m05_environment.client.delete(
+        f"/api/v1/inventory/vms/{existing_vm_id}/asset", headers=headers
+    )
+    assert unlink.status_code == 200, unlink.text
+    assert unlink.json()["asset"] is None
+    manual_after_unlink = m05_environment.client.get(f"/api/v1/inventory/assets/{manual_asset_id}")
+    assert manual_after_unlink.status_code == 200
+    assert manual_after_unlink.json()["linked_vm_id"] is None
+
+    with m05_environment.factory() as session:
+        assert session.get(Asset, asset_id) is not None
+        assert session.get(Asset, manual_asset_id) is not None
+        assert session.scalar(select(func.count()).select_from(VirtualMachineAsset).where(VirtualMachineAsset.vm_id == vm_id)) == 1
+        assert session.scalar(select(func.count()).select_from(VirtualMachineAsset).where(VirtualMachineAsset.vm_id == existing_vm_id)) == 0
+
+
+def test_m05_asset_from_vm_rolls_back_when_link_insert_fails(m05_environment: M05Environment) -> None:
+    headers = _login(m05_environment)
+    provider = FakeInventoryProvider(f"m05-rollback-{uuid4()}")
+    vm_id = _discover_vm(m05_environment, headers, provider)
+    schema = m05_environment.schema
+    engine = m05_environment.migration_engine
+    asset_name = f"Rollback {uuid4()}"
+    with engine.begin() as connection:
+        connection.exec_driver_sql(f'SET search_path TO "{schema}"')
+        connection.exec_driver_sql(
+            "CREATE FUNCTION reject_m05_asset_link() RETURNS trigger LANGUAGE plpgsql AS "
+            "$$ BEGIN RAISE EXCEPTION 'isolated link failure' USING ERRCODE='23503'; END; $$"
+        )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER reject_m05_asset_link BEFORE INSERT ON vm_assets "
+            "FOR EACH ROW EXECUTE FUNCTION reject_m05_asset_link()"
+        )
+    try:
+        response = m05_environment.client.post(
+            f"/api/v1/inventory/vms/{vm_id}/asset",
+            headers=headers,
+            json={"name": asset_name, "asset_type": "server"},
+        )
+        assert response.status_code == 409
+        with m05_environment.factory() as session:
+            assert session.scalar(select(func.count()).select_from(Asset).where(Asset.name == asset_name)) == 0
+            assert session.scalar(select(func.count()).select_from(VirtualMachineAsset).where(VirtualMachineAsset.vm_id == vm_id)) == 0
+            failure_audits = session.scalar(
+                select(func.count()).select_from(AuditLog).where(AuditLog.action == "inventory.vm_asset.create.failure")
+            )
+            assert int(failure_audits or 0) >= 1
+    finally:
+        with engine.begin() as connection:
+            connection.exec_driver_sql(f'SET search_path TO "{schema}"')
+            connection.exec_driver_sql("DROP TRIGGER IF EXISTS reject_m05_asset_link ON vm_assets")
+            connection.exec_driver_sql("DROP FUNCTION IF EXISTS reject_m05_asset_link()")
+
+
+def test_m05_concurrent_asset_linking_keeps_one_to_one_integrity(m05_environment: M05Environment) -> None:
+    headers = _login(m05_environment)
+    providers = [FakeInventoryProvider(f"m05-link-race-{uuid4()}") for _ in range(2)]
+    vm_ids = [_discover_vm(m05_environment, headers, provider) for provider in providers]
+    asset_response = m05_environment.client.post(
+        "/api/v1/inventory/assets",
+        headers=headers,
+        json={"name": f"M05 race asset {uuid4()}", "hostname": f"race-{uuid4().hex}.lab", "asset_type": "server"},
+    )
+    assert asset_response.status_code == 201
+    asset_id = asset_response.json()["id"]
+    barrier = Barrier(2)
+
+    def attempt_link(vm_id: int) -> bool:
+        with m05_environment.factory() as session:
+            actor = session.scalar(select(User).where(User.username == "m05admin"))
+            assert actor is not None
+            barrier.wait(timeout=10)
+            try:
+                link_vm_asset(session, actor, vm_id, asset_id, f"race-{vm_id}")
+                return True
+            except InventoryConflictError:
+                session.rollback()
+                return False
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        results = list(executor.map(attempt_link, vm_ids))
+    assert sorted(results) == [False, True]
+    with m05_environment.factory() as session:
+        links = session.scalars(select(VirtualMachineAsset).where(VirtualMachineAsset.asset_id == asset_id)).all()
+        assert len(links) == 1
+
+
+def test_m05_overview_and_host_resources_share_postgresql_inventory(m05_environment: M05Environment) -> None:
+    headers = _login(m05_environment)
+    provider = FakeInventoryProvider(f"m05-resources-{uuid4()}")
+    vm_id = _discover_vm(m05_environment, headers, provider)
+    dashboard = m05_environment.client.get("/api/v1/dashboard")
+    host = m05_environment.client.get("/api/v1/monitoring/host?page=1&page_size=100")
+    assert dashboard.status_code == 200, dashboard.text
+    assert host.status_code == 200, host.text
+    summary = host.json()
+    assert dashboard.json()["vms"]["total"] == summary["inventory"]["discovered_vms"] == summary["total_vms"]
+    row = next(item for item in summary["vms"] if item["id"] == vm_id)
+    assert row["cpu_cores"] is None and row["ram_mb"] is None and row["disk_gb"] is None
+    assert summary["inventory"]["vms_missing_vcpu"] >= 1
+    assert summary["inventory"]["vms_missing_ram"] >= 1
+    assert summary["inventory"]["vms_missing_disk"] >= 1
+    assert summary["captured_at"]
+    assert dashboard.json()["alerts"]["source_status"] in {"not_configured", "configured_unverified"}
+
+
 def test_m05_runtime_role_has_only_required_grants(m05_environment: M05Environment) -> None:
     with m05_environment.runtime_engine.connect() as connection:
         values = connection.execute(
@@ -853,6 +1089,9 @@ def test_m05_runtime_role_has_only_required_grants(m05_environment: M05Environme
                 "(SELECT rolsuper FROM pg_roles WHERE rolname=current_user) AS is_superuser, "
                 "has_schema_privilege(current_user, :schema, 'CREATE') AS schema_create, "
                 "has_table_privilege(current_user, :schema || '.assets', 'DELETE') AS assets_delete, "
+                "has_column_privilege(current_user, :schema || '.assets', 'registration_source', 'SELECT') AS source_select, "
+                "has_column_privilege(current_user, :schema || '.assets', 'registration_source', 'INSERT') AS source_insert, "
+                "has_column_privilege(current_user, :schema || '.assets', 'registration_source', 'UPDATE') AS source_update, "
                 "has_table_privilege(current_user, :schema || '.vm_jobs', 'DELETE') AS jobs_delete, "
                 "has_table_privilege(current_user, :schema || '.audit_logs', 'UPDATE') AS audit_update, "
                 "has_table_privilege(current_user, :schema || '.audit_logs', 'DELETE') AS audit_delete, "
@@ -864,6 +1103,9 @@ def test_m05_runtime_role_has_only_required_grants(m05_environment: M05Environme
         assert values.is_superuser is False
         assert values.schema_create is False
         assert values.assets_delete is False
+        assert values.source_select is True
+        assert values.source_insert is True
+        assert values.source_update is True
         assert values.jobs_delete is False
         assert values.audit_update is False
         assert values.audit_delete is False
@@ -916,6 +1158,15 @@ def test_m05_upgrade_from_m03_preserves_legacy_rows_and_is_idempotent(m05_enviro
                     "VALUES ('legacy-preserve-m05', 'Preserve M03 row', 'legacy', 'test', 'test', 'unknown', '2026-12-17T00:00:00Z')"
                 )
             )
+        command.upgrade(config, "20261217_03")
+        with engine.begin() as connection:
+            connection.exec_driver_sql(f'SET search_path TO "{schema}"')
+            connection.execute(
+                text(
+                    "INSERT INTO assets (name, hostname, hostname_normalized, asset_type) "
+                    "VALUES ('Preserve M05 manual asset', 'preserve-m05.lab', 'preserve-m05.lab', 'server')"
+                )
+            )
         command.upgrade(config, "head")
         command.upgrade(config, "head")
         with engine.connect() as connection:
@@ -923,9 +1174,13 @@ def test_m05_upgrade_from_m03_preserves_legacy_rows_and_is_idempotent(m05_enviro
             row = connection.execute(
                 text("SELECT name, state FROM legacy_vms WHERE id='legacy-preserve-m05'")
             ).one()
+            asset = connection.execute(
+                text("SELECT name, registration_source FROM assets WHERE hostname='preserve-m05.lab'")
+            ).one()
             revision = connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
         assert row == ("Preserve M03 row", "unknown")
-        assert revision == "20261217_03"
+        assert asset == ("Preserve M05 manual asset", "manual")
+        assert revision == "20261218_01"
     finally:
         with engine.begin() as connection:
             connection.exec_driver_sql(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE')
@@ -936,6 +1191,8 @@ def test_m05_upgrade_from_m03_preserves_legacy_rows_and_is_idempotent(m05_enviro
 
 
 def test_m05_viewer_cannot_manage_assets_or_read_jobs(m05_environment: M05Environment) -> None:
+    admin_headers = _login(m05_environment)
+    vm_id = _discover_vm(m05_environment, admin_headers, FakeInventoryProvider(f"m05-rbac-{uuid4()}"))
     with m05_environment.factory.begin() as session:
         viewer_role = session.scalar(select(Role).where(Role.name == "viewer"))
         assert viewer_role is not None
@@ -964,4 +1221,10 @@ def test_m05_viewer_cannot_manage_assets_or_read_jobs(m05_environment: M05Enviro
         json={"name": "Forbidden", "hostname": "forbidden.lab", "asset_type": "server"},
     )
     assert denied_asset.status_code == 403
+    denied_from_vm = m05_environment.client.post(
+        f"/api/v1/inventory/vms/{vm_id}/asset",
+        headers=headers,
+        json={"asset_type": "server"},
+    )
+    assert denied_from_vm.status_code == 403
     assert m05_environment.client.get("/api/v1/jobs").status_code == 403

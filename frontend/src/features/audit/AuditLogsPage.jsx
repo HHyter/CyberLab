@@ -8,6 +8,40 @@ function displayTime(value) {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
 }
 
+/** @type {Record<string, string>} */
+const ACTION_LABELS = {
+  'auth.login.success': 'Successful sign in',
+  'auth.login.failure': 'Failed sign in',
+  'auth.logout': 'Sign out',
+  'users.create': 'Create user',
+  'users.update': 'Update user',
+  'users.disable': 'Disable user',
+  'users.enable': 'Enable user',
+  'roles.update': 'Change role permissions',
+  'inventory.sync': 'Refresh provider inventory',
+  'assets.create': 'Create asset',
+  'assets.create_from_vm': 'Create asset from VM',
+  'assets.update': 'Update asset',
+  'assets.archive': 'Archive asset',
+  'inventory.vm_asset.link': 'Link VM and asset',
+  'inventory.vm_asset.unlink': 'Unlink VM and asset',
+  'vm_job.enqueue': 'Queue VM operation',
+  'vm_job.cancel': 'Cancel queued VM operation',
+};
+
+/** @param {unknown} value @returns {unknown} */
+function sanitizedDetails(value) {
+  const sensitive = /password|secret|token|cookie|credential|authorization|command|stdout|stderr/i;
+  if (Array.isArray(value)) return value.map((item) => sanitizedDetails(item));
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, sensitive.test(key) ? '[redacted]' : sanitizedDetails(item)]));
+  }
+  return value;
+}
+
+/** @param {string} action */
+function actionLabel(action) { return ACTION_LABELS[action] || action.replaceAll('.', ' · ').replaceAll('_', ' '); }
+
 export default function AuditLogsPage() {
   const [logs, setLogs] = useState(/** @type {import('../../types').AuditRecord[]} */ ([]));
   const [total, setTotal] = useState(0);
@@ -64,7 +98,7 @@ export default function AuditLogsPage() {
           <label className="slice-filter">Result<select value={result} onChange={(event) => { setPage(1); setResult(event.target.value); }}><option value="">All results</option>{['success', 'failure', 'partial', 'accepted', 'unchanged', 'failed', 'uncertain'].map((item) => <option key={item}>{item}</option>)}</select></label>
           <button className="slice-button" type="submit">Apply filters</button>
         </form>
-        {busy && !logs.length ? <div className="slice-state" role="status">Loading audit history…</div> : logs.length === 0 ? <div className="slice-state">No matching audit events.</div> : <div className="slice-table-wrap"><table className="slice-table"><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Entity</th><th>Result</th><th>Details</th></tr></thead><tbody>{logs.map((log) => <tr key={log.id}><td>{displayTime(log.created_at)}</td><td>{log.actor_id ?? 'System'}</td><td><code>{log.action}</code><small className="slice-subline">Request {log.request_id?.slice(0, 8) || '—'}</small></td><td>{log.entity_type}{log.entity_id ? ` · ${log.entity_id}` : ''}</td><td><span className={`slice-status ${log.result === 'success' ? 'is-active' : 'is-disabled'}`}>{log.result}</span></td><td><code>{JSON.stringify(log.details_json || {}).slice(0, 500)}</code></td></tr>)}</tbody></table></div>}
+        {busy && !logs.length ? <div className="slice-state" role="status">Loading audit history…</div> : logs.length === 0 ? <div className="slice-state">No matching audit events.</div> : <div className="slice-table-wrap"><table className="slice-table"><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Entity</th><th>Result</th><th>Details</th></tr></thead><tbody>{logs.map((log) => { const details = sanitizedDetails(log.details_json || {}); const entries = /** @type {[string, unknown][]} */ (details && typeof details === 'object' && !Array.isArray(details) ? Object.entries(details) : [['details', details]]); return <tr key={log.id}><td>{displayTime(log.created_at)}</td><td>{log.actor_username || (log.actor_id ? `User #${log.actor_id}` : 'System')}</td><td><strong>{actionLabel(log.action)}</strong><small className="slice-subline"><code>{log.action}</code></small><small className="slice-subline">Request {log.request_id || '—'}</small></td><td>{log.entity_type}{log.entity_id ? ` · ${log.entity_id}` : ''}</td><td><span className={`slice-status ${log.result === 'success' ? 'is-active' : 'is-disabled'}`}>{log.result}</span></td><td><details className="slice-audit-details"><summary>View structured details</summary><dl className="slice-definition">{entries.map(([key, value]) => <div key={key}><dt>{key.replaceAll('_', ' ')}</dt><dd>{typeof value === 'string' ? value : JSON.stringify(value)}</dd></div>)}</dl><details><summary>Sanitized technical JSON</summary><pre>{JSON.stringify(details, null, 2).slice(0, 4000)}</pre></details></details></td></tr>;})}</tbody></table></div>}
         <div className="slice-pagination"><span>{total} records</span><div><button className="slice-button" disabled={page <= 1 || busy} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</button><span>Page {page} of {pageCount}</span><button className="slice-button" disabled={page >= pageCount || busy} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>Next</button></div></div>
       </section>
     </div>
