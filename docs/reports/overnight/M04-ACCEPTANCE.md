@@ -50,11 +50,12 @@ M04 adds typed VMware/VirtualBox adapters, bounded command execution, provider d
 - Fixed the runner environment so VMware can execute with a narrow set of Windows machine/user identity variables; arbitrary environment entries such as Python paths and secrets remain excluded.
 - VMware's `-v` option is unsupported by this installed CLI. Detection now uses the valid read-only `-T ws list` command and does not infer a version from inventory output.
 - Automated tests exercise shell-free process creation, path and identifier validation, timeouts, bounded output, permission checks, audit and redaction. One Starlette/httpx TestClient deprecation warning remains.
-- Final heuristic scan of added/modified diff lines found no machine-specific paths or real credentials; one match was reviewed as a synthetic provider-detail string in the regression test that verifies error redaction. `backend/.env` is Git-ignored. A final staged scan is required before publication.
+- Final review covered all 140 staged files. High-confidence token/private-key and machine-specific executable-path scans found no matches. The synthetic `postgresql+psycopg://cyberlab_app:local@127.0.0.1/cyberlab_test` values in `backend/tests/test_m03_security.py` are test-only inputs for local-URL validation, not operational credentials. `backend/.env` and the local backup are Git-ignored. `git diff --check` and `git diff --cached --check` passed; `gitleaks` is unavailable and is not reported as PASS.
 - Read-only provider discovery/inventory is available. Real VM lifecycle acceptance is **NOT RUN**; this unattended review made no VM state change.
 - A provider-reported active list alone cannot prove that absent VMs are stopped. Validated VMX state evidence is now used; the one real VMware VM with a lock marker intentionally remains `unknown` until the owner verifies whether the marker is active or stale. The local Workstation REST API, which exposes explicit poweredOn/poweredOff/paused/suspended values, is not enabled or configured.
 - Real VM power state was not changed. Lifecycle action execution requires operator-initiated acceptance against a disposable VM.
 - The shared verification suite emits one Starlette/httpx TestClient deprecation warning; no test failed or skipped.
+- Feature branch publication — **PASS**: commit `63ba87a2957ef58f524929ec691829786ae7772d` is present on `origin/feature/m04-hypervisors`; remote hash was verified. No merge, force-push, tag or history rewrite occurred.
 
 ## Manual acceptance
 

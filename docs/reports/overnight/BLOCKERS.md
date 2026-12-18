@@ -4,7 +4,7 @@
 
 - M03 is accepted and remains the approved baseline.
 - M04–M06 software gates are verified; all 32 ticket statuses are VERIFIED. The owner has not accepted these milestones. Do not start M07 before acceptance.
-- The owner-approved M05 migration `20261217_03` remains deployed in `cyberlab`. No application database writes, SQLite import, real VM power changes, commit or push occurred during this continuation.
+- The owner-approved M05 migration `20261217_03` remains deployed in `cyberlab`. This continuation made no application-database writes, SQLite import or real VM power changes. The reviewed feature branch was committed and pushed as recorded below.
 - Automated implementation/test blockers are resolved. The post-fix authenticated UI refresh is BLOCKED by a desktop automation window-activation failure; other items below are conditional, explicitly withheld, supplementary, or require an owner decision.
 
 ## Verification evidence added in the latest continuation
@@ -15,6 +15,7 @@
 - Current live `/login` AX snapshot exposed the accessible names Username, Password and Sign in. Keyboard focus traversed Username → Password → Sign in without form submission. No credentials were entered.
 - A spoken-output probe, `cua.computer.start_audio_recording({max_duration_ms:5000})`, returned “requires a model that supports audio input” before any page keypress. The current user instruction makes actual screen-reader testing conditional on suitable tools; this is NOT RUN and does not require human intervention to complete the software gate.
 - Read-only host verification through the configured absolute executables: VMware `vmrun -T ws list` exited 0 with 0 running VMs; application smoke found 3 complete VMware observations (2 stopped, 1 unknown with a lock marker). VirtualBox version, registered VM list and running VM list commands exited 0 (7.2.20r175154; 1 registered, 0 running); smoke found 1 stopped VM. No VM identity or machine-specific path was recorded and no lifecycle command ran.
+- Git workflow PASS: reviewed and committed 140 staged files as `63ba87a2957ef58f524929ec691829786ae7772d`; pushed new `feature/m04-hypervisors` without force; remote hash matched. Main was not merged or changed.
 - The post-fix browser refresh was attempted by activating the existing Chrome window twice; both attempts returned “failed to activate captured window.” The VM page was not refreshed and no database write was made. UI and health GETs returned HTTP 200.
 
 ## Remaining NOT RUN items
@@ -27,7 +28,6 @@
 | Latest live dashboard visual reread | Chrome activation failed twice, so no fresh visual reread was possible. Prior isolated browser dashboard and current persisted counts are recorded; no live login or database write was submitted. | An operable authenticated browser window, or an isolated browser session against `cyberlab_test`. | No, for the software gate. | Use an isolated backend connected to `cyberlab_test` and a test-only account for a fresh screenshot; the required post-fix VM inventory review is separately documented below.
 | Post-fix authenticated VM page refresh | Two activation attempts on the captured Chrome window failed with “failed to activate captured window”; no page refresh or write was submitted. UI and health GETs return 200. | Authenticated browser window available to the operator. | Yes for this manual UI review; no code, dependency or credential prerequisite is missing. | Sign in at `http://127.0.0.1:5173`, open Virtual machines, select Refresh providers, and confirm two VMware rows are Stopped/Start, one lock-marked row is Unknown with an explanation/no action, and Kali offers Start. The refresh persists observations/audit only. Do not invoke a VM lifecycle action without separate explicit approval.
 | M04–M06 human acceptance | No owner accept/reject decision has been recorded. | Owner review of the handover and three milestone reports. | Yes, to mark the milestones ACCEPTED and authorize any later milestone. | Review M04/M05/M06 acceptance reports and handover; record accept/reject and findings. Keep M07 stopped until acceptance.
-| Git commit/push | The owner previously authorized feature publication. Current read-only `git ls-remote` reports no remote `feature/m04-hypervisors`; `origin/main` is two commits beyond the local feature base, and the local feature base is its ancestor. | Complete staged-diff/secret review and confirm current remote branch is still absent before push. | No separate approval is required while history remains compatible; stop if the remote feature branch appears or ancestry differs. | Commit reviewed M04–M06 files on `feature/m04-hypervisors`; push only as a new branch if `ls-remote` still shows no branch. Do not merge main, force-push, tag or rewrite history.
 
 ## Owner-approved migration record
 

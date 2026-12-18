@@ -84,7 +84,7 @@ Future application migrations still require explicit approval and a verified bac
 
 - The local runtime credential was accidentally echoed as part of a diagnostic error in tool output. The owner approved rotation. The credential was replaced only in ignored backend/.env, both API backends were restarted, and health returned status ok. The value is not repeated here and is absent from repository files. The prior diagnostic remains in this conversation history. A generated fake-provider harness remains in user TEMP; it was scanned with no credential markers, and no service/listener is active for it. The environment rejected deleting this single file outside the workspace; operator cleanup is still pending.
 - Runtime/migration roles remain separate and least-privilege validation passed. No credential, database dump, live inventory or machine-specific executable path was staged or committed.
-- Final targeted secret/machine-path scan covered 139 changed candidate files (including recursively listed untracked files). It found only synthetic PostgreSQL URLs in `backend/tests/test_m03_security.py`, whose credentials exercise URL validation; it found no private-key markers, common token patterns, live database credentials, or explicit VMware/VirtualBox executable paths. `backend/.env` and the ignored database backup are not Git candidates. `git diff --check` and staged diff check passed at that checkpoint. Git emits CRLF-normalization warnings for two existing JSX files. The gitleaks executable is unavailable, so no gitleaks result is claimed.
+- Final targeted secret/machine-path scan covered 140 staged candidate files. It found no private-key markers, common token patterns, live database credentials, or explicit VMware/VirtualBox executable paths. `backend/.env` and the ignored database backup are not Git candidates. Synthetic credentials in security validation fixtures are not live credentials. `git diff --check` and `git diff --cached --check` passed before commit. Git emits CRLF-normalization warnings for two existing JSX files. The gitleaks executable is unavailable, so no gitleaks result is claimed.
 - No critical in-scope code vulnerability was found in the reviewed command execution, provider path, RBAC, audit, database and API client changes. Real provider behavior is not established by fake-adapter tests.
 
 ## Runtime URLs and startup
@@ -101,16 +101,16 @@ The application migration has already been applied and verified. The existing se
 
 ## Git state and publication
 
-- Branch: feature/m04-hypervisors; HEAD 51e59999735433fbba93f259f84350bdc30968c9.
-- Read-only `git ls-remote` confirmed `origin/feature/m03-authentication` at HEAD `51e59999735433fbba93f259f84350bdc30968c9`, `origin/main` at `7c633fe11bd07ed6ba2905de2bbddff595b9e9e5`, and no remote `feature/m04-hypervisors`. `git merge-base HEAD origin/main` equals HEAD; `git rev-list --left-right --count origin/main...HEAD` reports two main-only commits and zero HEAD-only commits. The current feature HEAD is an ancestor of main, not a divergent history.
-- The working tree has 139 candidate files in expanded status output and zero staged files. No commit, push, merge, tag, rebase, fast-forward or force-push was performed; publication remains withheld under the current approval boundary and pending M04–M06 owner acceptance. Do not rewrite history.
+- Branch: [feature/m04-hypervisors](https://github.com/HHyter/CyberLab/tree/feature/m04-hypervisors), commit `63ba87a2957ef58f524929ec691829786ae7772d`.
+- A fresh pre-commit check confirmed the feature base `51e59999735433fbba93f259f84350bdc30968c9` was an ancestor of `origin/main` (`7c633fe11bd07ed6ba2905de2bbddff595b9e9e5`) and the target feature ref did not exist. The new branch was pushed without force; post-push `git ls-remote` returned the exact local commit hash above. The local feature base was already two main-only commits behind `main`; `main` was not merged, changed or rewritten.
+- The commit contains 140 reviewed source/configuration/test/documentation files. The working tree is clean. No merge, tag, force-push or history rewrite was performed.
 - Changed areas include M04 provider adapters/discovery/APIs, M05 migration/models/repositories/services/jobs/tests, M06 React routes/client/styles/tests, and milestone/ticket/acceptance documentation. backend/.env is ignored.
 
 ## Remaining actions and recommendation
 
 1. Owner reviews the M04–M06 handover and records accept/reject. The milestones have not been accepted on the owner's behalf.
 2. Keep real VM lifecycle and real-data SQLite import NOT RUN unless separately approved.
-3. Publish the branch only after explicit approval and a fresh history/diff review. No commit or push was made.
+3. Owner reviews the published feature branch and performs the authenticated post-fix VM inventory refresh described in BUG-M04-002; do not invoke lifecycle actions during that review.
 4. Do not begin M07 until M04–M06 are accepted.
 
 Spoken screen-reader/native-dialog output is NOT RUN because the user made it conditional on suitable tools and this session has no audio input. No human intervention is required to complete the software gate; the optional review procedure is documented in M06-ACCEPTANCE.md.

@@ -132,6 +132,7 @@ Kế hoạch này bám theo CyberLab Specification v2.0 trong `docs/architecture
 - [x] Before BUG-M04-002, authenticated read-only UI discovery persisted both local provider observations, three VMware VMs then classified `unknown`, one stopped VirtualBox VM and eight sync records; the operator-identified VMX maps to exactly one persisted row and the sync has an audit record. Post-fix host smoke confirms corrected states, but authenticated UI refresh is still blocked by Chrome activation failure. No lifecycle action or mock records were used.
 - [ ] Real VM lifecycle acceptance — **NOT RUN**; no VM action was run. Operator review against a disposable VM remains a separate gate.
 - [x] **BUG-M04-002:** corrected VMware stopped/suspended/unknown detection, Start/Resume GUI mode, UI state explanations, and unlinked VMware job availability. Read-only host smoke verified 2 stopped VMware records and 1 lock-ambiguous unknown record; regression tests cover state evidence and asset-independent action availability. Authenticated UI refresh is BLOCKED because Chrome could not be activated twice; no real VM state changed. M04 remains pending owner review.
+- [x] Final Git workflow: committed `63ba87a2957ef58f524929ec691829786ae7772d` and pushed new `feature/m04-hypervisors`; remote hash verified. No merge, force-push, tag or history rewrite.
 
 **Tiêu chí nghiệm thu:** fake tests cho kết quả/lỗi/timeout pass; input path/identifier nguy hiểm bị chặn; không có live VM action; trạng thái không biết được giữ unknown.
 

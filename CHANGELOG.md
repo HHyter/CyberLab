@@ -4,7 +4,7 @@ Project changes are recorded by milestone. Entries describe committed or locally
 
 ## Unreleased
 
-### Milestones 04–06 — Hypervisors, Inventory and Product UI (local / awaiting acceptance)
+### Milestones 04–06 — Hypervisors, Inventory and Product UI (feature branch published; acceptance pending)
 
 - Added typed VMware and VirtualBox adapters, a bounded shell-free command runner, conservative state normalization, and discovery through explicit configuration, PATH, Windows Registry and standard installation directories. The ignored local config points to the operator-supplied VMware executable and three inventory roots. Post-fix read-only smoke found 3 VMware entries (2 stopped from validated VMX evidence, 1 unknown due to a lock marker) and one VirtualBox observation `stopped`. No lifecycle command was issued.
 - Fixed **BUG-M04-002**: VMware stopped/suspended detection now requires validated inventory, VMX identity, checkpoint and lock evidence; absence from `vmrun list` alone never means stopped. Start/Resume now request GUI mode for VMware and VirtualBox, and the VM page explains why actions remain unavailable in Vietnamese. Actions are withheld when the provider itself is unavailable, even if a previously persisted VM observation is fresh. An authorized VMware VM can queue lifecycle work without an Asset link; RBAC, freshness, state, idempotency, concurrency and audit checks remain in place. One lock-marked real VMware VM intentionally remains unknown pending owner review.
@@ -22,6 +22,7 @@ Project changes are recorded by milestone. Entries describe committed or locally
 - Automated confirmation/cancellation, duplicate submission, session-expiry, request abort, timer cleanup and JobsPage effect-cleanup checks PASS. Spoken screen-reader/native-dialog announcements are NOT RUN because no suitable audio-input tool is available; this is conditional under the current instruction. Real VM lifecycle and import of real SQLite data remain NOT RUN under the current safety boundaries.
 - A local credential was exposed in diagnostic tool output and rotated with owner approval. Both API backends were restarted; the value is not present in repository files.
 - The authenticated post-fix provider refresh and owner review remain outstanding. M04–M06 are not marked accepted; no real VM lifecycle action ran.
+- Published `feature/m04-hypervisors` at commit `63ba87a2957ef58f524929ec691829786ae7772d` after staged diff, secret-pattern and history checks; the remote ref was verified at the same hash. No merge to `main` was performed.
 
 ### Milestone 03 — PostgreSQL and Authentication (accepted 2026-12-17)
 
