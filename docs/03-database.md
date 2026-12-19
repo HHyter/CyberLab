@@ -36,14 +36,16 @@ Các trường dưới đây bổ sung cho `id`, `created_at` và `updated_at` n
 | network_interfaces | vm_id FK, network_id FK, name |
 | ip_addresses | interface_id FK, network_id FK, address INET; U(network_id,address) |
 | resource_metrics | sampled_at, cpu_pct, ram_pct, disk_pct, disk_path |
-| security_agents | manager_key, external_id, vm_id FK nullable, name, status, last_seen; U(manager_key,external_id) |
-| security_alerts | manager_key, external_id, agent_id FK nullable, rule_id, rule_level, severity, description, source_ip/target_ip nullable INET, event_at, ingested_at, raw_json JSONB, triage_status; U(manager_key,external_id) |
-| incidents | title, description, priority, status, assignee_id FK nullable, creator_id FK nullable, auto_alert_id FK nullable U, resolution, resolved_at, closed_at |
-| incident_alerts | incident_id FK, alert_id FK, composite U |
-| incident_comments | incident_id FK, user_id FK, body |
-| incident_history | incident_id FK, actor_id FK nullable, from_status, to_status, reason |
-| security_policies | name U, min_rule_level, enabled, auto_incident |
-| notifications | user_id FK, alert_id FK nullable, incident_id FK nullable, kind, message, read_at nullable |
+| security_agents | manager_key, external_id, asset_id FK nullable, name, status, last_seen_at, observed_at, manager_version; U(manager_key,external_id) |
+| security_alerts | manager_key, external_id, agent_id FK nullable, agent_external_id/name, rule_id/level, severity, description, source_ip/target_ip INET nullable, event_at nullable, ingested_at, raw_json JSONB, raw_sha256, source_generation/offsets, triage_status; U(manager_key,external_id) |
+| security_source_checkpoints | manager_key PK, source_generation, byte_offset, observed_file_size, source_status, gap/initial-history flags, pending-line metadata, updated_at |
+| security_quarantine | manager_key, source_generation, offset_start/end, digest_sha256, reason, created_at; U(manager_key,source_generation,offset_start,offset_end) |
+| incidents | title, description, priority, status, assignee_id/creator_id FK nullable, auto_alert_id FK nullable U, trigger_policy_id FK nullable, resolution, resolved_at, closed_at, version |
+| incident_alerts | incident_id FK, alert_id FK, composite PK; immutable association actor/time |
+| incident_comments | incident_id FK, user_id FK, bounded body, created_at; append-only |
+| incident_history | incident_id FK, actor_id FK nullable, action, from/to status, reason, details_json JSONB, created_at; append-only |
+| security_policies | name U, description, min_rule_level, enabled, auto_incident, creator/updater FK nullable |
+| notifications | user_id FK, alert_id/incident_id FK nullable, kind, event_key U per user, payload_json JSONB, created_at, read_at; stable event identity |
 | audit_logs | actor_id FK nullable, action, entity_type, entity_id, result, details_json JSONB, request_id; append-only |
 | system_settings | key U, value_json JSONB (không chứa secrets) |
 | attack_scenarios | code U, title, description, expected_signal, enabled |
@@ -52,7 +54,9 @@ Các trường dưới đây bổ sung cho `id`, `created_at` và `updated_at` n
 | simulation_results | session_id FK U, detected, detection_latency_ms nullable, notification_latency_ms nullable, notes |
 | notification_preferences | user_id FK U, min_severity, sound_enabled |
 
-MVP có một role trên mỗi user; chưa tạo `user_roles` nhiều role. Chứng cứ incident dạng file được deferred. Collector checkpoint đặt trong `system_settings` và commit cùng batch ingest. Dùng `RESTRICT` cho tham chiếu audit; disable user và archive asset được tham chiếu. Raw alerts bất biến, chỉ triage được cập nhật. Retention phải cấu hình rõ.
+M11 thêm `event_key`, `uq_notifications_user_event_key` và index `(user_id, read_at, created_at, id)`. Migration backfill key từ incident/alert ID và kind; nếu dữ liệu cũ va chạm, migration dừng mà không xóa/gộp hàng. `notification_preferences` mặc định severity `low`, âm thanh tắt; ngưỡng chỉ ảnh hưởng notification mới, không xóa hay ẩn lịch sử. Runtime role có `SELECT, INSERT` và chỉ `UPDATE(read_at)` trên notifications; preference có `SELECT, INSERT` và chỉ update `min_severity`, `sound_enabled`, `updated_at`. Không có DELETE, quyền DDL, ownership hay membership kế thừa.
+
+MVP có một role trên mỗi user; chưa tạo `user_roles` nhiều role. Chứng cứ incident dạng file được deferred. Collector checkpoint lưu trong `security_source_checkpoints` và commit cùng batch ingest; malformed records chỉ lưu metadata/hash/bounds trong `security_quarantine`. Dùng `RESTRICT` cho tham chiếu alert/incident có lịch sử; disable user và archive asset được tham chiếu. Raw alerts và incident history/comments bất biến với runtime role; alert chỉ cho phép cập nhật cột triage. Retention phải cấu hình rõ.
 
 ## Bảng tương thích legacy trong giai đoạn chuyển đổi
 
@@ -79,3 +83,17 @@ Migration additive `20261218_01` thêm `assets.registration_source` với mặc 
 Runtime role được cấp đúng DML cần thiết trên bảng mới và `USAGE` trên sequence identity; không sở hữu schema/object, không có membership kế thừa, không tạo DDL, không sửa `alembic_version`, audit hoặc dữ liệu job ngoài quyền đã liệt kê trong migration. Migration owner và runtime role tiếp tục tách biệt. Kiểm thử M05 tạo schema ngẫu nhiên `m05_test_*` trong `cyberlab_test`, xác minh grants bằng runtime role và chỉ xóa schema test đó khi kết thúc.
 
 Ma trận quyền bổ sung được ghi rõ trong migration: `admin` nhận `inventory:manage`, `inventory:sync`, `jobs:read`; `operator` chỉ nhận `inventory:sync`, `jobs:read` để tiếp tục luồng vận hành VM hiện có; `viewer` không nhận quyền mới. Việc quản trị asset không được mở rộng sang operator.
+
+## M07–M10 schema extension and applied state
+
+Migration `20261218_02` adds the manager-namespaced agent/alert evidence, bounded source checkpoints and quarantine metadata. Migration `20261218_03` adds policies, incidents, alert associations, append-only comments/history and per-user notification intent. Both are forward-only and additive; they do not rewrite M03–M06 tables, import SQLite, or create live alert/incident rows. Revision validation uses Alembic's single linear graph and an existing database at `20261218_01` upgrades to `20261218_03`; a repeated app migration is a no-op at head.
+
+The test migration and complete PostgreSQL suite passed in isolated `cyberlab_test` schemas before the application migration. On 2026-12-19, after a verified local custom-format backup and the owner's instruction to resolve blocked work, `cyberlab` was upgraded from `20261218_01` to `20261218_03` with `cyberlab_migrator`. Post-migration verification confirmed the original 16 application-table row counts were unchanged, all 10 M07–M10 tables are empty, and runtime table/column grants satisfy the migration's least-privilege checks. No real Wazuh alert, incident or SQLite row was inserted. The backup is outside the repository in a protected `%LOCALAPPDATA%\CyberLab\backups` directory; sanitized size/hash and restore-list evidence are recorded in the M07–M10 test report.
+
+## M11–M12 additive schema (isolated verification)
+
+Revision `20261219_01` extends `20261218_03` with stable notification event identity and per-user notification preferences. Revision `20261219_02` adds `attack_scenarios`, `simulation_sessions`, `simulation_alerts` and `simulation_results`. These revisions are linear, PostgreSQL-only, additive and forward-only. They do not import SQLite rows, dispatch VM jobs, or insert live security evidence. `simulation_sessions` has distinct source/target constraints, valid status/timestamp checks, restricted foreign keys and a partial unique index allowing only one `running` session per target VM. Unknown result and latency fields remain nullable with explicit evidence provenance.
+
+The M11–M12 revisions were first exercised in disposable `cyberlab_test` schemas with separate runtime and migration roles. On 2026-12-19, after a verified custom-format backup and the owner's instruction to resolve blockers, the documented migration utility upgraded `cyberlab` from `20261218_03` to `20261219_02`. The 27 pre-existing table row counts were identical before and after. `notification_preferences`, notification rows and simulation rows are empty; `attack_scenarios` contains only the fixed `manual-evidence-review` catalog entry. No alert, incident, notification, simulation session or SQLite row was inserted. The local backup archive is `cyberlab_pre_m11_m12_20261219_0529.dump`; its checksum and archive verification are recorded in `docs/reports/m11-m14/TEST-RESULTS.md`.
+
+CSV reporting adds no data tables. A successful export is bounded to 5,000 rows, uses fixed columns and records only report kind, filter names and exported row count in append-only `audit_logs`. Raw JSON, hashes and credentials are excluded; spreadsheet formula prefixes are escaped.

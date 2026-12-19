@@ -1,5 +1,5 @@
 # REST and event contract
-> CyberLab API target contract. Product endpoints outside the active vertical slice remain planned; the M03 surface below describes implemented routes only.
+> CyberLab API contract. The route matrix includes implemented M03–M12 endpoints; remaining roadmap routes are specified separately.
 
 Base path là `/api/v1`; dùng JSON và UTC ISO8601. Public `GET /health` chỉ trả `{"status":"ok"}`, không lộ host, mode, paths hoặc secrets. List response có dạng `{items,total,page,page_size}`, mặc định 20 và tối đa 100; sort/filter phải allowlist. Error có dạng `{code,message,request_id,details?}`; dùng 401 khi chưa xác thực, 403 khi thiếu quyền, 404 khi không tồn tại, 409 khi conflict, 422 khi validation lỗi và 503 khi dependency unavailable. Không để lộ paths/secrets trong lỗi. OpenAPI được sinh từ typed schemas.
 | Route | Methods | Permission |
@@ -23,20 +23,32 @@ Base path là `/api/v1`; dùng JSON và UTC ISO8601. Public `GET /health` chỉ 
 | /security/agents/{id} | PATCH | analyst |
 | /security/alerts,/security/alerts/{id} | GET | read |
 | /security/alerts/{id} | PATCH | analyst triage only |
-| /incidents,/incidents/{id} | GET POST PATCH | read/analyst writes |
+  | /incidents | GET | Optional exact filter `incident_id` (positive signed 32-bit integer); `incidents:manage` receives the full incident page; `security:summary:read` receives only id, title, priority, status and timestamps |
+| /incidents | POST | `incidents:manage` |
+| /incidents/{id} | GET PATCH | `incidents:manage`; GET returns full detail, PATCH updates allowlisted metadata |
 | /incidents/{id}/alerts,/comments,/transition | POST | analyst |
 | /incidents/{id}/history | GET | read |
 | /policies,/policies/{id} | GET POST PATCH DELETE | admin |
-| /notifications | GET | own |
-| /notifications/{id}/read,/notifications/read-all | POST | own |
-| /notification-preferences | GET PATCH | own |
-| /scenarios,/scenarios/{id} | GET POST PATCH | read/analyst writes |
-| /simulations,/simulations/{id} | GET POST | read/analyst writes |
-| /simulations/{id}/start,/finish,/cancel,/alerts | POST | analyst |
+| /notifications | GET | `notifications:own`; stable pagination and unread count for current user only |
+| /notifications/{id}/read,/notifications/read-all | POST | `notifications:own` + CSRF/Origin; own rows only; idempotent |
+| /notification-preferences | GET PATCH | `notifications:own`; defaults `low` and sound off, applies to future notifications |
+| /api/v1/scenarios,/api/v1/scenarios/{id} | GET POST PATCH | `security:summary:read`; changes require `simulations:manage` + CSRF |
+| /api/v1/simulations,/api/v1/simulations/{id} | GET POST | read is summary-scoped/own-session; creation requires `simulations:manage` + CSRF |
+| /api/v1/simulations/{id}/start,/finish,/cancel,/alerts | POST | `simulations:manage` + CSRF; metadata only, never invokes a VM or command |
 | /audit-logs | GET | admin |
-| /reports/{kind}.csv | GET | admin/operator/analyst |
+| /api/v1/reports/{kind}.csv | GET | `reports:export` plus report-specific read permission |
 Admin inherits all. Viewer reads non-sensitive inventory and summaries; raw log access analyst/admin only. Operator cannot change security triage. Enforce ownership of notifications and sessions.
-VM action returns 202 {operation_id,status:"pending"}; job status queried separately. Prevent concurrent action per VM; graceful stop only, timeout fails without forced poweroff. Register body {hypervisor_id,identifier,name,group_id?}; identifier validated against approved inventory. Incident transition {to_status,reason,resolution?}. Alert filters severity, agent_id, rule_id, from, to, triage_status, source_ip. WebSocket /ws/events authenticated via same-origin HttpOnly session cookie; validate Origin; event {type:"notification.created",id,occurred_at,data:{notification_id,alert_id,severity,message}}. No raw log broadcast. Reconnect with backoff and REST reconciliation. Use same-origin Vite proxy in dev.
+VM action returns 202 {operation_id,status:"pending"}; job status queried separately. Prevent concurrent action per VM; graceful stop only, timeout fails without forced poweroff. Register body {hypervisor_id,identifier,name,group_id?}; identifier validated against approved inventory. Incident transition {to_status,reason,resolution?}. Alert filters severity, agent_id, rule_id, from, to, triage_status, source_ip. WebSocket `/ws/events` requires the same-origin HttpOnly session cookie and allowed Origin; session and permission are revalidated at heartbeat and before every event. Event `{type:"notification.created",id,occurred_at,data:{notification_id,incident_id,alert_id,severity,message}}` contains sanitized text only. Connection counts and per-client queues are bounded. REST is the durable source of truth; the browser reconnects with backoff and reconciles paginated history/unread count. `read-all` updates only rows at or below its statement high-water mark. Use same-origin Vite WebSocket proxy in development.
+
+`GET /api/v1/security/alerts` accepts exact allowlisted filters positive `alert_id`, `severity`, positive `agent_id`, `rule_id`, `source_ip`, `triage_status`, and inclusive `from`/`to` RFC3339 timestamps with an explicit UTC offset. Time filters apply to source `event_at`; records without a known event time do not match a time range. New clients should use `triage_status`; `status` remains a compatibility alias. Invalid IDs/IPs, naive timestamps, conflicting status aliases, and reversed time ranges return 422. `GET /api/v1/security/alerts/{id}` returns the same allowlisted safe alert schema as the list and requires `security:raw:read`; raw JSON/digests are never returned.
+
+CSV export supports `assets` (`search`, `asset_type`), `alerts` (`severity`, `triage_status`, `from`, `to`) and `incidents` (`status`) only. Every export is capped at 5,000 rows, emits fixed allowlisted columns and uses a static timestamped filename. Spreadsheet formula prefixes, including control/space-prefix cases, are escaped. `alerts` additionally requires `security:raw:read`; `incidents` requires `security:summary:read`; all exports require `reports:export`. Successful exports append a sanitized `report.export` audit record. Raw Wazuh payloads and digest fields are excluded.
+
+Simulation endpoints persist manual experiment metadata only. A planned session identifies two distinct inventory VMs; state transitions are audited and never dispatch VM jobs. Result values remain nullable/unknown unless recorded with an explicit evidence source. Alert association is manual and stores a reviewer reason; it does not infer causality. Session lists are owner-scoped except for `simulations:manage` roles. No endpoint or UI action runs an attack payload.
+
+`PATCH /incidents/{id}` updates only the allowlisted metadata fields `title`, `description`, and `priority`; at least one field is required. It increments the incident version and appends audit/history. It cannot change status, actor, assignee, alert evidence, or delete an incident; those use their dedicated contracts.
+
+The incident list has two permission-filtered response schemas. `security:summary:read` receives a safe summary only and cannot request detail, comments, assignment, history or alert associations. `incidents:manage` receives the full page and may use the analyst workflow. The frontend does not request assignees or incident detail for summary-only users.
 
 ## Implemented M03 routes
 
@@ -52,7 +64,7 @@ VM action returns 202 {operation_id,status:"pending"}; job status queried separa
 | `/api/v1/users/{id}` | PATCH, DELETE | `users:manage` + CSRF; update profile/role/status; DELETE is soft-disable and revokes sessions. |
 | `/api/v1/roles`, `/api/v1/permissions` | GET | `roles:read`; seeded role-permission matrix. |
 | `/api/v1/roles/{id}` | PATCH | `roles:manage` + CSRF; update a non-admin role's permission codes; built-in admin role is immutable. |
-| `/api/v1/audit-logs` | GET | `audit:read`; paginated authentication, user, and role audit records. |
+| `/api/v1/audit-logs` | GET | `audit:read`; paginated audit records with exact `actor_id`, `action`, `entity_type`, and `result` filters plus inclusive timezone-aware RFC3339 `from`/`to` filters on `created_at`. |
 
 ## Implemented M04 routes
 
@@ -80,7 +92,7 @@ Provider errors use stable codes such as `provider_missing`, `provider_timeout`,
 | `/api/v1/jobs/{job_id}` | GET | `jobs:read`; state and sanitized result. |
 | `/api/v1/jobs/vms/{vm_id}` | POST | `vm:operate` + CSRF; requires a fresh compatible observation/capability, persists job, returns 202; optional `Idempotency-Key`. |
 | `/api/v1/jobs/{job_id}/cancel` | POST | `vm:operate` + CSRF; queued jobs only; cancellation before dispatch. |
-| `/api/v1/audit-logs` | GET | `audit:read`; page, exact action, entity type and result filters; no credential, raw command output or host path fields. |
+| `/api/v1/audit-logs` | GET | `audit:read`; page, exact `actor_id`, action, entity type and result filters; inclusive RFC3339 `from`/`to` filters require a UTC offset and apply to `created_at`. Naive timestamps, reversed ranges and invalid actor IDs return 422. No credential, raw command output or host path fields are returned. |
 | `/api/v1/dashboard` | GET | `inventory:read`; counts persisted M05 VM observations, stale/unknown counts, existing alert totals, and current Windows host measurements. |
 | `/api/v1/monitoring/host` | GET | `inventory:read`; current host CPU/memory/storage measurements plus the same PostgreSQL VM inventory used by Overview and Virtual machines. Null configured resources remain unknown; configured allocation is separate from running allocation and actual host utilization. |
 

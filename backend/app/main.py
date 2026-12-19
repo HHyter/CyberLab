@@ -16,6 +16,7 @@ from .api.router import api_router
 from .api.v1.dependencies import AuthAPIError
 from .core.config import ALLOWED_ORIGINS
 from .core.settings import get_settings
+from .realtime.websocket import router as realtime_router
 
 
 def create_app(database_initializer: Callable[[], None] | None = None) -> FastAPI:
@@ -32,12 +33,17 @@ def create_app(database_initializer: Callable[[], None] | None = None) -> FastAP
         if worker_enabled not in {"true", "false"}:
             raise RuntimeError("CYBERLAB_JOB_WORKER_ENABLED must be true or false.")
         interval_value = os.environ.get("CYBERLAB_INVENTORY_SYNC_SECONDS", "").strip()
-        if worker_enabled == "true" or interval_value:
-            from .api.v1.hypervisors import get_hypervisor_service
+        security_worker_enabled = os.environ.get("CYBERLAB_SECURITY_COLLECTOR_ENABLED", "false").strip().casefold()
+        if security_worker_enabled not in {"true", "false"}:
+            raise RuntimeError("CYBERLAB_SECURITY_COLLECTOR_ENABLED must be true or false.")
+        if worker_enabled == "true" or interval_value or security_worker_enabled == "true":
             from .database.engine import get_session_factory
 
             session_factory = get_session_factory()
-            hypervisors = get_hypervisor_service()
+            if worker_enabled == "true" or interval_value:
+                from .api.v1.hypervisors import get_hypervisor_service
+
+                hypervisors = get_hypervisor_service()
             if worker_enabled == "true":
                 from .services.jobs import VMJobWorker
 
@@ -52,6 +58,17 @@ def create_app(database_initializer: Callable[[], None] | None = None) -> FastAP
                     raise RuntimeError("CYBERLAB_INVENTORY_SYNC_SECONDS must be an integer.") from exc
                 reconciler = InventoryReconciler(session_factory, hypervisors, interval_seconds=interval_seconds)
                 background.append(asyncio.create_task(reconciler.serve(stop), name="cyberlab-inventory-reconciler"))
+            if security_worker_enabled == "true":
+                from .integrations.wazuh import WazuhConfigurationError, WazuhSettings
+                from .workers.security_collector import SecurityCollectorWorker
+
+                settings = WazuhSettings.from_env()
+                if settings.status != "configured_unverified":
+                    raise WazuhConfigurationError(
+                        "Wazuh collector is enabled but the read-only API and SFTP trust settings are incomplete."
+                    )
+                collector = SecurityCollectorWorker(session_factory)
+                background.append(asyncio.create_task(collector.serve(stop), name="cyberlab-security-collector"))
         try:
             yield
         finally:
@@ -139,6 +156,7 @@ def create_app(database_initializer: Callable[[], None] | None = None) -> FastAP
         )
 
     application.include_router(api_router)
+    application.include_router(realtime_router)
     return application
 
 

@@ -1,0 +1,2 @@
+# CyberLab M11–M14 — Autonomous V3
+37 tickets: 10 notification, 12 UI integration, 8 test/fix and 7 delivery. Follow GOAL-M11-M14; read SOURCES, CONTRACTS, AUTONOMOUS-V3, GATES, DEPENDENCIES, BACKLOG and OWNER-APPROVAL. This is a proposed planning package, not implementation or live acceptance evidence. Root START-GOAL.txt is a short /goal command. Preserve M07–M10 files and current owner-approved work.

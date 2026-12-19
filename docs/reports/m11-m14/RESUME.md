@@ -1,0 +1,14 @@
+# Resume checkpoint — 2026-12-19 08:40 UTC
+
+- Active scope: owner-authorized combined M11–M14 Autonomous V3 goal. Do not start M15.
+- Accepted baseline: M00 and M03–M06. M07–M10 remain unaccepted and retain guest/Wazuh/source/UAT blockers.
+- Current branch `feature/m07-wazuh`, HEAD `7c9dba72ba2da793c4baa58a03b7adbedb7b030d`; it is an ancestor of `origin/main` (`ea542de524a27b832b0d0b09d6425cf0a84c2565`). The remote feature ref does not exist. Working tree has 199 unstaged paths (34 modified tracked, 165 untracked); no commit, push, merge, tag, rewrite or staging occurred.
+- Application database remains `cyberlab` revision `20261219_02`. No migration, import, live alert/incident/notification write, VM power operation, Wazuh install or network change occurred in this run. PostgreSQL remains loopback-only.
+- Notification links now retain exact incident/alert IDs. The incident list API filters bounded `incident_id`; managers load authorized detail, while viewers receive only safe summaries. Exact link/API/RBAC/validation tests pass.
+- M11–M14 tickets: 29 VERIFIED / 4 IMPLEMENTED / 4 BLOCKED. The 112 individual assertions reconcile to 97 PASS / 15 BLOCKED / 0 FAIL / 0 NOT RUN. Owner acceptance remains PENDING.
+- Workspace backend and extracted r5/r6 backend each passed 153 tests + 13 subtests on distinct loopback roles in `cyberlab_test`. Extracted r6 includes credential-free URL test fixtures. Frontend r5 passed clean `npm ci` (180 packages), 50/50 tests, whole-source typecheck, lint, 1,617-module build and `npm audit` (0 vulnerabilities); latest workspace after simulation timeline fix passed 51/51, typecheck/lint and 1,618-module build. See `TEST-RESULTS.md`.
+- Candidate r6 SHA-256 `fd267fccf2668867f3dabe9a827253715d30fdedfb2e153ec4e28f38776bcf5d`; clean full suite and manifest checks passed. Final report-complete r12 archive is at `logs/releases/cyberlab-m11-m14-rc-20261219-r12.zip`; its ignored `.sha256` sidecar is authoritative for the final archive digest.
+- Final high-confidence scan covered 385 non-ignored project files: 0 matches and 0 database/VM/`.env` artifacts. `git diff --check` and cached diff check pass; 0 staged paths.
+- The final local runtime smoke found and corrected a stale API process: after read-only confirmation of no queued/running VM jobs and exact PID identity, tracked services were restarted; Health/OpenAPI/UI/loopback checks pass and job counts remained unchanged.
+- Remaining gates require genuine guest facts/isolation, approved Wazuh source and one real benign event, recipient choice, browser/keyboard/responsive and screen-reader UAT, owner acceptance and a separate Git publication decision. Procedures are in `BLOCKERS.md`, `OWNER-UAT.md`, `OWNER-APPROVAL.md` and `M07-M14-LIVE-INTEGRATION-PLAN.md`.
+- Resume only for these external gates or owner review. Do not repeat completed suites without source changes, do not operate real VMs or `cyberlab`, and do not start M15.

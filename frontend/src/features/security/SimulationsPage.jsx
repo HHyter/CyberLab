@@ -1,0 +1,154 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { api } from '../../services/api.js';
+import { errorMessage, isAbortError } from '../../utils/errors.js';
+import { formatSimulationTimestamp } from './simulationFormatters.js';
+
+/** @typedef {{id:number,code:string,title:string,description:string,expected_signal:string,enabled:boolean}} Scenario */
+/** @typedef {{id:number,provider:string,name:string,display_name:string|null,observed_status:string,stale:boolean}} VMOption */
+/** @typedef {{id:number,scenario_id:number,scenario_title:string,user_id:number,status:'planned'|'running'|'completed'|'cancelled',source_vm_id:number,source_vm_name:string,target_vm_id:number,target_vm_name:string,started_at:string|null,ended_at:string|null,created_at:string,alerts:{alert_id:number,rule_id:string,severity:string,event_at:string|null,match_method:string,match_reason:string,linked_at:string}[],result:{detected:boolean|null,detection_latency_ms:number|null,notification_latency_ms:number|null,evidence_source:string,notes:string|null}|null}} Simulation */
+
+const unknownValue = 'Unknown';
+
+/** @param {{canManage:boolean}} props */
+function SimulationsPage({ canManage }) {
+  const [scenarios, setScenarios] = useState(/** @type {Scenario[]} */ ([]));
+  const [vms, setVms] = useState(/** @type {VMOption[]} */ ([]));
+  const [sessions, setSessions] = useState(/** @type {Simulation[]} */ ([]));
+  const [scenarioId, setScenarioId] = useState('');
+  const [sourceId, setSourceId] = useState('');
+  const [targetId, setTargetId] = useState('');
+  const [alertIds, setAlertIds] = useState(/** @type {Record<number,string>} */ ({}));
+  const [reasons, setReasons] = useState(/** @type {Record<number,string>} */ ({}));
+  const [busy, setBusy] = useState('');
+  const actionInFlightRef = useRef(false);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(/** @param {AbortSignal} [signal] */ async (signal) => {
+    setLoading(true);
+    try {
+      const [scenarioData, vmData, sessionData] = await Promise.all([
+        api('/api/v1/scenarios', { signal }),
+        api('/api/v1/vms?page=1&page_size=100', { signal }),
+        api('/api/v1/simulations?page=1&page_size=100', { signal }),
+      ]);
+      if (signal?.aborted) return;
+      setScenarios(/** @type {Scenario[]} */ (scenarioData));
+      setVms(/** @type {{items:VMOption[]}} */ (vmData).items);
+      setSessions(/** @type {{items:Simulation[]}} */ (sessionData).items);
+      setError('');
+    } catch (cause) {
+      if (!isAbortError(cause)) setError(errorMessage(cause, 'Simulation data could not be loaded from the API.'));
+    } finally {
+      if (!signal?.aborted) setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
+  }, [load]);
+
+  /** @param {import('react').FormEvent<HTMLFormElement>} event */
+  async function createSession(event) {
+    event.preventDefault();
+    if (!canManage || actionInFlightRef.current || !scenarioId || !sourceId || !targetId || sourceId === targetId) return;
+    actionInFlightRef.current = true;
+    setBusy('create');
+    setError('');
+    try {
+      await api('/api/v1/simulations', {
+        method: 'POST',
+        body: JSON.stringify({ scenario_id: Number(scenarioId), source_vm_id: Number(sourceId), target_vm_id: Number(targetId) }),
+      });
+      await load();
+    } catch (cause) {
+      setError(errorMessage(cause, 'The recording session could not be created.'));
+    } finally {
+      actionInFlightRef.current = false;
+      setBusy('');
+    }
+  }
+
+  /** @param {Simulation} simulation @param {'start'|'finish'|'cancel'} action */
+  async function transition(simulation, action) {
+    const messages = {
+      start: 'Start a manual simulation record? CyberLab stores metadata only and does not start a VM or execute attack commands.',
+      finish: 'Finish this session and record an unknown result when no verified evidence is available?',
+      cancel: 'Cancel this recording session?',
+    };
+    if (!canManage || actionInFlightRef.current || !window.confirm(messages[action])) return;
+    actionInFlightRef.current = true;
+    setBusy(`${action}-${simulation.id}`);
+    setError('');
+    try {
+      const body = action === 'finish' ? { result: { evidence_source: 'unknown' } } : undefined;
+      await api(`/api/v1/simulations/${simulation.id}/${action}`, {
+        method: 'POST',
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      });
+      await load();
+    } catch (cause) {
+      setError(errorMessage(cause, 'The recording session could not be updated.'));
+    } finally {
+      actionInFlightRef.current = false;
+      setBusy('');
+    }
+  }
+
+  /** @param {Simulation} simulation */
+  async function linkAlert(simulation) {
+    const alertId = Number(alertIds[simulation.id]);
+    const reason = (reasons[simulation.id] || '').trim();
+    if (!canManage || actionInFlightRef.current || !Number.isSafeInteger(alertId) || alertId < 1 || !reason) return;
+    actionInFlightRef.current = true;
+    setBusy(`link-${simulation.id}`);
+    setError('');
+    try {
+      await api(`/api/v1/simulations/${simulation.id}/alerts`, {
+        method: 'POST',
+        body: JSON.stringify({ alert_id: alertId, match_method: 'manual', match_reason: reason }),
+      });
+      setAlertIds((current) => ({ ...current, [simulation.id]: '' }));
+      setReasons((current) => ({ ...current, [simulation.id]: '' }));
+      await load();
+    } catch (cause) {
+      setError(errorMessage(cause, 'The alert could not be linked.'));
+    } finally {
+      actionInFlightRef.current = false;
+      setBusy('');
+    }
+  }
+
+  if (loading) return <div className="slice-loading" role="status">Loading simulation data…</div>;
+  return <div className="slice-page">
+    <header className="slice-page-heading"><div><p className="slice-eyebrow">SECURITY VALIDATION</p><h1>Simulation evidence</h1><p className="slice-muted">Plan sessions, record observations and link existing evidence. This interface does not run payloads, commands or network actions, and does not control VMs.</p></div><span className="slice-count">{sessions.length} sessions</span></header>
+    {error && <div className="slice-alert" role="alert">{error}</div>}
+    {!canManage && <div className="slice-panel"><p className="slice-muted">Your account can view only sessions that you created.</p></div>}
+    {canManage && <section className="slice-panel">
+      <div className="slice-panel-heading"><div><h2>Plan a recording session</h2><p>Planning does not change VM state.</p></div></div>
+      <form className="slice-form" onSubmit={createSession}>
+        <label>Scenario<select required value={scenarioId} onChange={(event) => setScenarioId(event.target.value)}><option value="">Select a scenario</option>{scenarios.filter((item) => item.enabled).map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
+        <label>Source VM<select required value={sourceId} onChange={(event) => setSourceId(event.target.value)}><option value="">Select a source VM</option>{vms.map((item) => <option key={item.id} value={item.id}>{item.display_name || item.name} · {item.provider} · {item.observed_status}{item.stale ? ' · stale' : ''}</option>)}</select></label>
+        <label>Target VM<select required value={targetId} onChange={(event) => setTargetId(event.target.value)}><option value="">Select a target VM</option>{vms.filter((item) => String(item.id) !== sourceId).map((item) => <option key={item.id} value={item.id}>{item.display_name || item.name} · {item.provider} · {item.observed_status}{item.stale ? ' · stale' : ''}</option>)}</select></label>
+        <button className="slice-primary" type="submit" disabled={Boolean(busy) || sourceId === targetId}>Create recording session</button>
+      </form>
+    </section>}
+    <section className="slice-panel"><div className="slice-panel-heading"><div><h2>Sessions and evidence</h2><p>Results and timings without verified evidence remain unknown.</p></div><button className="slice-button" type="button" onClick={() => void load()} disabled={Boolean(busy)}>Refresh</button></div>
+      {!sessions.length ? <div className="slice-state">No recording sessions match this account.</div> : <div className="slice-simulation-list">{sessions.map((simulation) => <article className="slice-simulation-card" key={simulation.id}>
+        <div className="slice-simulation-heading"><div><h3>{simulation.scenario_title}</h3><span className="slice-role-tag">{simulation.status}</span></div><span className="slice-muted">Session #{simulation.id}</span></div>
+        <dl className="slice-definition"><div><dt>Recorded source VM</dt><dd>{simulation.source_vm_name}</dd></div><div><dt>Recorded target VM</dt><dd>{simulation.target_vm_name}</dd></div><div><dt>Started / ended (UTC)</dt><dd>{formatSimulationTimestamp(simulation.started_at)} / {formatSimulationTimestamp(simulation.ended_at)}</dd></div><div><dt>Detected</dt><dd>{simulation.result?.detected == null ? unknownValue : simulation.result.detected ? 'Yes' : 'No'}</dd></div><div><dt>Detection latency</dt><dd>{simulation.result?.detection_latency_ms == null ? unknownValue : `${simulation.result.detection_latency_ms} ms`}</dd></div><div><dt>Notification latency</dt><dd>{simulation.result?.notification_latency_ms == null ? unknownValue : `${simulation.result.notification_latency_ms} ms`}</dd></div><div><dt>Evidence source</dt><dd>{simulation.result?.evidence_source || unknownValue}</dd></div></dl>
+        {simulation.alerts.length > 0 && <div><h4>Manually linked alerts</h4><ul>{simulation.alerts.map((alert) => <li key={alert.alert_id}>Alert #{alert.alert_id} · {alert.rule_id} · {alert.severity} · Event time {formatSimulationTimestamp(alert.event_at)} · Linked {formatSimulationTimestamp(alert.linked_at)} · Match method: {alert.match_method} · Reason: {alert.match_reason}</li>)}</ul></div>}
+        {canManage && <div className="slice-row-actions slice-simulation-actions">
+          {simulation.status === 'planned' && <button className="slice-link" disabled={Boolean(busy)} onClick={() => void transition(simulation, 'start')}>Start recording</button>}
+          {simulation.status === 'running' && <button className="slice-link" disabled={Boolean(busy)} onClick={() => void transition(simulation, 'finish')}>Finish with unknown result</button>}
+          {(simulation.status === 'planned' || simulation.status === 'running') && <button className="slice-link danger" disabled={Boolean(busy)} onClick={() => void transition(simulation, 'cancel')}>Cancel</button>}
+          {(simulation.status === 'running' || simulation.status === 'completed') && <form className="slice-inline-form" onSubmit={(event) => { event.preventDefault(); void linkAlert(simulation); }}><label>Alert ID<input aria-label={`Alert ID for session ${simulation.id}`} inputMode="numeric" value={alertIds[simulation.id] || ''} onChange={(event) => setAlertIds((current) => ({ ...current, [simulation.id]: event.target.value }))} /></label><label>Manual link reason<input maxLength={1000} value={reasons[simulation.id] || ''} onChange={(event) => setReasons((current) => ({ ...current, [simulation.id]: event.target.value }))} /></label><button className="slice-button" disabled={Boolean(busy) || !(reasons[simulation.id] || '').trim()}>Link alert</button></form>}
+        </div>}
+      </article>)}</div>}
+    </section>
+  </div>;
+}
+
+export default SimulationsPage;

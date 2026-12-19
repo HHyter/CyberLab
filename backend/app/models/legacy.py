@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from sqlalchemy import DateTime, Integer, String, Text, func
+from sqlalchemy import DateTime, Index, Integer, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -28,6 +28,7 @@ class LegacyVM(Base):
 
 class LegacyAlert(Base):
     __tablename__ = "legacy_alerts"
+    __table_args__ = (Index("ix_legacy_alerts_status_created_at", "status", "created_at"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     source_key: Mapped[str | None] = mapped_column(String(255), nullable=True, unique=True)
@@ -43,6 +44,7 @@ class LegacyAlert(Base):
 
 class LegacyAuditLog(Base):
     __tablename__ = "legacy_audit_logs"
+    __table_args__ = (Index("ix_legacy_audit_logs_created_at", "created_at"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     actor: Mapped[str] = mapped_column(Text, nullable=False)

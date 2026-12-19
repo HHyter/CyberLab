@@ -4,14 +4,22 @@ Kế hoạch này bám theo CyberLab Specification v2.0 trong `docs/architecture
 
 ## Tổng trạng thái
 
+**Cập nhật hiện hành 2026-12-19:** M00 và M03–M06 vẫn ACCEPTED. M07–M10 và M11–M14 chưa được owner nghiệm thu; guest/Wazuh thật, browser/accessibility UAT và Git publication vẫn còn BLOCKED/PENDING. Database `cyberlab` ở `20261219_02`; không import SQLite hoặc ghi alert/incident/notification/simulation giả. Đối chiếu trực tiếp 112 assertion rows cho kết quả 97 PASS, 15 BLOCKED, 0 FAIL/NOT RUN; ticket status là 29 VERIFIED, 4 IMPLEMENTED, 4 BLOCKED. Extracted r6 backend đạt 153 tests + 13 subtests trên `cyberlab_test`; extracted r5 frontend đạt `npm ci`, 50/50, typecheck, lint, build 1,617 modules và audit 0 vulnerabilities. Report-complete r12 đã qua manifest/path/hash/source review; high-confidence scan 385 files có 0 matches. No stage/commit/push, production migration, live VM operation or M15.
+
+**Rà soát chéo 2026-12-18 23:27 UTC:** M00 và M03–M06 vẫn được nghiệm thu. M02 clean environment/tooling từng NOT RUN đã được xác minh bổ sung bằng venv Python tạm và frontend copy cô lập. Ubuntu đã được start/soft-stop theo phạm vi read-only đã duyệt; Kali VirtualBox direct start thành công, ACPI không dừng guest nên đã dùng savestate. Kali hiện `saved` (không chạy, không poweroff) và sẽ resume lần tới. Guest login không được mở; M01/M07/M08 OS facts và network isolation vẫn BLOCKED. M07–M10 live gates, migration thật, owner UAT và Git publish còn chặn; M11 chưa bắt đầu. Rà soát test evidence chuyển M09-010 và M10-003 sang VERIFIED.
+
 - [x] **M00 — Architecture Standardization & Documentation Synchronization:** tài liệu đã được nghiệm thu và commit `5a58d48` đã push lên `feature/m00-architecture` ngày 2026-12-17; nhánh dựa trên `origin/main`, không force-push/merge.
 - [x] **M01 — Infrastructure:** hoàn tất khảo sát chỉ đọc ngày 2026-12-17; báo cáo inventory chi tiết được giữ local/ignored theo quy tắc bảo vệ dữ liệu VM.
 - [x] **M02 — Project Bootstrap:** hoàn tất bootstrap trên `feature/m02-bootstrap`; commit và push đã hoàn thành.
 - [x] **M03 — PostgreSQL, Authentication and Access Management:** **ACCEPTED** bởi project owner ngày 2026-12-17; giữ M03 làm baseline đã duyệt cho M04–M06. Xem `docs/acceptance/M03-acceptance-report.md`.
-- [x] **M04 — Hypervisor Integration — ACCEPTED 2026-12-18:** software gate VERIFIED; latest read-only smoke found 3 VMware VMs and 1 VirtualBox VM with stopped evidence; provider inventory complete. No real VM lifecycle action ran.
+- [x] **M04 — Hypervisor Integration — ACCEPTED 2026-12-18:** software gate VERIFIED; latest read-only smoke found 3 VMware VMs and 1 VirtualBox VM with stopped evidence; provider inventory complete. CyberLab lifecycle acceptance remains unverified. Later diagnostics started Ubuntu once for read-only inspection and directly started Kali successfully; ACPI did not stop Kali, so it is now saved and will resume next time. The app/API lifecycle path was not invoked.
 - [x] **M05 — VM and Asset Management — ACCEPTED 2026-12-18:** migrations `20261217_03` and owner-approved `20261218_01` are applied to `cyberlab`; post-migration schema, all 16 table row counts and runtime least-privilege grants were verified.
 - [x] **M06 — Product UI Integration and Accessibility — ACCEPTED 2026-12-18:** full-source frontend typecheck/ESLint, 26 tests, production build (1607 modules), and isolated browser asset/dashboard workflows passed. Spoken screen-reader output and real VM lifecycle remain NOT RUN for the documented tool/safety boundaries.
-- [ ] **M07–M14:** chưa bắt đầu.
+- [ ] **M07–M10:** software regression remains PASS; live/owner gates remain open for guest authentication/OS/isolation, Wazuh source evidence, authenticated owner UAT and actual screen-reader speech. `cyberlab` is now at `20261219_02` after the separately recorded M11/M12 additive migration; the M07–M10 security/incident tables still contain no imported or fabricated live evidence. M07–M10 are not owner-accepted. See `docs/reports/m07-m10/OVERNIGHT-HANDOVER.md` and `TEST-RESULTS.md`.
+- **M07–M10 resource gate update:** resumed read-only sample at 15:52:33 UTC had 2.18 GiB free and 88.1% CPU mean; it did not refresh provider/service/disk state. The margin is unstable after the 15:43 reading fell below 2 GiB, so builds and full suites remain deferred.
+- **M07–M10 sequential regression update:** after a fresh 4.90 GiB preflight, backend pytest passed 144 tests + 13 subtests, 1 warning, exit 0 (74.99 s). Post-run RAM was 5.42 GiB, but three brief CPU samples were 100%; no further CPU-heavy validation started.
+- **CPU resource note:** at 22:23:58 UTC free RAM was 6.29 GiB; at 22:24:39 UTC total CPU remained 100% and read-only process counters identified `MsMpEng` as the highest process. No Python/pytest process remained and nothing was stopped. Defer builds/CPU-heavy checks while this continues.
+- **M07–M10 final software regression rerun:** after CPU eased (Processor(_Total) 10.9–11.4% at 22:35:58–22:36:00 UTC), isolated frontend `npm ci`, full application JS/JSX typecheck, lint, 38 tests, production build (1,612 modules), and backend full pytest all passed sequentially. Backend: 144 passed + 13 subtests, 1 deprecation warning, exit 0 in 34.97 s. Post-suite RAM 6.96 GiB, CPU 2.0%; latest provider check remains read-only with no VMs running and no Wazuh Windows service. See the M07–M10 handover.
 
 ## M00 — Architecture Standardization & Documentation Synchronization
 
@@ -161,7 +169,7 @@ Kế hoạch này bám theo CyberLab Specification v2.0 trong `docs/architecture
 - [x] `npm ci` — isolated lockfile install passed (180 packages, 181 audited, 0 vulnerabilities); after correcting the local generated-dependency ACL, repo-local `npm ci --prefix frontend --no-audit --no-fund` also passed with 180 packages and no lockfile changes. Recovery and live startup evidence are in `docs/reports/overnight/RECOVERY-LOG.md` and `TEST-RESULTS.md`.
 - [ ] Actual screen-reader speech/native-dialog announcement — NOT RUN (conditional); Narrator is installed, but audio capture is unsupported in this model session. No human intervention is required for the software gate. Optional manual review procedure is documented in the acceptance report.
 - [x] Apply M05 migrations to existing cyberlab — PASS after separate owner approvals and verified local backups; final revision `20261218_01`; no SQLite import.
-- [ ] Real VM lifecycle acceptance — NOT RUN; no VM state changed under the explicit no-power-change boundary.
+- [ ] CyberLab real VM lifecycle acceptance — NOT RUN. Direct VBoxManage Kali start succeeded, but ACPI did not stop it and a saved state was used for safe cleanup. The app/API job workflow was not invoked; the guest resumes from saved state on its next start.
 
 **Tiêu chí nghiệm thu:** end-to-end UI/API workflows, automated checks and accessibility/manual review; project owner accepted M04–M06 on 2026-12-18. Migrations `20261217_03` and `20261218_01` are deployed to `cyberlab`. Spoken screen-reader output and real VM lifecycle remain NOT RUN; real SQLite import also remains NOT RUN and requires separate approval. These limitations do not revoke the recorded milestone acceptance.
 
@@ -169,96 +177,102 @@ Kế hoạch này bám theo CyberLab Specification v2.0 trong `docs/architecture
 
 - [x] **ENH-M05-M06-001:** explicit VM–Asset create/link/unlink/details flows, nullable guest/resource data, atomic linking, one-to-one/RBAC/audit enforcement and migration `20261218_01` verified in isolated PostgreSQL schemas and applied to `cyberlab` after approval. All 16 table counts were preserved. Write-flow browser verification used a disposable test schema; the subsequent live authenticated Dashboard and Host Resources pages were checked read-only. Four VMs lack configured capacity metadata and are shown as Unknown. Bulk registration is deferred.
 - [x] **ENH-M04-M06-002:** dashboard, VM inventory and Host Resources use canonical PostgreSQL inventory; missing resource metadata stays unknown; uncertain jobs get read-only reconciliation without replay; alerts/network/audit UX and responsive/keyboard safeguards reviewed. Latest safe backend/frontend suites and host smoke pass.
-- [x] **Owner acceptance:** project owner accepted M04–M06 on 2026-12-18. Real VM power changes and real SQLite import remain NOT RUN under their separate approval boundaries. Do not start M07.
+- [x] **Owner acceptance:** project owner accepted M04–M06 on 2026-12-18. Real VM power changes and real SQLite import remain NOT RUN under their separate approval boundaries. M07 had not started at the time of this acceptance; the owner later authorized the combined M07–M10 goal tracked below.
 
 ## M07 — Wazuh Deployment
 
 **Branch:** `feature/m07-wazuh`
 
-- [ ] Xác minh supported Wazuh version và manager/agent OS bằng nguồn chính thức.
-- [ ] Xác minh disk/resource budget và phương án OS thay thế nếu cần.
-- [ ] Chỉ deploy manager sau khi người dùng duyệt thay đổi guest/software.
-- [ ] Không triển khai Indexer/Dashboard trong MVP.
+- [x] Nghiên cứu release/OS/dependency từ tài liệu chính thức; ghi rõ Wazuh 5.0 yêu cầu Indexer credential/cert và tối thiểu 8 GB RAM/4 CPU cho Manager.
+- [x] Đo host Windows 16 GB và ghi dung lượng trống thực tế; phương án Wazuh Manager trên host/guest hiện có không đạt headroom an toàn.
+- [x] Thêm cấu hình read-only Wazuh, TLS CA, SSH pinned host key, timeout/bounds; collector tắt mặc định, không có credential mẫu.
+- [x] Tạo runbook/approval bundle; không cài Manager/Indexer, không thay đổi VM hoặc firewall.
+- [ ] Live Manager/health gate: **BLOCKED** — chưa chọn guest OS được hỗ trợ, chưa có đủ headroom và các thao tác cài đặt/VM đang chờ phê duyệt.
 
-**Tiêu chí nghiệm thu:** deployment tương thích có bằng chứng; manager health xác minh được; không phơi backend ra guest; mọi VM change được duyệt trước.
+**Trạng thái M07:** software integration VERIFIED; live deployment và owner acceptance PENDING/BLOCKED. Xem `docs/reports/m07-m10/M07-ACCEPTANCE.md`.
 
 ## M08 — Security Agent and Lab
 
 **Branch:** `feature/m08-security-lab`
 
-- [ ] Chốt topology Metasploitable2 và phạm vi thử nghiệm với người dùng.
-- [ ] Kiểm tra cô lập/no forwarding trước khi agent/lab changes.
-- [ ] Enroll agent được duyệt và xác minh status/heartbeat từ Wazuh.
-- [ ] Thực hiện một benign event thủ công đã được duyệt; không attack automation.
+- [ ] Topology Metasploitable2 và isolation end-to-end: **BLOCKED** — sơ đồ/topology có mâu thuẫn; không đổi network hoặc VM.
+- [x] Có kế hoạch enrollment và hướng dẫn an toàn; không tự cài agent.
+- [x] PostgreSQL agent inventory, manager namespace, upsert/status, asset mapping, RBAC và UI đã triển khai, kiểm thử trong schema cô lập.
+- [ ] Agent thật và benign event có timestamp/source evidence: **BLOCKED** — target/approval/source chưa sẵn sàng; không tạo alert giả.
 
-**Tiêu chí nghiệm thu:** isolation và quyền sở hữu target được ghi nhận; alert thật có source/time/evidence; không có hoạt động ngoài phạm vi.
+**Trạng thái M08:** software slice VERIFIED; live proof và owner acceptance PENDING/BLOCKED. Xem `docs/reports/m07-m10/M08-ACCEPTANCE.md`.
 
 ## M09 — Security Alert Management
 
 **Branch:** `feature/m09-security-alerts`
 
-- [ ] Collector host-initiated read-only với pinned host key, least privilege, bounded polling/backoff.
-- [ ] Checkpoint, partial-line/rotation handling, quarantine lỗi, size caps, stable dedup.
-- [ ] Atomic transaction cho alert/checkpoint; normalized alert API list/filter/page/detail/triage.
-- [ ] Fixtures có nhãn test và storage riêng khỏi live records.
-- [ ] Test idempotency, recovery, schema validation, authorization và real event evidence.
+- [x] Collector host-initiated read-only với CA/pinned host key, least privilege, bounded polling/backoff.
+- [x] PostgreSQL checkpoint, partial-line/rotation handling, quarantine metadata, size caps, stable dedup và atomic transaction.
+- [x] Normalized alert API, pagination/filter/triage/RBAC; raw source evidence immutable và không lộ viewer.
+- [x] Fake/test records chạy riêng trong `cyberlab_test`; không ghi fixture vào `cyberlab`.
+- [x] Idempotency, rollback, recovery, parser/permission regression đã chạy.
+- [ ] Real alert ingestion/manager restart evidence: **BLOCKED** — source/DB write approval còn PENDING.
 
-**Tiêu chí nghiệm thu:** fake fixture tests pass; collector health/lag quan sát được; real alert chỉ đánh dấu đạt khi có evidence; không push API ra guest network.
+**Trạng thái M09:** software slice VERIFIED; live ingestion và owner acceptance PENDING/BLOCKED. Xem `docs/reports/m07-m10/M09-ACCEPTANCE.md`.
 
 ## M10 — Incident and Policy Management
 
 **Branch:** `feature/m10-incidents-policies`
 
-- [ ] Incident CRUD/link alerts/assignee/comments/history/transition rules.
-- [ ] Severity policies và at-most-one auto-incident per alert.
-- [ ] Enforce analyst/admin roles, ownership, transactions và audit.
-- [ ] Test valid/invalid transitions, duplicates, ownership và rollback.
+- [x] Incident CRUD/metadata, alert link, assignment, comments, history và state transitions.
+- [x] Policy threshold, idempotent auto-incident and durable notification intent (không có M11 delivery).
+- [x] Analyst/admin writes, viewer safe summary, operator triage denial; audit/transaction controls.
+- [x] PostgreSQL transition/duplicate/concurrency/rollback/RBAC regression tests.
+- [ ] Genuine alert-to-incident owner UAT: **BLOCKED** — requires approved live source and data-writing scope.
 
-**Tiêu chí nghiệm thu:** resolve cần resolution; close từ resolved; reopen cần reason; auto-incident idempotent; audit/history không thiếu.
+**Trạng thái M10:** software slice VERIFIED; live end-to-end and owner acceptance PENDING/BLOCKED. Xem `docs/reports/m07-m10/M10-ACCEPTANCE.md`.
 
 ## M11 — Real-time Notifications
 
 **Branch:** `feature/m11-notifications`
 
-- [ ] Persist notification theo user/read state/preferences.
-- [ ] Authenticated same-origin WebSocket; Origin validation; broadcast sau commit.
-- [ ] Reconnect/backoff và REST reconciliation; một shared frontend connection manager.
-- [ ] Test quyền sở hữu, duplicate events, reconnect và commit ordering.
+- [x] Persist notification theo user/read state/preferences; runtime chỉ có quyền cột cần thiết.
+- [x] Authenticated same-origin WebSocket; Origin validation; broadcast sau commit.
+- [x] Reconnect/backoff và REST reconciliation; shared frontend connection manager.
+- [x] Isolated PostgreSQL tests quyền sở hữu, duplicate events, reconnect và commit ordering.
+- [ ] Live alert-to-toast và owner recipient decision: **BLOCKED** — không có Wazuh service/source hoặc event thật.
 
-**Tiêu chí nghiệm thu:** không đọc chéo user; không phát raw log; notification phục hồi sau reconnect; latency được đo.
+**Trạng thái:** software 8 VERIFIED / 1 IMPLEMENTED; M11-010 live BLOCKED. Fixture delivery được đo riêng; không được coi là Wazuh SLA. Owner PENDING.
 
 ## M12 — System Integration
 
 **Branch:** `feature/m12-system-integration`
 
-- [ ] Tích hợp Dashboard/Monitoring, hypervisors/VMs, assets/networks, agents/alerts, incidents/policies, notifications, audit, reports và simulations.
-- [ ] Implement filtering/pagination/loading/error/empty states theo contract.
-- [ ] CSV formula safety; simulation correlation theo thời gian/target/source và manual confirmation.
-- [ ] E2E workflow bằng fake integrations; authorized live workflow chỉ sau phê duyệt.
+- [x] Tích hợp các trang Dashboard, security/incident/policy, notifications, simulations và reports với API thật.
+- [x] Filters, loading/error/empty/authorization states theo API contracts; server-side RBAC.
+- [x] CSV allowlist, permission checks, 5,000-row cap, formula escaping và audit.
+- [x] Simulation chỉ lưu metadata; correlation thủ công/được xác nhận, không điều khiển VM hay chạy lệnh.
+- [ ] Browser visual/accessibility, keyboard/dialog và tải file thực tế: **BLOCKED** — Chrome/Node có sẵn nhưng isolated CDP launch bị execution policy chặn trước process creation; xem `docs/reports/m11-m14/BLOCKERS.md` và `OWNER-UAT.md`.
 
-**Tiêu chí nghiệm thu:** API/UI flow end-to-end đạt; live/demo được phân tách; không có attack claim thiếu evidence; export an toàn.
+**Trạng thái:** software 6 VERIFIED / 5 IMPLEMENTED / 1 BLOCKED. API PostgreSQL integration và frontend contract checks PASS; browser UAT chưa chạy. Owner PENDING.
 
 ## M13 — Testing and Optimization
 
 **Branch:** `feature/m13-testing`
 
-- [ ] Chạy unit/integration/frontend/type/build suites; khắc phục regressions.
-- [ ] Review security controls, permissions, error leakage, secrets, command/path validation, CSV and logging.
-- [ ] Đo latency/performance với sample count và môi trường cụ thể.
-- [ ] Thu thập evidence cho live acceptance L01–L04 chỉ khi đã duyệt.
+- [x] Chạy full backend/frontend suites, typecheck, lint, build; sửa lỗi type errors và npm workspace lock.
+- [x] Review database role grants, API authorization, secret scan, CSV safety và limits; không phát hiện P0 software defect còn mở.
+- [x] Đo 30 mẫu alert API trong test DB và 10 mẫu notification fixture commit-to-WebSocket; CPU/RAM pre/post được ghi riêng.
+- [ ] Live evidence L01–L04: **BLOCKED** do chưa có guest/source/Wazuh hoặc owner-approved event.
 
-**Tiêu chí nghiệm thu:** kết quả PASS/FAIL/NOT RUN có lệnh/output; không fake evidence; blocker có owner/action; regression không còn lỗi nghiêm trọng chưa ghi nhận.
+**Trạng thái:** 7 ticket VERIFIED; M13-007 live-only BLOCKED. Owner PENDING.
 
 ## M14 — Final Delivery
 
 **Branch:** `feature/m14-final-delivery`
 
-- [ ] Hoàn thiện setup/troubleshooting, kiến trúc, security, demo/report và hướng dẫn tiếng Việt.
-- [ ] Tạo backup và xác minh restore trên bản sao tạm.
-- [ ] Quét staged diff để loại secrets, DB, VMX path, UUID và lab details chưa duyệt công khai.
-- [ ] Chuẩn bị GitHub sync/PR không force-push; merge chỉ sau user acceptance.
+- [x] Cập nhật setup/troubleshooting, kiến trúc, security, demo/report và hướng dẫn tiếng Việt.
+- [x] Backup `cyberlab` được xác minh; isolated restore round-trip và API read trên schema tạm PASS.
+- [x] Quét thay đổi source/docs; không staged files, không potential secret hits; release package chỉ gồm repo files được allowlist.
+- [x] Chuẩn bị kế hoạch đồng bộ/rollback; chưa stage/commit/push vì chưa có phê duyệt Git cho chính xác diff hiện tại.
+- [ ] Owner sign-off và live delivery M14-007: **BLOCKED/PENDING**; không merge main hoặc tạo tag.
 
-**Tiêu chí nghiệm thu:** operator khác có thể setup; backup/restore đã kiểm chứng; public files đã rà soát; báo cáo và demo có evidence thật.
+**Trạng thái:** software 4 VERIFIED / 2 IMPLEMENTED / 1 BLOCKED; M14-007 live/owner BLOCKED. Candidate archive/manifest, isolated install/build/preview và URL runtime tại `docs/reports/m11-m14/HANDOVER.md`.
 
 ## Quy tắc cập nhật trạng thái
 

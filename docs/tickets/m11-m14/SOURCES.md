@@ -1,0 +1,8 @@
+# Source reconciliation
+Inputs reviewed:
+- CyberLab-VibeCoding-Spec.zip: docs/01-product.md through docs/10-operations.md, AGENTS.md. Roadmap day 11 notifications; day 12 UI integration, simulations, metrics and CSV; day 13 test/fix; day 14 delivery.
+- CyberLab-Tickets-M07-M10-v3.zip: ticket layout, contracts, gates, M10-007 notification boundary, owner approval and autonomous recovery convention.
+- Owner-provided checkpoint (2026-12-18 23:27 UTC) and blocker table, superseding historical status: M03–M06 ACCEPTED, M07–M10 22 VERIFIED / 3 IMPLEMENTED / 10 BLOCKED; branch feature/m07-wazuh, baseline 7c9dba72ba2da793c4baa58a03b7adbedb7b030d, local unstaged/uncommitted changes. Backend 144 tests + 13 subtests, frontend 38 tests, lint/typecheck/build passed. Actual cyberlab revision 20261218_01 and zero security_% tables as observed; cyberlab_test used for isolated test schemas. Latest RAM 7.18 GiB free, no running VM, Kali saved. Actual guest credentials, OS/routes/isolation unknown. Manager-only 4.14.11 candidate only; no confirmed sizing/maintenance duration. No real install, migration, alert write, Git publish.
+- Historical SQLite and earlier acceptance status are obsolete where they conflict with latest data. PostgreSQL/Alembic and current repository contracts are authoritative.
+
+This package was prepared from saved specifications and the pasted owner checkpoint, not a clone of the actual Windows repository. All proposed IDs, routes, table mappings, preferences and migration plans must be reconciled against present code. No live Wazuh version, guest condition or owner permission is independently verified here.
