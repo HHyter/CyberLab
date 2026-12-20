@@ -4,8 +4,19 @@ Project changes are recorded by milestone. Entries describe committed or locally
 
 ## Unreleased
 
+### Live environment synchronization — 2026-12-21
+
+- Verified release candidate r14 archive SHA-256 and all 386 manifest entries against the archive; current application source matches the candidate. `cyberlab` remains at Alembic head `20261219_02`, and `alembic check` found no schema changes. No production migration or fixture import was needed.
+- Started the production backend/UI on loopback ports 8000/5173; UI, Swagger, OpenAPI and Health returned HTTP 200, and protected Users API returned 401 without a session. UAT remains isolated on 8011/5174 against `cyberlab_test`.
+- Aligned the local project venv from Paramiko 4.0.0 to 5.1.0, matching the approved constraint and RC resolution. `pip check` and 28 Wazuh parser regression tests passed. Wazuh deployment remains blocked pending host RAM headroom and verified Ubuntu guest/SSH identity; no VM or Wazuh service was started.
+
+### Final integration QA — 2026-12-20
+
+- Fixed the Paramiko dependency range after the clean release-candidate audit found an advisory affecting releases through 4.0.0: `backend/requirements.txt` now allows `>=5.0,<6.0`. A clean Python 3.14 install resolved Paramiko 5.1.0; `pip-audit --strict` found no known vulnerabilities. Release candidate r14 passed backend/frontend regression, typecheck, lint, build and archive integrity checks. Full evidence and remaining live/UAT gates are in `docs/reports/final-integration/OVERNIGHT-QA-REPORT.md`; no Git history or production data was changed.
+
 ### M11–M14 blocker resolution — 2026-12-19
 
+- Continued isolated Browser UAT in Incognito against a disposable `cyberlab_test` schema. Fixed the Simulation page VM inventory URL from `/api/v1/vms` (404) to `/api/v1/inventory/vms` (200); scenario loading now succeeds with the parallel inventory/session requests. Verified all four roles and sampled RBAC, role matrix, CSV download, notification empty state, session persistence, confirmation cancellation, metadata-only simulation create/start/finish with `unknown` evidence, Admin last-account protection and required-field validation. No production DB write, alert/incident, or VM power operation occurred. Workspace frontend: 51/51 tests, lint, typecheck and production build PASS. Exact 390 px, full keyboard, duplicate-submit, screen-reader speech and owner acceptance remain pending.
 - Completed M11 notification persistence/API/WebSocket/reconnect and M12 security/simulation/report software slices. Added a bounded CSV API, role-gated pages, manual-only simulation metadata, and M12 UI coverage matrix; no VM command or synthetic live alert was added.
 - Applied additive Alembic revisions `20261219_01` and `20261219_02` to `cyberlab` from `20261218_03` after the owner instructed autonomous blocker resolution and a custom-format backup was verified (280 archive entries; SHA-256 recorded in the local acceptance report). Counts across the 27 existing tables remained unchanged; one fixed manual-review scenario catalog row was added. No SQLite import or alert/incident/notification/simulation evidence was created.
 - Fixed five Mypy issues in notification DML typing and PostgreSQL regression test narrowing; fixed `npm ci` EPERM by stopping only the tracked CyberLab servers that held Vite/esbuild files, then reinstalling 180 lockfile packages in the workspace. Lockfile was unchanged.

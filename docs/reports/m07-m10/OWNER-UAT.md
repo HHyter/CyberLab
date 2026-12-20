@@ -84,3 +84,11 @@ Use Chrome at [CyberLab UI](http://127.0.0.1:5173/login); sign in with the local
 6. Make the source unavailable only if separately approved. Verify source becomes degraded/stale rather than healthy with zero alerts. Restore it and verify checkpoint recovery without duplicate records.
 
 Save only sanitized screenshots/JSON with credentials, private IPs, raw evidence and host paths removed. Follow the approved test-record retention decision; do not delete live audit/alert history without a separate approval. If any actual status differs, stop and update this report; owner alone marks milestone ACCEPTED.
+
+## Cập nhật preflight chỉ đọc — 2026-12-20 16:33 UTC
+
+- Host: 15.19 GiB RAM khả dụng theo OS, còn trống 3.63 GiB; PostgreSQL 18 đang chạy; không có Windows service `Wazuh*`; không có VM VMware/VirtualBox đang chạy. HTTP health/UI UAT trả 200 và listeners chỉ bind loopback ở `127.0.0.1:8011` và `127.0.0.1:5174`.
+- VMware inventory xác nhận candidate `Ubuntu 64-bit`; VMX metadata khai báo guest type Ubuntu, 4 GiB RAM, 2 vCPU, một NIC NAT và một NIC VMnet1. VM đang tắt nên chưa biết OS release thực tế, RAM/disk trống, routes, listeners hoặc egress. Không khởi động ở mức RAM trống hiện tại; yêu cầu preflight thận trọng ít nhất 6 GiB RAM trống để sau khi cấp đủ 4 GiB cho guest còn giữ host trên ngưỡng 2 GiB.
+- Wazuh 4.14.11 là bản 4.x mới nhất trong release notes hiện được xem; 5.0.0 là bản mới nhất tổng thể. Quickstart all-in-one 5.x yêu cầu 4 vCPU/8 GB/120 GB cho 1–25 agents nhưng không đại diện cho sizing Manager-only. Chưa có sizing chính thức đã xác minh cho Manager-only của candidate 4 GiB; chưa cài hay cấu hình Wazuh. Xem nguồn và giới hạn tại [kế hoạch tích hợp M07–M14](../m11-m14/M07-M14-LIVE-INTEGRATION-PLAN.md).
+- Đây chỉ là chuẩn bị guest acceptance: không boot guest, cài package/service, tạo alert, ghi database hay thay đổi VM/network/firewall. Bằng chứng guest và live Wazuh tiếp tục BLOCKED cho tới khi capacity đạt ngưỡng, guest facts/isolation được xác minh và có phê duyệt riêng cho mutation cụ thể.
+- Mẫu RAM chỉ đọc lúc 2026-12-20 16:53 UTC: 3.70 GiB trống trên 15.19 GiB; vẫn thấp hơn ngưỡng pre-boot thận trọng 6 GiB. Mẫu này không cập nhật trạng thái service/listener/provider/VM.

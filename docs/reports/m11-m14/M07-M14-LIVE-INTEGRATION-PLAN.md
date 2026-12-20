@@ -11,6 +11,16 @@
 - Không cài Wazuh, Prometheus, Grafana hay exporter; không thay đổi network/firewall/VM; không publish Git trong kế hoạch này.
 - Với host RAM 16 GiB, chạy tuần tự, kiểm tra RAM trống trước mỗi workload; hoãn tải nặng khi còn dưới 2 GiB.
 
+## Latest read-only preflight — 2026-12-20 16:33 UTC
+
+- Host OS reports 15.19 GiB visible memory and 3.63 GiB free. PostgreSQL 18 service is running. No `Wazuh*` Windows service is present. VMware Workstation and VirtualBox read-only running-VM listings are empty. Direct HTTP checks returned 200 for UAT health and UI login; `netstat` confirms the backend/UI listeners are bound to loopback at ports 8011/5174.
+- VMware inventory identifies `Ubuntu 64-bit`; its VMX metadata declares Ubuntu guest type, 4 GiB RAM, 2 vCPU, one NAT adapter and one VMnet1 adapter. Because it is stopped, this does not prove the installed OS release, guest disk/RAM headroom, route isolation or listening services.
+- Do not boot this guest at the current 3.63 GiB free-memory sample. A conservative next preflight is at least 6 GiB free before boot so a fully allocated 4 GiB guest does not reduce the host below the 2 GiB floor. Then collect the sanitized guest facts in Step 1 and verify route/egress before any installation or event generation.
+- Vendor documentation checked during preparation lists Wazuh 4.14.11 as the latest 4.x and 5.0.0 as the latest overall. The Wazuh 5.x Quickstart all-in-one baseline is 4 vCPU, 8 GB RAM and 120 GB storage for 1–25 agents; this sizing is not evidence that the standalone Manager fits the 4 GiB candidate. The candidate package/version is not approved or installed. Wazuh 5.x agent requirements and 4.x-to-5.x migration are separate compatibility considerations; keep CyberLab's current connector contract unchanged until a tested adapter/version plan exists.
+- No guest was booted; no Wazuh package/service, VM power state, database, network or firewall was changed. Exact sources: [Wazuh release notes](https://documentation.wazuh.com/current/release-notes/), [Wazuh 4.x release notes](https://documentation.wazuh.com/current/release-notes/index-4x.html), [Wazuh Quickstart sizing](https://documentation.wazuh.com/current/quickstart.html), [agent requirements](https://documentation.wazuh.com/current/user-manual/agent/agent-enrollment/requirements.html), [agent compatibility](https://documentation.wazuh.com/current/installation-guide/wazuh-agent/index.html), and [migration guide](https://documentation.wazuh.com/current/migration-guide/index.html).
+
+Resource-only follow-up at 2026-12-20 16:53 UTC measured 3.70 GiB free of 15.19 GiB. This is still below the conservative 6 GiB guest-start threshold. This sample did not refresh service, listener, provider or VM-state observations.
+
 ## 2. Thứ tự tích hợp và cổng quyết định
 
 | Bước | Phạm vi | Bằng chứng bắt buộc để chuyển tiếp | Cổng |
