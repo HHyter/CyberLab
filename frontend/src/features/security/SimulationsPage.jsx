@@ -29,7 +29,7 @@ function SimulationsPage({ canManage }) {
     try {
       const [scenarioData, vmData, sessionData] = await Promise.all([
         api('/api/v1/scenarios', { signal }),
-        api('/api/v1/vms?page=1&page_size=100', { signal }),
+        api('/api/v1/inventory/vms?page=1&page_size=100', { signal }),
         api('/api/v1/simulations?page=1&page_size=100', { signal }),
       ]);
       if (signal?.aborted) return;
@@ -123,7 +123,7 @@ function SimulationsPage({ canManage }) {
 
   if (loading) return <div className="slice-loading" role="status">Loading simulation data…</div>;
   return <div className="slice-page">
-    <header className="slice-page-heading"><div><p className="slice-eyebrow">SECURITY VALIDATION</p><h1>Simulation evidence</h1><p className="slice-muted">Plan sessions, record observations and link existing evidence. This interface does not run payloads, commands or network actions, and does not control VMs.</p></div><span className="slice-count">{sessions.length} sessions</span></header>
+    <header className="slice-page-heading"><div><p className="slice-eyebrow">SECURITY VALIDATION</p><h1>Simulation evidence</h1><p className="slice-muted">Plan sessions, record observations and link existing evidence. This interface does not run payloads, commands or network actions, and does not control VMs.</p></div><span className="slice-count">{sessions.length} {sessions.length === 1 ? 'session' : 'sessions'}</span></header>
     {error && <div className="slice-alert" role="alert">{error}</div>}
     {!canManage && <div className="slice-panel"><p className="slice-muted">Your account can view only sessions that you created.</p></div>}
     {canManage && <section className="slice-panel">

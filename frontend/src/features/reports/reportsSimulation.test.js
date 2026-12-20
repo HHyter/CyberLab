@@ -8,12 +8,14 @@ const source = (relative) => new URL(relative, import.meta.url);
 test('simulation page uses the real metadata API and never invokes a VM or command', async () => {
   const page = await readFile(source('../security/SimulationsPage.jsx'), 'utf8');
   const app = await readFile(source('../../App.jsx'), 'utf8');
-  for (const route of ['/api/v1/scenarios', '/api/v1/vms?page=1&page_size=100', '/api/v1/simulations']) assert.ok(page.includes(route));
+  for (const route of ['/api/v1/scenarios', '/api/v1/inventory/vms?page=1&page_size=100', '/api/v1/simulations']) assert.ok(page.includes(route));
+  assert.doesNotMatch(page, /\/api\/v1\/vms(?:\?|['"`])/);
   assert.match(page, /method: 'POST'/);
   assert.match(page, /window\.confirm/);
   assert.match(page, /evidence_source: 'unknown'/);
   assert.match(page, /detection_latency_ms == null \? unknownValue/);
   assert.match(page, /Started \/ ended \(UTC\)/);
+  assert.match(page, /sessions\.length === 1 \? 'session' : 'sessions'/);
   assert.match(page, /Match method: \{alert\.match_method\}/);
   assert.match(page, /Recorded source VM/);
   assert.match(page, /Recorded target VM/);
