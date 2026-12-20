@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import sqlite3
+from collections.abc import Generator
 from pathlib import Path
 from uuid import uuid4
 
@@ -33,7 +34,7 @@ TIMESTAMP = "2026-12-18T10:00:00+07:00"
 
 
 @pytest.fixture
-def import_schema(monkeypatch: pytest.MonkeyPatch) -> str:
+def import_schema(monkeypatch: pytest.MonkeyPatch) -> Generator[str, None, None]:
     backend = Path(__file__).resolve().parents[1]
     schema = f"m03_test_{uuid4().hex}"
     migration_engine = create_engine_for_url(TEST_MIGRATION_DATABASE_URL, application_name="cyberlab-m03-import-test-migration")

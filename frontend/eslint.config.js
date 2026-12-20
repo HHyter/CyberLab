@@ -4,7 +4,7 @@ import react from '@eslint-react/eslint-plugin';
 const browserGlobals = Object.fromEntries(
   [
     'AbortController', 'Blob', 'DOMException', 'Event', 'File', 'FormData', 'Headers', 'Response', 'URL', 'URLSearchParams', 'alert',
-    'clearTimeout', 'document', 'fetch', 'localStorage', 'navigator', 'setImmediate', 'setTimeout', 'window',
+    'AudioContext', 'WebSocket', 'clearTimeout', 'document', 'fetch', 'localStorage', 'navigator', 'setImmediate', 'setTimeout', 'window',
   ].map((name) => [name, 'readonly']),
 );
 const frontendFiles = ['src/**/*.{js,jsx}'];

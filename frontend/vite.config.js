@@ -23,6 +23,7 @@ export default defineConfig(({ mode }) => {
       proxy: {
         '/api/v1': { target: targetUrl.origin, changeOrigin: false },
         '/api': { target: targetUrl.origin, changeOrigin: false },
+        '/ws': { target: targetUrl.origin, changeOrigin: false, ws: true },
       },
     },
   };

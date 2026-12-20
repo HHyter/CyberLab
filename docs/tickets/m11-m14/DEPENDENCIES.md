@@ -1,0 +1,46 @@
+# Dependency and scheduling rules
+- M11 Notifications → M12 UI integration → M13 test/fix → M14 delivery.
+- Advance software after relevant dependency's contract is VERIFIED or established by passing isolated tests; if previous live-only requirement not met, retain live BLOCKED and continue eligible software.
+- M11-010, M13-007 and M14-007 are live-only exit gates. Prepare their plans, never execute without all prerequisites. M13-008 and M14-006 are software readiness/decision packets and must not require false live completion.
+- M07/M08/M09/M10 live gates retain actual acceptance ordering. M11-001 can inspect M10-007 isolated persistence even if recipient approval is pending; model routing with scoped fixtures, never introduce broad recipient fallback. If interface is missing, repair within approved scope or block dependent software.
+- Resolve same-file/migration collisions sequentially. One active writer. Preserve prior tickets/reports. P0 core assertions mandatory; optional polish may be deferred with reason and owner visibility.
+- Do not re-run accepted host checks without need. A newly changed interface may require targeted regression; document why.
+
+## Edges
+- M11-001: M10-007 — Isolated software
+- M11-002: M11-001 — Isolated software
+- M11-003: M11-002 — Isolated software
+- M11-004: M11-003 — Isolated software
+- M11-005: M11-001 — Isolated software
+- M11-006: M11-002, M11-005 — Isolated software
+- M11-007: M11-003, M11-004, M11-006 — Isolated software
+- M11-008: M11-004, M11-007 — Isolated software
+- M11-009: M11-006, M11-007, M11-008 — Isolated software
+- M11-010: M11-009, M09-011, M10-009 — Live only; prepare checklist while blocked
+- M12-001: M11-001 — Isolated software
+- M12-002: M12-001, M09-008, M09-010 — Isolated software
+- M12-003: M12-001, M10-003, M10-004, M10-008 — Isolated software
+- M12-004: M12-001, M10-005 — Isolated software
+- M12-005: M12-001 — Isolated software
+- M12-006: M12-005 — Isolated software
+- M12-007: M12-006, M09-008 — Isolated software
+- M12-008: M12-006, M12-007 — Isolated software
+- M12-009: M12-001, M12-002, M12-003 — Isolated software
+- M12-010: M12-001, M12-002, M12-003 — Isolated software
+- M12-011: M12-010, M12-004 — Isolated software
+- M12-012: M12-002, M12-003, M12-004, M12-008, M12-009, M12-011, M11-008 — Isolated software
+- M13-001: M11-009, M12-012 — Isolated software
+- M13-002: M13-001 — Isolated software
+- M13-003: M13-001 — Isolated software
+- M13-004: M13-001, M13-002 — Isolated software
+- M13-005: M13-002 — Isolated software
+- M13-006: M13-001, M13-003 — Isolated software
+- M13-007: M13-006, M07-007, M08-006, M09-011, M10-009, M11-010 — Live only; preparation permitted
+- M13-008: M13-002, M13-003, M13-004, M13-005, M13-006 — Isolated software
+- M14-001: M13-008 — Isolated software
+- M14-002: M13-003, M13-006 — Isolated software
+- M14-003: M13-008, M14-001 — Isolated software
+- M14-004: M13-008, M14-001 — Isolated software
+- M14-005: M14-002, M14-003, M13-006 — Isolated software
+- M14-006: M14-001, M14-002, M14-003, M14-004, M14-005 — Isolated software
+- M14-007: M14-006, M13-007, M11-010 — Live/owner only; finalization blocked until approved

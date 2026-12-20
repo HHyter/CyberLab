@@ -15,6 +15,7 @@ from uuid import uuid4
 import pytest
 from alembic import command
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import event, func, select, text
@@ -1180,7 +1181,7 @@ def test_m05_upgrade_from_m03_preserves_legacy_rows_and_is_idempotent(m05_enviro
             revision = connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
         assert row == ("Preserve M03 row", "unknown")
         assert asset == ("Preserve M05 manual asset", "manual")
-        assert revision == "20261218_01"
+        assert revision == ScriptDirectory.from_config(config).get_current_head()
     finally:
         with engine.begin() as connection:
             connection.exec_driver_sql(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE')

@@ -113,19 +113,28 @@ def audit_logs(
     *,
     offset: int,
     limit: int,
+    actor_id: int | None = None,
     action: str | None = None,
     entity_type: str | None = None,
     result: str | None = None,
+    from_at: datetime | None = None,
+    to_at: datetime | None = None,
 ) -> tuple[list[AuditLog], int]:
     from sqlalchemy import desc
 
     filters = []
+    if actor_id is not None:
+        filters.append(AuditLog.actor_id == actor_id)
     if action:
         filters.append(AuditLog.action == action)
     if entity_type:
         filters.append(AuditLog.entity_type == entity_type)
     if result:
         filters.append(AuditLog.result == result)
+    if from_at is not None:
+        filters.append(AuditLog.created_at >= from_at)
+    if to_at is not None:
+        filters.append(AuditLog.created_at <= to_at)
     rows = session.scalars(
         select(AuditLog).where(*filters).order_by(desc(AuditLog.created_at), desc(AuditLog.id)).offset(offset).limit(limit)
     ).all()

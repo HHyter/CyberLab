@@ -1,7 +1,7 @@
 """End-to-end auth/authorization checks against a dedicated PostgreSQL test DB."""
 
 import os
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import uuid4
 
@@ -289,6 +289,34 @@ def test_auth_user_crud_roles_rbac_csrf_and_audit(postgres_client):
     logged = client.get("/api/v1/audit-logs?page=1&page_size=100").json()["items"]
     actions = {entry["action"] for entry in logged}
     assert {"auth.login", "auth.password.change", "users.create", "users.update", "users.disable", "roles.permissions.update"} <= actions
+    admin_id = client.get("/api/v1/auth/me").json()["user"]["id"]
+    sample = next(
+        entry for entry in logged
+        if entry["actor_id"] == admin_id and entry["action"] == "auth.login" and entry["result"] == "success"
+    )
+    sample_time = datetime.fromisoformat(sample["created_at"])
+    filtered = client.get(
+        "/api/v1/audit-logs",
+        params={
+            "actor_id": admin_id,
+            "action": "auth.login",
+            "entity_type": sample["entity_type"],
+            "result": "success",
+            "from": sample_time.isoformat(),
+            "to": sample_time.isoformat(),
+            "page_size": 100,
+        },
+    )
+    assert filtered.status_code == 200
+    assert any(item["id"] == sample["id"] for item in filtered.json()["items"])
+    assert all(item["actor_id"] == admin_id for item in filtered.json()["items"])
+    assert client.get("/api/v1/audit-logs?actor_id=0").status_code == 422
+    naive_time = sample_time.replace(tzinfo=None).isoformat()
+    assert client.get("/api/v1/audit-logs", params={"from": naive_time}).json()["code"] == "invalid_time_filter"
+    assert client.get(
+        "/api/v1/audit-logs",
+        params={"from": (sample_time + timedelta(seconds=1)).isoformat(), "to": sample_time.isoformat()},
+    ).json()["code"] == "invalid_time_range"
 
     response = client.post("/api/v1/auth/logout", headers=origin_header)
     assert response.status_code == 403

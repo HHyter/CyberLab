@@ -67,13 +67,13 @@ class RateLimitTests(unittest.TestCase):
 
 class DatabaseAndSchemaTests(unittest.TestCase):
     def test_database_url_requires_local_postgresql_psycopg(self) -> None:
-        valid = validate_database_url("postgresql+psycopg://cyberlab_app:local@127.0.0.1/cyberlab_test")
+        valid = validate_database_url("postgresql+psycopg://test_user@127.0.0.1/cyberlab_test")
         self.assertEqual(valid.host, "127.0.0.1")
         for url in (
             "sqlite:///cyberlab.db",
-            "postgresql+psycopg://cyberlab_app:local@example.com/cyberlab_test",
-            "postgresql+psycopg://cyberlab_app:local@localhost/cyberlab_test",
-            "postgresql+psycopg://cyberlab_app:local@127.0.0.1/cyberlab_test?hostaddr=192.0.2.1",
+            "postgresql+psycopg://test_user@example.com/cyberlab_test",
+            "postgresql+psycopg://test_user@localhost/cyberlab_test",
+            "postgresql+psycopg://test_user@127.0.0.1/cyberlab_test?hostaddr=192.0.2.1",
         ):
             with self.subTest(url=url), self.assertRaises(DatabaseConfigurationError):
                 validate_database_url(url)
@@ -94,7 +94,7 @@ class LegacyReaderTests(unittest.TestCase):
         with self.assertRaises(LegacyImportError):
             import_to_test_database(
                 Path("unused.sqlite3"),
-                "postgresql+psycopg://cyberlab_app:local@127.0.0.1:5432/another_test",
+                "postgresql+psycopg://test_user@127.0.0.1:5432/another_test",
                 target_schema="public",
             )
 

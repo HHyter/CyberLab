@@ -1,0 +1,169 @@
+.slice-agent-map,
+.slice-policy-description,
+.slice-inline-field {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  color: #71809a;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.slice-agent-map input,
+.slice-agent-map select,
+.slice-policy-description input,
+.slice-inline-field input,
+.slice-inline-field textarea,
+.slice-inline-field select,
+.slice-inline-form input,
+.slice-inline-form textarea,
+.slice-compact-input,
+.slice-form textarea {
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 9px;
+  border: 1px solid #d8dfeb;
+  border-radius: 7px;
+  background: #fff;
+  color: #25344d;
+  font: inherit;
+}
+
+.slice-form textarea,
+.slice-inline-field textarea,
+.slice-inline-form textarea {
+  min-height: 70px;
+  resize: vertical;
+}
+
+.slice-inline-field {
+  margin: 12px 0;
+  font-size: 11px;
+}
+
+.slice-inline-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.slice-inline-form label {
+  display: grid;
+  gap: 6px;
+  color: #52627a;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.slice-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #52627a;
+  font-size: 11px;
+}
+
+.slice-checkbox input {
+  accent-color: #315fd4;
+}
+
+.slice-simulation-list { display: grid; gap: 13px; }
+.slice-simulation-card { min-width: 0; padding: 16px; border: 1px solid #e8edf4; border-radius: 10px; background: #fbfcfe; }
+.slice-simulation-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.slice-simulation-heading h3 { margin: 0 0 9px; color: #25344d; font-size: 14px; }
+.slice-simulation-card h4 { margin: 14px 0 6px; font-size: 11px; }
+.slice-simulation-card ul { margin: 0; padding-left: 20px; color: #56647a; font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
+.slice-simulation-actions { align-items: center; flex-wrap: wrap; margin-top: 15px; }
+.slice-simulation-actions .slice-inline-form { flex: 1 1 100%; }
+.slice-export-filter { display: grid; min-width: 150px; gap: 5px; color: #65738a; font-size: 10px; }
+.slice-export-filter select { min-height: 35px; padding: 5px 8px; border: 1px solid #d8dfeb; border-radius: 7px; background: #fff; color: #25344d; }
+.slice-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+.slice-alert-filters {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  align-items: end;
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.slice-alert-filters .slice-inline-field {
+  min-width: 0;
+  margin: 0;
+}
+
+.slice-alert-filters > button {
+  align-self: end;
+}
+
+.slice-compact-input {
+  width: 76px;
+}
+
+.slice-security-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.slice-history {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-left: 19px;
+  color: #52627a;
+  font-size: 11px;
+}
+
+.slice-history li {
+  padding-left: 3px;
+}
+
+.slice-history li > * {
+  display: block;
+  margin-top: 3px;
+}
+
+.slice-history time,
+.slice-comment time {
+  color: #8995a8;
+  font-size: 10px;
+}
+
+.slice-history p,
+.slice-comment p {
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+
+.slice-comment {
+  padding: 10px 0;
+  border-top: 1px solid #eef1f6;
+  color: #52627a;
+  font-size: 11px;
+}
+
+.slice-comment time {
+  float: right;
+}
+
+.slice-subline {
+  display: block;
+  margin-top: 4px;
+  color: #8995a8;
+  font-size: 10px;
+}
+
+@media (max-width: 1000px) {
+  .slice-security-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 620px) {
+  .slice-inline-form {
+    grid-template-columns: 1fr;
+  }
+}

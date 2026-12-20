@@ -14,12 +14,15 @@ files = [
   "app/core/rate_limit.py",
   "app/core/security.py",
   "app/database",
+  "app/integrations/wazuh.py",
   "app/models",
   "app/repositories",
   "app/schemas/auth.py",
+  "app/schemas/security.py",
   "app/services/auth.py",
   "app/services/inventory.py",
   "app/services/jobs.py",
+  "app/services/security.py",
   "app/services/users.py",
   "app/schemas/inventory.py",
   "app/tools",
@@ -31,6 +34,8 @@ files = [
   "tests/test_m03_security.py",
   "tests/test_m04_hypervisors.py",
   "tests/test_m05_inventory_postgres.py",
+  "tests/test_m07_security_postgres.py",
+  "tests/test_wazuh_parser.py",
 ]
 ignore_missing_imports = true
 check_untyped_defs = true

@@ -77,6 +77,7 @@ class HealthEndpointTests(unittest.TestCase):
                             self.fail("Uvicorn exited before the health endpoint became available.")
                         time.sleep(0.05)
                 self.assertIsNotNone(response_body, f"{route} did not respond within five seconds.")
+                assert response_body is not None
                 self.assertEqual(json.loads(response_body), {"status": "ok"})
         finally:
             server.should_exit = True

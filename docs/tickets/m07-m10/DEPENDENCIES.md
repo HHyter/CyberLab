@@ -1,0 +1,39 @@
+# Dependency map
+
+M07 feasibility → M08 agent and real alert → M09 collector → M10 policies/incidents. Contract-tested isolated implementation may advance when the previous **live-only** gate is BLOCKED, but live evidence and owner acceptance cannot be bypassed. P1 UI work is optional if its equivalent owner API checks are documented.
+
+- M07-001: START
+- M07-002: M07-001
+- M07-003: M07-002
+- M07-004: M07-003
+- M07-005: M07-004
+- M07-006: M07-003,M07-005
+- M07-007: M07-006
+- M08-001: M07-002,M07-003
+- M08-002: M07-006,M08-001
+- M08-003: M07-004
+- M08-004: M08-003,M07-005
+- M08-005: M08-003,M08-004
+- M08-006: M07-007,M08-001,M08-002
+- M08-007: M08-005,M08-006
+- M09-001: M08-003,M07-004
+- M09-002: M09-001,M07-005
+- M09-003: M09-002
+- M09-004: M09-003
+- M09-005: M09-001,M09-004
+- M09-006: M09-002,M09-003,M09-005
+- M09-007: M09-006
+- M09-008: M09-004,M09-005,M08-005
+- M09-009: M09-005,M09-006,M09-008
+- M09-010: M09-007,M09-008
+- M09-011: M09-007,M09-008,M09-009,M09-010,M08-006
+- M10-001: M09-001,M09-009
+- M10-002: M10-001
+- M10-003: M10-002
+- M10-004: M10-003,M09-008
+- M10-005: M10-001,M09-004
+- M10-006: M10-002,M10-004,M10-005,M09-009
+- M10-007: M10-006
+- M10-008: M10-003,M10-004,M10-005,M10-006
+- M10-009: M10-006,M10-007,M10-008,M09-011
+- M10-010: M10-009

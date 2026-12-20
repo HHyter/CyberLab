@@ -1,0 +1,111 @@
+# Browser UAT — tiến độ và evidence
+
+**Cập nhật:** 2026-12-20 16:52 UTC
+
+**Trạng thái:** IN PROGRESS; chưa phải nghiệm thu owner.
+
+**Git baseline:** `2b0de0152915dfd28a9f9b8ce2286cf71a2812d9` trên `feature/m07-wazuh`.
+
+## Môi trường cô lập
+
+| Kiểm tra | Kết quả | Evidence |
+|---|---|---|
+| Test database | PASS | Runtime và migration URL đã được kiểm tra ẩn credentials: loopback `127.0.0.1:5432/cyberlab_test`, hai role riêng; migration role không phải superuser. |
+| Schema cô lập | PASS | `m12_test_f051837f33ed4904b8e2492e8e26566a`, owner là migration role; runtime `cyberlab_app` resolve schema bằng `PGOPTIONS` và không resolve bảng từ `public`. |
+| Migration | PASS | Schema mới đạt revision `20261219_02`, trùng Alembic head; 54 database objects. Không chạy migration lên `cyberlab`. |
+| Quyền runtime | PASS | Runtime role không phải superuser; có DML cần cho `users`; `audit_logs` chỉ SELECT/INSERT, không UPDATE/DELETE. |
+| Dữ liệu ban đầu của schema UAT | PASS | `users=0`, `notifications=0`, `simulation_sessions=0`; có 4 role, 20 permission và 1 scenario catalog seed. Không có alert hoặc incident live được tạo. |
+| Dữ liệu UAT sau thao tác owner và browser | PASS | Read-only guard xác nhận schema `m12_test_f051837f33ed4904b8e2492e8e26566a` trong `cyberlab_test`: hiện có 5 users và 50 audit logs. `dupe-submit-uat` tồn tại đúng một lần, active, role Viewer; có đúng 1 `users.create` success và 0 duplicate rejection. `operator-uat` hiện active sau 1 `users.disable` success và 1 `users.update` success. Không có alert/incident giả được tạo. |
+| UI/API UAT | PASS | Backend `127.0.0.1:8011`, Vite `127.0.0.1:5174`; cả hai bind loopback. UI/login, API health, Vite-proxied health và Swagger trả HTTP 200. Worker VM, inventory sync và Wazuh collector bị tắt. |
+| Chưa xác thực | PASS | `GET /login` trả HTTP 200; `GET /api/v1/auth/me` trả HTTP 401 cả qua proxy `5174` lẫn trực tiếp tới API `8011`, như mong đợi. Không có cookie/session được gửi và không có thao tác ghi. |
+| API authorization không session | PASS | Không gửi cookie: `/users`, `/roles`, `/audit-logs`, `/simulations`, `/notifications` đều HTTP 401. Đây là server-side guard, không dựa vào ẩn menu frontend. |
+
+`cyberlab_test.public` có schema objects do `cyberlab_app` sở hữu; migration role không có quyền đọc `alembic_version`. Tôi giữ nguyên schema đó và tạo schema UAT riêng bên trong `cyberlab_test`. Không có thao tác ghi nào vào `cyberlab_test.public` hoặc `cyberlab`.
+
+Các launcher và Vite config phụ trợ đang nằm trong đường dẫn Git-ignored `logs/uat/` và `frontend/.cache/`; không có credentials được ghi vào chúng. Chúng bảo đảm các lần khởi chạy UAT tiếp tục dùng đúng database/schema và cache Vite riêng.
+
+## Điều khiển trình duyệt
+
+**Recovery đã thực hiện:** Computer Use ban đầu báo phát hiện user input và cửa sổ Chrome minimized. Tôi làm mới danh sách cửa sổ/trạng thái, chọn đúng tab CyberLab và khôi phục được thao tác. Kernel node_repl sau đó reset khi idle và được khởi tạo lại. Không gửi input vào form đăng nhập hoặc password manager.
+
+Owner đã mở Chrome Incognito riêng tại cổng `5174` và tự đăng nhập. Không dùng cookie từ Chrome thường. Ở lượt tiếp tục UAT này, Admin được đăng nhập trong chính cửa sổ Incognito bằng credential owner đã cung cấp; credential không được đưa vào source, report hoặc log.
+
+**Bootstrap guard regression đã khắc phục:** Lần chạy đầu dừng trước mọi thao tác ghi do PowerShell truyền SQL/Python qua `python -c` làm mất dấu nháy. Đã chuyển mã guard qua stdin. Lần xác minh tiếp theo phát hiện runtime role không có quyền SELECT trên `alembic_version` (đúng least-privilege); guard hiện đọc revision qua migration role trong transaction read-only và kiểm tra số user qua runtime role, không cấp thêm quyền. PowerShell parser và `logs/uat/bootstrap-admin.ps1 -VerifyOnly` đều PASS. Evidence: đúng database `cyberlab_test`, schema `m12_test_f051837f33ed4904b8e2492e8e26566a`, revision `20261219_02`, `existing_users=0`, hai role không phải superuser. VerifyOnly không tạo tài khoản hay thay đổi dữ liệu. Chưa có credentials hoặc session được tạo.
+
+**Admin UAT bootstrap:** Owner đã chạy interactive bootstrap. Chạy `logs/uat/bootstrap-admin.ps1 -VerifyAfterBootstrap` PASS bằng transaction read-only: `users=1`, `active_admins=1`, cùng database/schema/revision đã xác minh; runtime và migration role đều không phải superuser. Không đọc hoặc ghi nhận username/password. Tài khoản nằm riêng trong `cyberlab_test` schema UAT.
+
+**Admin User Management:** Admin tạo Analyst, sửa hồ sơ Analyst, rồi tạo Operator và Viewer trong schema UAT. Role counts read-only xác nhận đúng một user active cho mỗi role; audit có ba `users.create` và một `users.update` success. Bảng Users hiển thị đủ bốn role. Password/hash không được truy vấn hoặc ghi nhận.
+
+**Admin safeguards và validation:** Lần bấm Cancel trong xác nhận tự-disable Admin không gửi thao tác disable; Admin vẫn active và không phát sinh audit disable. Khi xác nhận lần hai, API trả `409` với thông báo không thể disable/demote Admin cuối cùng; DB read-only xác nhận user vẫn active và audit ghi `users.disable` failure với `last_admin_protection`. Bấm Create account khi form rỗng kích hoạt HTML `required`; không tạo user. Double-click Create account cho `dupe-submit-uat` tạo đúng một row, một `users.create` success và không có duplicate rejection. Disable/enable `operator-uat` được audit và xác minh lại Active.
+
+**Admin logout:** Owner đã bấm Sign out. Browser trở về `/login`; backend ghi `POST /api/v1/auth/logout` HTTP 204. Read-only session count đổi thành `total=17`, `revoked=1`, `active=16`. Logout UAT PASS.
+
+**Analyst login:** Owner xác nhận Analyst đã đăng nhập. UAT access log có login POST và `auth/me` HTTP 200; truy vấn read-only xác nhận `admin=1`, `analyst=1`, `operator=0`, `viewer=0`; hiện `sessions=18`, trong đó 17 active và 1 revoked. Computer Use sau đó xác minh header/sidebar và route denial.
+
+**Analyst route authorization:** Accessibility state xác nhận header `Analyst`, pathname `/users`, không có links Users/Roles trong navigation, và nội dung `Access denied`. Client route guard PASS cho route quản trị.
+
+**Analyst server-side authorization:** Owner mở cùng-origin proxy GET `/api/v1/users?page=1&page_size=20` trong Incognito và nhận JSON từ chối quyền. Backend access log xác nhận HTTP 403. Không có request body hoặc database write; server-side RBAC PASS.
+
+**Operator UAT:** Đăng nhập thành công. Sidebar chỉ hiển thị Overview, Virtual machines, Assets, VM jobs, Host resources, Reports, Lab networks và My profile; không có Users/Roles hoặc security administration. Mở trực tiếp `/users` cho kết quả Access denied; cùng-origin `GET /api/v1/users?page=1&page_size=20` trả JSON 403. Không có thao tác ghi.
+
+**Viewer UAT:** Đăng nhập thành công. Sidebar chỉ hiển thị Overview, Virtual machines, Assets, Host resources, Security agents, Incidents, Simulation evidence, Lab networks và My profile; không hiện Users/Roles, Jobs, Reports, Security alerts hoặc Policies. `/users` và `/reports` bị từ chối; cùng-origin requests tới `/api/v1/users` và `/api/v1/security/alerts` trả JSON 403. `/incidents` chỉ hiển thị summary; `/simulations` chỉ hiển thị session của chính Viewer (hiện không có session). Không có thao tác ghi.
+
+**Role Management:** Admin mở `/roles`; trang tải được role/permission matrix cho bốn role và giải thích rằng API thực thi quyền, role Admin được cố định để tránh lockout. Không thay đổi permission nào trong UAT.
+
+**CSV export:** Owner tải `cyberlab-assets.csv` từ trang Reports. Backend access log ghi `GET /api/v1/reports/assets.csv` HTTP 200; file trong Downloads có 86 bytes và đúng một dòng header. Assets trong schema UAT đang rỗng nên export không chứa record; không đọc hoặc xuất dữ liệu từ database `cyberlab`.
+
+**Notification center:** Analyst mở notification center và thấy `Live updates connected`, `0 unread` và empty state `No notifications yet.` Không tạo notification/alert giả. Nhấn Escape đóng dialog; focus hiển thị trở lại nút Notifications. Luồng nhận notification từ sự kiện Wazuh thật chưa thể kiểm tra vì không có nguồn live.
+
+**Simulation inventory-route regression đã sửa:** Lần vào `/simulations`, API scenario trả 200 nhưng trang gọi nhầm `/api/v1/vms?page=1&page_size=100` và nhận 404; `Promise.all` làm form bỏ dữ liệu scenario. Sửa frontend sang contract hiện hữu `/api/v1/inventory/vms?page=1&page_size=100`. Sau HMR, log ghi cả `/api/v1/scenarios`, `/api/v1/inventory/vms` và `/api/v1/simulations` trả 200; test regression xác nhận đúng route và cấm route cũ. Khi xem UI cũng phát hiện nhãn đếm dùng “1 sessions”; đã sửa để hiển thị “1 session” và xác nhận trực tiếp sau HMR. Database read-only guard trước thao tác xác nhận database `cyberlab_test`, schema `m12_test_f051837f33ed4904b8e2492e8e26566a`, revision `20261219_02`, runtime/migration roles tách biệt và không superuser, một scenario bật, bốn VM inventory options, `simulation_sessions=0`.
+
+**Simulation UAT:** Analyst tạo một `Manual evidence review` session cho hai inventory records thật trong schema UAT: CentOS 8 64-bit làm source và Kali VirtualBox làm target. Không có hypervisor/VM command trong code path. Hộp thoại Cancel được mở rồi chọn Cancel; read-only query xác nhận session vẫn `planned` và chưa có audit transition. Sau đó hộp thoại Start recording được xác nhận; dialog nói rõ metadata-only, không khởi động VM/attack command. Finish dialog được xác nhận với kết quả `unknown`. API create/start/finish trả 201/200/200. Read-only DB evidence: session `completed`, `detected=NULL`, hai latency `NULL`, `evidence_source=unknown`; ba audit action `simulation.create/start/finish` success; `security_alerts=0`, `incidents=0`. Tải lại trang giữ Analyst session và session completed. Không link alert.
+
+**Frontend regression sau sửa:** `npm.cmd test` PASS 51/51; `npm.cmd run lint` PASS; `npm.cmd run typecheck` PASS; `npm.cmd run build` PASS (1,618 modules). Targeted `node --test src/features/reports/reportsSimulation.test.js` PASS 3/3.
+
+**Tự kiểm tra sau lượt UAT:** Ngày 2026-12-20 khoảng 16:30 UTC, chạy lại `npm.cmd test` (51/51 PASS), `npm.cmd run lint` (PASS) và `npm.cmd run typecheck` (PASS) tuần tự từ `frontend/`. Không chạy lại production build vì đã có kết quả PASS trước đó và đây chỉ là lượt kiểm tra nhẹ. Không tìm thấy axe-core, Playwright hoặc Cypress trong `frontend/package.json`, lockfile hay cây file liên quan; vì vậy chưa có automated WCAG/axe scan. Các test hiện có bao phủ accessible loading text, dialog focus, cancellation và request/timer cleanup, nhưng không thay thế kiểm tra WCAG toàn trang hoặc nghe screen reader.
+
+**Tài nguyên:** RAM trống 4.45 GiB trước và 4.48 GiB sau lần chạy frontend cuối; tổng RAM nhìn thấy 15.19 GiB. Các lệnh test/build chạy tuần tự; không khởi động hoặc dừng VM/service tạm. CPU không được lấy mẫu.
+
+**Origin UAT đã sửa:** Lần bấm đầu trả `403 Request origin is not allowed`; backend `.env` chỉ cho phép `127.0.0.1:5173`, còn giao diện cô lập chạy ở `127.0.0.1:5174`. `require_origin` được gọi trước login limiter và service, nên lần request bị từ chối trước khi tạo session hoặc ghi auth audit. Chỉ biến môi trường của tiến trình backend UAT được đặt thành `http://127.0.0.1:5174`; `.env`, frontend thường và backend thường không đổi. Restart helper xác minh DB/schema/revision và một Admin bằng read-only queries, khớp PID/start time/venv parent-child, rồi thay riêng backend UAT. PowerShell parse, restart, CORS preflight đều PASS. Sau restart: health trực tiếp/proxy HTTP 200; `auth/me` không có cookie trực tiếp/proxy HTTP 401; listeners chỉ bind `127.0.0.1`. Snapshot tại thời điểm đó ghi nhận 17 login POST HTTP 200, 21 `auth/me` HTTP 200 và 18 auth sessions (17 active, 1 revoked). Số lượng session snapshot không dùng để suy ra duplicate-submit; double-submit hiện có bằng chứng UI và DB riêng.
+
+**Browser control, keyboard và responsive:** Computer Use đọc accessibility tree trong UAT Admin. Browser viewport được đặt chính xác `390 × 844` CSS px. Đã mở tuần tự đủ 16 route (`/dashboard`, `/users`, `/roles`, `/vms`, `/assets`, `/jobs`, `/resources`, `/security/agents`, `/alerts`, `/incidents`, `/policies`, `/simulations`, `/reports`, `/networks`, `/audit`, `/profile`); mỗi route tải đúng pathname và `documentElement.scrollWidth` bằng `clientWidth`, không có tràn ngang. Trên `/users`, form Create user, bảng Accounts và form Edit user đều nằm trong viewport; form Edit user đo được 316 px, từ x=30 đến x=345, không có overflow. Bấm Cancel edit đóng form, không lưu thay đổi. Notification panel nằm trong viewport (x=7..374) và không tràn ngang. Bằng bàn phím, Enter mở navigation và focus chuyển tới Close navigation; Tab chuyển tới Overview; Escape đóng menu và trả focus về Open navigation. Đã tự động quét Tab trên cả 16 route ở viewport `783 × 686` CSS px sau khi từng trang tải xong. Thứ tự focus khớp toàn bộ 282 điểm điều khiển đang hiển thị, được bật và có thể Tab; không có mismatch. Hai `datetime-local` được tính theo bảy segment focus native mỗi trường; summary nằm bên trong `<details>` đang đóng được loại khỏi danh sách focus khả dụng. Route Users, role matrix, virtual machines, alerts, audit và các trang còn lại đều hoàn tất; tab được trả về `/users`. Screen-reader speech vẫn chưa được xác minh.
+
+**Disable/enable UAT account:** Dialog Disable cho `operator-uat` đã đi theo nhánh xác nhận; UI hiển thị `User disabled and sessions revoked` và row đổi sang Disabled. Sau khi owner phê duyệt rõ ràng việc khôi phục, tôi bấm Enable rồi xác nhận; UI hiển thị `User enabled` và row trở lại Active. Read-only query xác nhận một audit success cho `users.disable` và một cho `users.update`. Cả hai thao tác chỉ ở schema UAT của `cyberlab_test`; production `cyberlab` không bị thay đổi. Narrator speech chưa được xác minh.
+
+**Duplicate-submit UAT:** Owner thử double-click **Create account** với username `dupe-submit-uat`. UI hiển thị `User created` và đúng một row. Read-only target guard xác nhận database `cyberlab_test`, schema UAT nêu trên, loopback và non-superuser runtime role. Query xác nhận đúng một user row, active, role Viewer; audit `users.create`: một success, không có duplicate rejection. Tổng schema sau thao tác: 5 users và 50 audit logs. Script verifier tạm đã được xóa sau khi chạy; không ghi vào production.
+
+## Ma trận Browser UAT
+
+| Nhóm | Trạng thái | Bước còn lại |
+|---|---|---|
+| Admin login và mở Dashboard | PASS | Sau origin fix, backend ghi nhận login và `auth/me` thành công; accessibility tree cho thấy Incognito `/dashboard`, header Admin và nội dung Overview. |
+| Admin logout | PASS | Owner thao tác Sign out; trang `/login` hiện lại, logout API HTTP 204, một session được thu hồi. |
+| Analyst login | PASS (owner report + backend evidence) | Owner xác nhận đăng nhập; login và `auth/me` trả 200. |
+| Analyst route authorization | PASS | Runtime UI xác nhận Analyst, sidebar ẩn Users/Roles và hiện Access denied tại `/users`. |
+| Analyst API authorization | PASS | Cùng-origin GET `/api/v1/users?page=1&page_size=20` trả JSON HTTP 403; access log xác nhận. Không có ghi dữ liệu. |
+| Operator, Viewer | PASS | Từng role đăng nhập riêng; menu, protected pages và API denial được kiểm tra. Viewer chỉ thấy incident summary và session của chính mình. |
+| Admin user CRUD safeguards | PASS | Create/update, Cancel edit, last-admin self-disable guard (HTTP 409), audit failure, empty-form validation, double-submit chống tạo trùng và disable/enable `operator-uat` đã được xác minh trong schema UAT. Audit có đúng một create success, một disable success và một update success khi bật lại. |
+| Navigation Admin / route authorization | PASS (sampled routes) | Admin Users/Roles mở được; Analyst/Operator/Viewer bị từ chối các route/API đã nêu ở trên. Không khẳng định đã duyệt mọi route trong toàn bộ ứng dụng. |
+| Session persistence | PASS | Analyst vẫn đăng nhập sau Ctrl+R; trang tải lại session #1 ở trạng thái Completed. |
+| Dialog cancel / metadata-only simulation | PASS | Cancel confirmation được từ chối và DB vẫn `planned`; xác nhận Start rồi Finish với result `unknown`; không có VM operation/alert/incident. |
+| Keyboard / focus | PASS | Tab traversal tự động trên 16 route khớp 282 visible/enabled stops, không mismatch; menu Enter/Tab/Escape và focus return hoạt động. Analyst native selects và notification Escape/focus return cũng đã kiểm tra. Actual screen-reader speech là test riêng và vẫn NOT RUN. |
+| Users page keyboard tab order | PASS | Tab đi qua Sign out → Username → Display name → Initial password → Role → Create account → Refresh → Search → Edit/Disable cho năm rows; sau control cuối focus rời trang. Không có trap. |
+| All-route keyboard traversal | PASS | 16 route, 282 visible/enabled Tab stops; DOM focus sequence khớp sau khi đợi mỗi route tải xong. Native datetime segments được tính đủ; hidden summaries trong details đóng không tính là focusable. |
+| Responsive sanity ở cửa sổ hẹp | PASS | Viewport `390 × 844` CSS px đã được xác minh bằng browser viewport capability; 16 routes và các form/table/notification panel không tràn ngang. |
+| Responsive 390 CSS px | PASS | Browser viewport automation đặt `390 × 844` CSS px. Cả 16 route pages tải đúng và không tràn ngang. Users create/edit forms, Accounts table và Notification panel đều nằm trong viewport; Cancel edit đóng form mà không lưu. |
+| CSV export | PASS (empty dataset) | Owner xác nhận đã tải; HTTP 200, file header-only 86 bytes, phù hợp `assets=0` trong UAT schema. |
+| Notification center | PASS (empty state) | Analyst thấy live connection, 0 unread và empty state; không tạo notification/alert giả. Luồng notification từ Wazuh thật còn BLOCKED vì không có source. |
+| Simulations | PASS (metadata-only UAT) | Scenario/API inventory route sửa và trả 200; tạo → start → finish; audit thành công, evidence `unknown`, alert/incident counts vẫn 0. |
+| Duplicate-submit | PASS | Owner double-click Create account; UI có một row `dupe-submit-uat`, một thông báo thành công. Read-only query trong database/schema UAT xác nhận đúng một user active, role Viewer, một audit `users.create` success và không duplicate rejection. |
+| Screen reader | NOT RUN | Đã mở Narrator và Windows Settings; Settings hiển thị Narrator On. Narrator window không cung cấp accessibility state. `cua.computer.start_audio_recording` bị từ chối trước khi ghi vì model hiện tại không hỗ trợ audio input. Không có âm thanh thu được và không suy ra speech PASS từ accessibility tree. Chưa cài/không có axe-core, Playwright hoặc Cypress cho automated accessibility scan trong frontend. Cần kênh audio-input tương thích hoặc owner nghe trực tiếp để xác nhận speech; các app cửa sổ do agent mở đã đóng lại. |
+
+## Giới hạn an toàn
+
+- Admin, Analyst, Operator và Viewer flows đã được quan sát. Snapshot 23 sessions (16 còn hạn/chưa thu hồi, 7 revoked) là số lịch sử tại thời điểm ghi nhận, không phải count hiện tại. Session count không được dùng thay cho kết luận về duplicate-login.
+- Không ghi dữ liệu vào database `cyberlab`, không cài Wazuh, không đổi mạng, không khởi động VM.
+- Schema UAT hiện có năm tài khoản: bốn role baseline và `dupe-submit-uat` (Viewer). `operator-uat` đã được bật lại sau owner approval. Browser Admin đang mở trang `/users`; không xóa hoặc đổi trạng thái thêm tài khoản.
+- Không có Wazuh source/alert giả được tạo; inventory sync trong UAT chỉ phát hiện provider inventory (VMware 3, VirtualBox 1). Không có power operation nào được agent chạy.
+
+## Thao tác UAT còn cần người dùng
+
+1. **Screen reader (NOT RUN):** Thiếu audio-input tương thích cho automation: lần gọi `cua.computer.start_audio_recording({max_duration_ms:8000})` bị từ chối vì model hiện tại không hỗ trợ audio input; Narrator window cũng không cung cấp accessibility state. Frontend hiện không có axe-core/Playwright/Cypress để tạo automated accessibility scan; không được suy diễn PASS từ unit tests hoặc AX tree. Cần owner nghe trực tiếp hoặc môi trường có audio-input. Procedure: trên UAT `http://127.0.0.1:5174/users`, bật Narrator, mở Notifications, xác nhận lời đọc accessible name, `Live updates connected`, `No notifications yet`; Tab rồi Escape và xác nhận focus về Notifications. Ghi chính xác kết quả; không chia sẻ password/cookie. Không còn bước keyboard-route nào cần người dùng thực hiện.

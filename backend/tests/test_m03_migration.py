@@ -6,7 +6,6 @@ from uuid import uuid4
 
 from alembic import command
 from alembic.config import Config
-from alembic.script import ScriptDirectory
 from sqlalchemy import event, text
 from sqlalchemy.engine import make_url
 
@@ -63,9 +62,11 @@ def test_m03_upgrade_downgrade_upgrade_cycle() -> None:
 
         config = Config(str(backend / "migrations" / "alembic.ini"))
         config.set_main_option("script_location", str(backend / "migrations"))
-        expected_head = ScriptDirectory.from_config(config).get_current_head()
-        command.upgrade(config, "head")
-        command.upgrade(config, "head")
+        # Keep this regression test pinned to the accepted M03 baseline while
+        # later additive milestones advance the repository's overall Alembic head.
+        expected_head = "20261218_01"
+        command.upgrade(config, expected_head)
+        command.upgrade(config, expected_head)
         with engine.connect() as connection:
             table_count = connection.execute(
                 text(
@@ -100,7 +101,7 @@ def test_m03_upgrade_downgrade_upgrade_cycle() -> None:
                 {"schema": schema},
             ).scalar_one()
         assert table_count == 17
-        assert revision == expected_head == "20261218_01"
+        assert revision == expected_head
         assert checks >= 30
         assert indexes >= 35
         assert jsonb_type == "jsonb"
@@ -117,7 +118,7 @@ def test_m03_upgrade_downgrade_upgrade_cycle() -> None:
             ).scalar_one()
         assert remaining == 0
 
-        command.upgrade(config, "head")
+        command.upgrade(config, expected_head)
         with engine.connect() as connection:
             revision = connection.execute(text(f'SELECT version_num FROM "{schema}".alembic_version')).scalar_one()
         assert revision == expected_head

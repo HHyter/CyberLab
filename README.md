@@ -8,7 +8,7 @@ CyberLab Manager is a monorepo project for managing a VMware Workstation and Vir
 
 The approved target is a modular monolith with a layered FastAPI backend and a React/TypeScript hybrid feature-based frontend. It uses SQLAlchemy 2, Pydantic, Alembic, PostgreSQL with Psycopg 3, Vite, and Tailwind CSS, with REST under /api/v1 and the documented WebSocket channel. PostgreSQL is the primary application database; SQLite is retained only as a read-only legacy migration source. The canonical directory responsibilities are in docs/architecture/project-structure.md; system architecture is in docs/02-architecture.md.
 
-The repository includes the legacy MVP, the owner-accepted M03 authentication baseline, and M04–M06 hypervisor, inventory, asset, job and UI slices. The project owner accepted M04–M06 on 2026-12-18. PostgreSQL runtime uses a restricted `cyberlab_app` role and a separate `cyberlab_migrator` role for explicit Alembic changes; the previous SQLite file is retained as read-only migration input. Revisions `20261217_03` and `20261218_01` were separately approved and applied to `cyberlab`. Existing SQLite records are not imported automatically, and sample fixtures are used only inside isolated tests. M07 has not started.
+The repository includes the legacy MVP, owner-accepted M03–M06 baseline, and M07–M14 software slices. PostgreSQL runtime uses a restricted `cyberlab_app` role and separate `cyberlab_migrator`; SQLite remains read-only legacy input. On 2026-12-19, after a verified custom-format backup and the owner's instruction to resolve blockers, additive M11/M12 revisions were applied to `cyberlab` at `20261219_02`. Existing row counts were preserved; one static manual-review scenario is catalog metadata, and no live notification, alert, incident or simulation record was created. No SQLite rows were imported. M07–M10 remain unaccepted pending guest/source evidence and owner UAT; M11–M14 software/live status is tracked in `docs/reports/m11-m14/HANDOVER.md`. Backend and frontend are running on loopback at `http://127.0.0.1:8000` and `http://127.0.0.1:5173`.
 
 ## Working rules
 
@@ -16,7 +16,7 @@ The repository includes the legacy MVP, the owner-accepted M03 authentication ba
 2. From M03 onward, implement approved user workflows end-to-end across persistence, backend, frontend, security, tests and operating instructions. State scope, changed files, tasks and acceptance criteria first.
 3. Do not alter agreed business requirements, API contracts, database schema or real infrastructure without explicit approval.
 4. Run applicable checks and report actual PASS, FAIL, and NOT RUN results.
-5. Update TASKS.md, PROGRESS.md and CHANGELOG.md; stop for user acceptance before the next milestone.
+5. Update TASKS.md, PROGRESS.md and CHANGELOG.md; stop for user acceptance before the next milestone unless the owner explicitly authorizes a combined goal. The current M11–M14 goal does not waive inherited M07–M10 or M11–M14 live/owner gates.
 6. Use the milestone branch names in PROMPT.md. Merge to main only after user acceptance; never rewrite remote history.
 
 ## Documentation
@@ -35,7 +35,7 @@ The repository includes the legacy MVP, the owner-accepted M03 authentication ba
 
 ## Local development
 
-Làm theo hướng dẫn Windows riêng tại [backend/README.md](backend/README.md), [frontend/README.md](frontend/README.md) và [docs/10-operations.md](docs/10-operations.md). Migration trên test DB phải pass trước; migration vào `cyberlab` cần phê duyệt riêng. Bootstrap Admin sau migration app, rồi chạy `scripts/start.ps1`; frontend/API chỉ bind loopback. Worker M05 mặc định tắt. Dừng bằng `scripts/stop.ps1`. Credential local nằm trong `backend/.env` ignored. Không mở API local ra guest network hoặc bridge VM dễ tổn thương ra mạng vật lý.
+Làm theo hướng dẫn Windows riêng tại [backend/README.md](backend/README.md), [frontend/README.md](frontend/README.md) và [docs/10-operations.md](docs/10-operations.md). `cyberlab` hiện ở revision `20261219_02`; migration tương lai vẫn phải qua test DB, backup, review và phê duyệt riêng. Chạy `scripts/start.ps1` để khởi động; frontend/API chỉ bind loopback. Worker VM/Wazuh mặc định tắt. Dừng bằng `scripts/stop.ps1`. Credential local chỉ nằm trong `backend/.env` ignored. Không mở API local ra guest network hoặc bridge VM dễ tổn thương ra mạng vật lý.
 
 ## GitHub
 

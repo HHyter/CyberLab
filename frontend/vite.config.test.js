@@ -13,6 +13,8 @@ test('Vite API proxy accepts loopback and rejects remote targets', () => {
   process.env.VITE_API_PROXY_TARGET = 'http://127.0.0.1:8011';
   const config = configFactory({ mode: 'test' });
   assert.equal(config.server.proxy['/api/v1'].target, 'http://127.0.0.1:8011');
+  assert.equal(config.server.proxy['/ws'].ws, true);
+  assert.equal(config.server.proxy['/ws'].target, 'http://127.0.0.1:8011');
 
   process.env.VITE_API_PROXY_TARGET = 'http://[::1]:8011';
   const ipv6Config = configFactory({ mode: 'test' });

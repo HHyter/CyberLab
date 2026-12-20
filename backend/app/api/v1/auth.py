@@ -1,6 +1,7 @@
 """Login, profile, user management, roles, and audit REST endpoints."""
 
 import os
+from datetime import UTC, datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Request, Response
@@ -303,19 +304,33 @@ def update_role(
 def get_audit_logs(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=_PAGE_SIZE_MAX),
+    actor_id: int | None = Query(default=None, ge=1, le=2_147_483_647),
     action: str | None = Query(default=None, min_length=1, max_length=100),
     entity_type: str | None = Query(default=None, min_length=1, max_length=80),
     result: Literal["success", "failure", "partial", "accepted", "unchanged", "failed", "uncertain"] | None = None,
+    from_at: datetime | None = Query(default=None, alias="from"),
+    to_at: datetime | None = Query(default=None, alias="to"),
     context: AuthContext = Depends(require_permission("audit:read")),
     db: Session = Depends(get_session),
 ):
+    if (from_at is not None and (from_at.tzinfo is None or from_at.utcoffset() is None)) or (
+        to_at is not None and (to_at.tzinfo is None or to_at.utcoffset() is None)
+    ):
+        raise AuthAPIError(422, "invalid_time_filter", "Audit time filters must include a UTC offset.")
+    from_utc = from_at.astimezone(UTC) if from_at is not None else None
+    to_utc = to_at.astimezone(UTC) if to_at is not None else None
+    if from_utc is not None and to_utc is not None and from_utc > to_utc:
+        raise AuthAPIError(422, "invalid_time_range", "The start time must not be later than the end time.")
     rows, total = audit_logs(
         db,
         offset=(page - 1) * page_size,
         limit=page_size,
+        actor_id=actor_id,
         action=action,
         entity_type=entity_type,
         result=result,
+        from_at=from_utc,
+        to_at=to_utc,
     )
     return {
         "items": [
