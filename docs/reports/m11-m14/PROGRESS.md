@@ -1,8 +1,8 @@
 # Tiến độ ticket M11–M14
 
-Current state after execution on 2026-12-20 16:52 UTC. The software, live and owner columns are separate. A software PASS does not mean live operation or owner acceptance.
+Current state after execution on 2026-12-20 UTC. The software, live and owner columns are separate. A software PASS does not mean live operation or owner acceptance.
 
-**37 tickets:** 29 VERIFIED, 4 IMPLEMENTED, 4 BLOCKED. **112 assertion rows:** 97 PASS, 0 FAIL, 15 BLOCKED, 0 NOT RUN, reconciled directly from ticket files.
+**37 tickets:** 30 VERIFIED, 4 IMPLEMENTED, 3 BLOCKED. **112 assertion rows:** 97 PASS, 0 FAIL, 15 BLOCKED, 0 NOT RUN, reconciled directly from ticket files. M14-007 software handover is now VERIFIED because the four final-integration reports were produced; its live gate remains BLOCKED and owner PENDING.
 
 Git checkpoint review packet: [`GIT-CHECKPOINT.md`](../m07-m10/GIT-CHECKPOINT.md) records the branch ancestry and exact combined M07–M14 working-tree inventory. The candidate includes shared files, so an M07–M10-only publish would require patch-level separation. No paths are staged; the active goal does not authorize Git publication.
 
@@ -44,7 +44,7 @@ Git checkpoint review packet: [`GIT-CHECKPOINT.md`](../m07-m10/GIT-CHECKPOINT.md
 | [M14-004](../../tickets/M14/M14-004.md) | IMPLEMENTED | NOT RUN | PENDING | docs/reports/m11-m14/; scripts and operational docs | [TEST-RESULTS](TEST-RESULTS.md) | Owner/browser review remains; do not infer acceptance. |
 | [M14-005](../../tickets/M14/M14-005.md) | VERIFIED | NOT RUN | PENDING | docs/reports/m11-m14/; scripts and operational docs | [TEST-RESULTS](TEST-RESULTS.md) | Software evidence verified; owner/live gate remains separate. |
 | [M14-006](../../tickets/M14/M14-006.md) | VERIFIED | NOT RUN | PENDING | docs/reports/m11-m14/; scripts and operational docs | [TEST-RESULTS](TEST-RESULTS.md) | Packet fields verified; owner decisions remain PENDING. |
-| [M14-007](../../tickets/M14/M14-007.md) | BLOCKED | BLOCKED | PENDING | docs/reports/m11-m14/; scripts and operational docs | [TEST-RESULTS](TEST-RESULTS.md) | See exact prerequisite in [BLOCKERS](BLOCKERS.md) and [OWNER-UAT](OWNER-UAT.md). |
+| [M14-007](../../tickets/M14/M14-007.md) | VERIFIED | BLOCKED | PENDING | docs/reports/final-integration/; scripts and operational docs | [Final acceptance](../final-integration/FINAL-ACCEPTANCE-REPORT.md) | See exact prerequisite in [live results](../final-integration/LIVE-INTEGRATION-RESULTS.md) and [resume](../final-integration/RESUME.md). |
 
 ## Verified execution summary
 

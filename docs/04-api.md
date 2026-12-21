@@ -17,7 +17,8 @@ Base path là `/api/v1`; dùng JSON và UTC ISO8601. Public `GET /health` chỉ 
 | /vms/{id}/start,/stop,/restart | POST | operator |
 | /vms/{id}/status,/operations | GET | read |
 | /operations/{id} | GET | read |
-| /groups,/tags,/networks,/interfaces,/ip-addresses | GET POST PATCH DELETE | read/operator writes |
+| /inventory/asset-groups,/inventory/asset-tags | GET POST PATCH DELETE | GET: `inventory:read`; writes: Admin-only `inventory:manage` + CSRF |
+| /networks,/interfaces,/ip-addresses | GET POST PATCH DELETE | GET: `inventory:read`; writes: `networks:manage` (Admin and Operator) |
 | /monitoring/host,/monitoring/history | GET | read |
 | /security/agents | GET | read |
 | /security/agents/{id} | PATCH | analyst |
@@ -59,12 +60,17 @@ The incident list has two permission-filtered response schemas. `security:summar
 | `/api/v1/auth/logout` | POST | Authenticated session + Origin + CSRF; revokes server session and clears cookie; 204. |
 | `/api/v1/auth/me` | GET | Authenticated profile and effective permission codes. |
 | `/api/v1/auth/password` | POST | Authenticated + CSRF; verifies current password, hashes new password, revokes sessions. |
-| `/api/v1/dashboard` | GET | `inventory:read`; counts from PostgreSQL and measurements from this Windows host. Stored VM state may be stale. |
+| `/api/v1/dashboard` | GET | `inventory:read`; inventory/jobs from PostgreSQL and measurements from this Windows host. Security alert/incident aggregates and source health are included only for `security:summary:read`; stored VM state may be stale. |
 | `/api/v1/users` | GET, POST | `users:manage`; paginated read/create; password is never returned. |
 | `/api/v1/users/{id}` | PATCH, DELETE | `users:manage` + CSRF; update profile/role/status; DELETE is soft-disable and revokes sessions. |
+| `/api/v1/users/{id}/reset-password` | POST | `users:manage` + Origin/CSRF; accepts a 12–256 character new password, hashes it with Argon2id, revokes all target sessions and records only sanitized audit metadata. |
 | `/api/v1/roles`, `/api/v1/permissions` | GET | `roles:read`; seeded role-permission matrix. |
 | `/api/v1/roles/{id}` | PATCH | `roles:manage` + CSRF; update a non-admin role's permission codes; built-in admin role is immutable. |
 | `/api/v1/audit-logs` | GET | `audit:read`; paginated audit records with exact `actor_id`, `action`, `entity_type`, and `result` filters plus inclusive timezone-aware RFC3339 `from`/`to` filters on `created_at`. |
+
+## Dashboard aggregate contract
+
+The M07–M10 dashboard security summary reads only canonical `security_alerts` records written by the collector, and `incidents` for open/investigating counts. It returns total/open alerts, severity counts, seven UTC calendar-day totals and the latest persisted event/ingest timestamp. Its `source_status` uses the same configuration/checkpoint calculation as `/api/v1/security/status`. Users who can read inventory but lack `security:summary:read` receive `visible: false`, `source_status: "restricted"` and null aggregates; legacy `alerts` rows are not merged into or substituted for collector evidence. The compatibility `/api/dashboard` route remains a separate legacy contract.
 
 ## Implemented M04 routes
 
@@ -82,19 +88,25 @@ Provider errors use stable codes such as `provider_missing`, `provider_timeout`,
 | `/api/v1/inventory/vms` | GET | `inventory:read`; paginated VM records with allowlisted provider/state/stale/search/sort filters, `unlinked_only=true`, and linked asset summary. |
 | `/api/v1/inventory/vms/{vm_id}` | GET | `inventory:read`; stored observation and managed metadata. |
 | `/api/v1/inventory/vms/{vm_id}/metadata` | PATCH | `inventory:manage` + CSRF; only allowlisted display label, OS, criticality, resources and owner fields. |
+| `/api/v1/inventory/vms/{vm_id}` | DELETE | `inventory:manage` + CSRF; unregisters by setting `archived_at` on the CyberLab record only. It never calls VMware/VirtualBox or deletes provider data; it retains links and audit history, and returns 409 while a queued/running/uncertain job exists. |
 | `/api/v1/inventory/sync` | POST | `inventory:sync` + CSRF; read-only adapter scan persisted as sync runs; incomplete providers never mark unseen VMs stale. |
 | `/api/v1/inventory/assets` | GET, POST | Read uses `inventory:read`; manual create uses `inventory:manage` + CSRF and requires hostname or IP; supports paginated search by name/hostname/IP and IPv4/IPv6. |
 | `/api/v1/inventory/assets/{asset_id}` | GET, PATCH, DELETE | GET uses `inventory:read`; updates/archive use `inventory:manage` + CSRF. GET includes the optional linked VM summary; DELETE soft-archives and retains the row. |
+| `/api/v1/inventory/asset-groups` | GET, POST | GET uses `inventory:read`, bounded to 1–500 (default 200); create uses Admin-only `inventory:manage` + CSRF. Duplicate names return 409. |
+| `/api/v1/inventory/asset-groups/{group_id}` | PATCH, DELETE | Admin-only `inventory:manage` + CSRF; cannot clear the group name or delete a group still assigned to assets. |
+| `/api/v1/inventory/asset-tags` | GET, POST | GET uses `inventory:read`, bounded to 1–500 (default 200); create uses Admin-only `inventory:manage` + CSRF. Duplicate names return 409. |
+| `/api/v1/inventory/asset-tags/{tag_id}` | PATCH, DELETE | Admin-only `inventory:manage` + CSRF; a tag still assigned to assets cannot be deleted. |
 | `/api/v1/inventory/vms/{vm_id}/asset` | POST | `inventory:manage` + CSRF; creates and links an asset atomically. VM name is the default asset name; unknown guest hostname/IP remain null. |
 | `/api/v1/inventory/vms/{vm_id}/asset/{asset_id}` | POST | `inventory:manage` + CSRF; explicit one-to-one link, no hostname auto-match. |
 | `/api/v1/inventory/vms/{vm_id}/asset` | DELETE | `inventory:manage` + CSRF; unlink junction only; VM and asset remain. |
 | `/api/v1/jobs` | GET | `jobs:read`; paginated durable job history with allowlisted status and `vm_id` filters. |
 | `/api/v1/jobs/{job_id}` | GET | `jobs:read`; state and sanitized result. |
-| `/api/v1/jobs/vms/{vm_id}` | POST | `vm:operate` + CSRF; requires a fresh compatible observation/capability, persists job, returns 202; optional `Idempotency-Key`. |
+| `/api/v1/jobs/vms/{vm_id}` | POST | `vm:operate` + CSRF; requires a fresh compatible observation/capability, persists job, returns 202; optional `Idempotency-Key`. For `restart`, only a running VM with explicit restart capability is accepted; worker uses graceful shutdown, verifies stopped through complete provider discovery, then starts. No hard reset or automatic replay; uncertain outcome requires operator verification. Asset link is not required. |
 | `/api/v1/jobs/{job_id}/cancel` | POST | `vm:operate` + CSRF; queued jobs only; cancellation before dispatch. |
 | `/api/v1/audit-logs` | GET | `audit:read`; page, exact `actor_id`, action, entity type and result filters; inclusive RFC3339 `from`/`to` filters require a UTC offset and apply to `created_at`. Naive timestamps, reversed ranges and invalid actor IDs return 422. No credential, raw command output or host path fields are returned. |
 | `/api/v1/dashboard` | GET | `inventory:read`; counts persisted M05 VM observations, stale/unknown counts, existing alert totals, and current Windows host measurements. |
 | `/api/v1/monitoring/host` | GET | `inventory:read`; current host CPU/memory/storage measurements plus the same PostgreSQL VM inventory used by Overview and Virtual machines. Null configured resources remain unknown; configured allocation is separate from running allocation and actual host utilization. |
+| `/api/v1/monitoring/history?hours=24` | GET | `inventory:read`; persisted host samples within 1–720 hours, oldest-first, capped at the latest 1,000 returned rows with the full matching count. Empty history means no sampler sample has been persisted; it is not replaced with current or fixture data. |
 
 `AssetDetailRead.linked_vm` carries provider availability, stable provider identifier, observed state/freshness, capabilities, known OS and configured CPU/RAM/storage. It contains no guest data unless the provider or operator has reliably supplied it. The VM-to-Asset relationship is always explicit; no hostname/IP matching is performed. Asset lifecycle buttons use `POST /api/v1/jobs/vms/{vm_id}` and the existing authorization, confirmation, durable-job, freshness, concurrency and audit path. No asset association is required for an otherwise authorized VM lifecycle operation.
 
@@ -102,4 +114,17 @@ Migration `20261218_01` supports VM-derived assets with unknown hostname/IP. The
 
 Job states are `queued`, `running`, `succeeded`, `failed`, `cancelled` and `uncertain`. After the final read-only provider discovery and executable resolution, the worker validates the actor's active status and current `vm:operate` permission, job claim/lease, and fresh persisted/provider state immediately before the CLI runner. No database session is held across provider I/O. Each job is dispatched at most once. Expired leases and post-dispatch ambiguity become `uncertain`; no automatic replay or forced power-off occurs. Job worker and periodic inventory reconciliation remain disabled unless explicitly enabled in local environment after the application migration is approved and applied.
 
-The React routes added in M06 call these APIs; no automatic demo records are inserted. Validation errors return a safe `{code,message,request_id,details}` envelope without echoing credentials or rejected values. Other endpoint families in the contract table are planned and must not be represented as implemented. The legacy `/api/vms/{id}/actions` route remains separate from the new durable job API.
+The React routes call these APIs; no automatic demo records are inserted. Validation errors return a safe `{code,message,request_id,details}` envelope without echoing credentials or rejected values. Contract rows above describe implemented routes; legacy `/api/vms/{id}/actions` remains separate from the new durable job API.
+
+## Network inventory API (post-acceptance gap closure)
+
+| Route | Methods | Access and behavior |
+|---|---|---|
+| `/api/v1/networks` | GET, POST | Paginated persisted PostgreSQL inventory; GET uses `inventory:read`, create uses `networks:manage` + Origin/CSRF. Body: `{name,cidr,kind,gateway?}`; CIDR must use strict canonical network notation and an optional gateway must match its address family and subnet. |
+| `/api/v1/networks/{network_id}` | GET, PATCH, DELETE | Read uses `inventory:read`; writes use `networks:manage` + Origin/CSRF. Duplicate names and unsafe CIDR changes return 409; network deletion returns 409 while interfaces remain. |
+| `/api/v1/interfaces` | GET, POST | Lists persisted associations between an active CyberLab VM inventory record and a declared network. Create body: `{vm_id,network_id,name}`; it does not create or edit a VM adapter. |
+| `/api/v1/interfaces/{interface_id}` | PATCH, DELETE | `networks:manage` + Origin/CSRF; name updates are allowlisted; delete returns 409 until associated IP records are removed. |
+| `/api/v1/ip-addresses` | GET, POST | Persists an address assigned to an inventory interface; IPv4 and IPv6 are accepted only inside the declared network CIDR. Duplicate assignments return 409. |
+| `/api/v1/ip-addresses/{address_id}` | PATCH, DELETE | `networks:manage` + Origin/CSRF; update revalidates subnet membership and uniqueness. |
+
+These routes describe CyberLab inventory only. They never execute network commands or change Windows, guest, hypervisor, adapter, route or firewall configuration. The legacy `GET /api/networks` still returns user-declared topology documentation and is shown separately from persisted inventory.

@@ -25,6 +25,15 @@ const ACTION_LABELS = {
   'assets.archive': 'Archive asset',
   'inventory.vm_asset.link': 'Link VM and asset',
   'inventory.vm_asset.unlink': 'Unlink VM and asset',
+  'networks.create': 'Register network',
+  'networks.update': 'Update network',
+  'networks.delete': 'Delete network',
+  'interfaces.create': 'Register VM interface',
+  'interfaces.update': 'Update VM interface',
+  'interfaces.delete': 'Delete VM interface',
+  'ip_addresses.create': 'Register IP address',
+  'ip_addresses.update': 'Update IP address',
+  'ip_addresses.delete': 'Delete IP address',
   'vm_job.enqueue': 'Queue VM operation',
   'vm_job.cancel': 'Cancel queued VM operation',
 };
@@ -116,14 +125,14 @@ export default function AuditLogsPage() {
 
   return (
     <div className="slice-page">
-      <header className="slice-page-heading"><div><p className="slice-eyebrow">SECURITY RECORDS</p><h1>Audit logs</h1><p className="slice-muted">Authentication, inventory, asset, VM job and account events. Passwords, session tokens and provider output are not recorded.</p></div><span className="slice-count">{total} events</span></header>
+      <header className="slice-page-heading"><div><p className="slice-eyebrow">SECURITY RECORDS</p><h1>Audit logs</h1><p className="slice-muted">Authentication, inventory, network, asset, VM job and account events. Passwords, session tokens and provider output are not recorded.</p></div><span className="slice-count">{total} events</span></header>
       {error && <div className="slice-alert" role="alert">{error}</div>}
       <section className="slice-panel">
         <div className="slice-panel-heading"><div><h2>Audit history</h2><p>Only authorized audit readers can view these records.</p></div><button className="slice-button" onClick={() => load()} disabled={busy}>Refresh</button></div>
         <form className="slice-toolbar" onSubmit={applyFilters}>
           <label className="slice-filter">Actor user ID<input type="number" min="1" max="2147483647" step="1" value={actorInput} onChange={(event) => setActorInput(event.target.value)} placeholder="Any actor" /></label>
           <label className="slice-filter">Action<input value={actionInput} maxLength={100} onChange={(event) => setActionInput(event.target.value)} placeholder="Exact action, e.g. inventory.sync" /></label>
-          <label className="slice-filter">Entity type<select value={entityType} onChange={(event) => { setPage(1); setEntityType(event.target.value); }}><option value="">All entities</option>{['authentication', 'user', 'role', 'inventory', 'virtual_machine', 'asset', 'vm_job'].map((item) => <option key={item}>{item}</option>)}</select></label>
+          <label className="slice-filter">Entity type<select value={entityType} onChange={(event) => { setPage(1); setEntityType(event.target.value); }}><option value="">All entities</option>{['authentication', 'user', 'role', 'inventory', 'virtual_machine', 'network', 'network_interface', 'ip_address', 'asset', 'vm_job'].map((item) => <option key={item}>{item}</option>)}</select></label>
           <label className="slice-filter">Result<select value={result} onChange={(event) => { setPage(1); setResult(event.target.value); }}><option value="">All results</option>{['success', 'failure', 'partial', 'accepted', 'unchanged', 'failed', 'uncertain'].map((item) => <option key={item}>{item}</option>)}</select></label>
           <label className="slice-filter">From (local time; sent as UTC)<input type="datetime-local" value={fromInput} onChange={(event) => setFromInput(event.target.value)} /></label>
           <label className="slice-filter">To (local time; sent as UTC)<input type="datetime-local" value={toInput} onChange={(event) => setToInput(event.target.value)} /></label>

@@ -1,5 +1,12 @@
 # Bàn giao M11–M14 — 2026-12-19
 
+## Bổ sung trạng thái — 2026-12-20 UTC
+
+- Báo cáo gap closure cuối đã hoàn tất. Tổng trạng thái theo 37 ticket: 30 VERIFIED / 4 IMPLEMENTED / 3 BLOCKED; 112 assertion rows vẫn 97 PASS / 15 BLOCKED / 0 FAIL / 0 NOT RUN.
+- Candidate local `logs/releases/cyberlab-mvp-gap-final-20261220-r1.zip` có 400 source files + manifest; SHA-256 `f644017adc9f7d7c6e555971a803cae28abb7ecc5b24cac6f35a3fb661eaff23`. Package integrity PASS; chưa clean-extracted/deployed/published.
+- M14-007 software handover đã VERIFIED; live BLOCKED và owner PENDING. M07–M10 và M11–M14 chưa được nghiệm thu. Snapshot chi tiết tại `../final-integration/FINAL-ACCEPTANCE-REPORT.md`.
+- Working tree hiện không còn khớp RC r14; production `cyberlab` vẫn `20261219_02`, local Alembic head `20261221_01`, nên không dùng phần đồng bộ lịch sử dưới đây làm current source parity.
+
 ## Kết luận
 
 - **M03–M06:** giữ trạng thái ACCEPTED theo xác nhận trước đây của project owner.
@@ -38,8 +45,8 @@
 ## Release candidate
 
 - Candidate cũ `cyberlab-m11-m14-rc-20261219.zip` đã bị xác định stale: manifest thiếu cập nhật ở 34 file so với workspace, gồm source M12 và acceptance/report evidence. Không dùng gói cũ.
-- Clean-tested source candidate r5: `D:\CyberLab\logs\releases\cyberlab-m11-m14-rc-20261219-r5.zip`; its ignored `.sha256` sidecar records the archive digest. It has 384 project files plus its manifest and passed extracted frontend/backend verification.
-- Final report-complete archive r12: `D:\CyberLab\logs\releases\cyberlab-m11-m14-rc-20261219-r12.zip`; exact digest is stored in its ignored `.sha256` sidecar. Its manifest, exclusions and path safety were verified after build; backend source matches tested r6 and the three reviewed frontend additions/changes passed the 51-test, typecheck, lint and build checks. Local only; not published.
+- Clean-tested source candidate r5 is a local ignored artifact under `logs/releases`; its ignored `.sha256` sidecar records the archive digest. It has 384 project files plus its manifest and passed extracted frontend/backend verification.
+- Final report-complete archive r12 is a local ignored artifact under `logs/releases`; exact digest is stored in its ignored `.sha256` sidecar. Its manifest, exclusions and path safety were verified after build; backend source matches tested r6 and the three reviewed frontend additions/changes passed the 51-test, typecheck, lint and build checks. Local only; not published.
 - Gói không được chứa `.env`, database/dump, logs, `node_modules`, build output, cache, inventory local hoặc VM disks.
 - Isolated candidate extraction and `node_modules` remain under ignored `logs/releases/extracted-r5`; excluded from the final ZIP. No unrelated processes were stopped.
 - Sidecar là nguồn hash có thẩm quyền; không nhúng hash của ZIP vào chính ZIP để tránh self-reference.

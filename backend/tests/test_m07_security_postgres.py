@@ -11,7 +11,7 @@ import os
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from threading import Barrier, Event
 from time import perf_counter
@@ -38,6 +38,7 @@ from app.integrations.wazuh import AgentObservation, SourceRead, WazuhSettings, 
 from app.main import create_app
 from app.models.identity import AuditLog, AuthSession, Role, User
 from app.models.inventory import Asset, Hypervisor, VirtualMachine, VMJob
+from app.models.metrics import ResourceMetric
 from app.models.security import (
     AttackScenario,
     Incident,
@@ -54,6 +55,7 @@ from app.models.security import (
     SimulationSession,
 )
 from app.services.auth import create_first_admin
+from app.services.monitoring_history import record_host_sample
 from app.services.security import (
     SecurityOperationError,
     add_incident_comment,
@@ -180,15 +182,261 @@ def _login(environment: M07Environment, username: str, password: str = "M07-isol
     return {"Origin": "http://127.0.0.1:5173", "X-CSRF-Token": response.json()["csrf_token"]}
 
 
-def _alert_line(external_id: str, *, level: int = 10, description: str = "isolated M07 fixture event") -> bytes:
+def _alert_line(
+    external_id: str,
+    *,
+    level: int = 10,
+    description: str = "isolated M07 fixture event",
+    timestamp: datetime | None = None,
+) -> bytes:
     payload = {
         "id": external_id,
-        "timestamp": "2026-12-18T10:30:00Z",
+        "timestamp": (timestamp or datetime(2026, 12, 18, 10, 30, tzinfo=UTC)).isoformat().replace("+00:00", "Z"),
         "rule": {"id": "fixture-rule", "level": level, "description": description},
         "agent": {"id": "007", "name": "isolated-test-agent"},
         "data": {"srcip": "192.0.2.10", "dstip": "192.0.2.20"},
     }
     return json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8") + b"\n"
+
+
+def test_dashboard_uses_collector_alerts_incidents_and_source_state(
+    m07_environment: M07Environment, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    manager_key = f"dashboard-{uuid4().hex[:8]}"
+    generation = "isolated-dashboard:inode"
+    event_at = datetime.now(UTC).replace(microsecond=0)
+    monkeypatch.setenv("WAZUH_MANAGER_KEY", manager_key)
+    monkeypatch.setenv("WAZUH_VERSION_LINE", "4.14")
+    monkeypatch.setenv("WAZUH_API_URL", "https://wazuh.isolated.test")
+    monkeypatch.setenv("WAZUH_API_USER", "isolated-reader")
+    monkeypatch.setenv("WAZUH_API_PASSWORD", "isolated-only-test-value")
+    monkeypatch.setenv("WAZUH_API_CA_BUNDLE", "isolated-ca.pem")
+    monkeypatch.setenv("WAZUH_SSH_HOST", "192.0.2.1")
+    monkeypatch.setenv("WAZUH_SSH_USER", "isolated-reader")
+    monkeypatch.setenv("WAZUH_SSH_KEY_FILE", "isolated-key")
+    monkeypatch.setenv("WAZUH_SSH_KNOWN_HOSTS", "isolated-known-hosts")
+
+    with m07_environment.factory() as session:
+        admin = session.scalar(select(User).where(User.username == m07_environment.admin_username))
+        assert admin is not None
+        create_policy(
+            session,
+            admin,
+            {"name": f"dashboard-policy-{uuid4().hex[:8]}", "min_rule_level": 8, "enabled": True, "auto_incident": True},
+            "dashboard-policy-create",
+        )
+        assert persist_initial_checkpoint(session, manager_key, generation, 0, 0, False)
+
+    line = _alert_line(f"dashboard-alert-{uuid4().hex[:8]}", timestamp=event_at)
+    parsed = parse_json_lines(line, start_offset=0)
+    with m07_environment.factory() as session:
+        result = persist_collector_batch(
+            session,
+            manager_key=manager_key,
+            expected_generation=generation,
+            expected_offset=0,
+            source_generation=generation,
+            file_size=len(line),
+            parse_result=parsed,
+            gap_detected=False,
+        )
+        assert result == {"alerts": 1, "quarantined": 0, "incidents": 1}
+
+    _login(m07_environment, m07_environment.admin_username)
+    dashboard = m07_environment.client.get("/api/v1/dashboard")
+    alerts = m07_environment.client.get("/api/v1/security/alerts")
+    source = m07_environment.client.get("/api/v1/security/status")
+    assert dashboard.status_code == alerts.status_code == source.status_code == 200
+    body = dashboard.json()
+    assert body["alerts_total"] == body["alerts"]["total"] == alerts.json()["total"] == 1
+    assert body["alerts_open"] == body["alerts"]["open"] == 1
+    assert body["alerts"]["visible"] is True
+    assert body["alerts"]["source_status"] == source.json()["source_status"] == "healthy"
+    assert body["alerts"]["last_received_at"] == source.json()["last_alert_at"]
+    severity = alerts.json()["items"][0]["severity"]
+    assert body["alerts"]["by_severity"][severity] == 1
+    assert sum(body["alerts"]["by_severity"].values()) == 1
+    matching_day = next(item for item in body["alerts"]["by_day"] if item["day"] == event_at.date().isoformat())
+    assert matching_day["total"] == 1
+    assert len(body["alerts"]["by_day"]) == 7
+    assert body["incidents"] == {"total": 1, "open": 1, "investigating": 0, "resolved": 0, "closed": 0}
+    assert body["incidents"]["open"] == m07_environment.client.get("/api/v1/incidents").json()["total"]
+    with m07_environment.factory() as session:
+        assert session.scalar(select(func.count()).select_from(Notification)) == 1
+
+
+def test_dashboard_hides_security_aggregates_without_summary_permission(m07_environment: M07Environment) -> None:
+    username = f"dash-reader-{uuid4().hex[:8]}"
+    role_name = f"dash-{uuid4().hex[:8]}"
+    with m07_environment.migration_engine.begin() as connection:
+        connection.exec_driver_sql(f'SET LOCAL search_path TO "{m07_environment.schema}"')
+        connection.exec_driver_sql(
+            "SELECT setval(pg_get_serial_sequence('roles', 'id'), (SELECT MAX(id) FROM roles), true)"
+        )
+        connection.exec_driver_sql(
+            "SELECT setval(pg_get_serial_sequence('users', 'id'), (SELECT MAX(id) FROM users), true)"
+        )
+        role_id = connection.execute(
+            text("INSERT INTO roles (name) VALUES (:name) RETURNING id"), {"name": role_name}
+        ).scalar_one()
+        permission_id = connection.execute(
+            text("SELECT id FROM permissions WHERE code = 'inventory:read'")
+        ).scalar_one()
+        connection.execute(
+            text("INSERT INTO role_permissions (role_id, permission_id) VALUES (:role_id, :permission_id)"),
+            {"role_id": role_id, "permission_id": permission_id},
+        )
+        connection.execute(
+            text(
+                "INSERT INTO users (username, password_hash, display_name, role_id, active) "
+                "VALUES (:username, :password_hash, :display_name, :role_id, true)"
+            ),
+            {
+                "username": username,
+                "password_hash": hash_password("dashboard-inventory-password"),
+                "display_name": "Dashboard Inventory Reader",
+                "role_id": role_id,
+            },
+        )
+
+    headers = _login(m07_environment, username, "dashboard-inventory-password")
+    response = m07_environment.client.get("/api/v1/dashboard", headers=headers)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["alerts"] == {
+        "visible": False,
+        "open": None,
+        "total": None,
+        "source_status": "restricted",
+        "last_received_at": None,
+        "by_severity": None,
+        "by_day": [],
+    }
+    assert body["alerts_open"] is None
+    assert body["alerts_total"] is None
+    assert body["incidents"] is None
+
+
+def test_admin_password_reset_revokes_sessions_and_never_audits_secret(m07_environment: M07Environment) -> None:
+    admin_headers = _login(m07_environment, m07_environment.admin_username)
+    roles = m07_environment.client.get("/api/v1/roles").json()["items"]
+    viewer_role_id = next(item["id"] for item in roles if item["name"] == "viewer")
+    created = m07_environment.client.post(
+        "/api/v1/users",
+        headers=admin_headers,
+        json={
+            "username": f"reset-user-{uuid4().hex[:8]}",
+            "display_name": "Reset User",
+            "password": "old-password-value",
+            "role_id": viewer_role_id,
+        },
+    )
+    assert created.status_code == 201, created.text
+    user_id = created.json()["id"]
+    username = created.json()["username"]
+
+    _login(m07_environment, username, "old-password-value")
+    with m07_environment.factory() as session:
+        assert session.scalar(select(func.count()).select_from(AuthSession).where(AuthSession.user_id == user_id)) == 1
+
+    admin_headers = _login(m07_environment, m07_environment.admin_username)
+    new_password = "new-test-password-2026"
+    reset = m07_environment.client.post(
+        f"/api/v1/users/{user_id}/reset-password",
+        headers=admin_headers,
+        json={"new_password": new_password},
+    )
+    assert reset.status_code == 204, reset.text
+    with m07_environment.factory() as session:
+        sessions = session.scalars(select(AuthSession).where(AuthSession.user_id == user_id)).all()
+        assert sessions and all(item.revoked_at is not None for item in sessions)
+        audit = session.scalar(
+            select(AuditLog).where(
+                AuditLog.action == "users.password.reset",
+                AuditLog.entity_id == str(user_id),
+                AuditLog.result == "success",
+            )
+        )
+        assert audit is not None
+        assert "new_password" not in str(audit.details_json)
+        assert new_password not in str(audit.details_json)
+
+    old_login = m07_environment.client.post(
+        "/api/v1/auth/login",
+        headers={"Origin": "http://127.0.0.1:5173"},
+        json={"username": username, "password": "old-password-value"},
+    )
+    assert old_login.status_code == 401
+    new_login = m07_environment.client.post(
+        "/api/v1/auth/login",
+        headers={"Origin": "http://127.0.0.1:5173"},
+        json={"username": username, "password": new_password},
+    )
+    assert new_login.status_code == 200
+
+def test_password_reset_rejects_non_admin_and_short_password(m07_environment: M07Environment) -> None:
+    _login(m07_environment, m07_environment.admin_username)
+    viewer_role_id = next(
+        item["id"] for item in m07_environment.client.get("/api/v1/roles").json()["items"] if item["name"] == "viewer"
+    )
+    viewer = m07_environment.client.post(
+        "/api/v1/users",
+        headers={"Origin": "http://127.0.0.1:5173", "X-CSRF-Token": m07_environment.client.get("/api/v1/auth/me").json()["csrf_token"]},
+        json={
+            "username": f"reset-viewer-{uuid4().hex[:8]}",
+            "display_name": "Reset Viewer",
+            "password": "viewer-password-value",
+            "role_id": viewer_role_id,
+        },
+    )
+    assert viewer.status_code == 201, viewer.text
+    user_id = viewer.json()["id"]
+
+    admin_headers = _login(m07_environment, m07_environment.admin_username)
+    too_short = m07_environment.client.post(
+        f"/api/v1/users/{user_id}/reset-password", headers=admin_headers, json={"new_password": "short"}
+    )
+    assert too_short.status_code == 422
+    viewer_headers = _login(m07_environment, viewer.json()["username"], "viewer-password-value")
+    forbidden = m07_environment.client.post(
+        f"/api/v1/users/{user_id}/reset-password", headers=viewer_headers, json={"new_password": "new-viewer-password"}
+    )
+    assert forbidden.status_code == 403
+
+
+def test_resource_metric_history_returns_only_persisted_bounded_postgres_samples(
+    m07_environment: M07Environment,
+) -> None:
+    now = datetime.now(UTC).replace(microsecond=0)
+    for captured_at, cpu, ram, disk in (
+        (now - timedelta(hours=48), 1.0, 2.0, 3.0),
+        (now - timedelta(hours=2), 14.5, 63.0, 40.0),
+        (now - timedelta(hours=1), 18.0, 65.0, 41.0),
+    ):
+        with m07_environment.factory() as session:
+            record_host_sample(
+                session,
+                {
+                    "captured_at": captured_at,
+                    "cpu_percent": cpu,
+                    "memory_percent": ram,
+                    "storage_used_gb": disk,
+                    "storage_total_gb": 100.0,
+                },
+            )
+
+    _login(m07_environment, m07_environment.admin_username)
+    response = m07_environment.client.get("/api/v1/monitoring/history?hours=24")
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["hours"] == 24
+    assert body["total"] == 2
+    assert [item["cpu_pct"] for item in body["items"]] == [14.5, 18.0]
+    assert [item["disk_pct"] for item in body["items"]] == [40.0, 41.0]
+    assert [item["sampled_at"] for item in body["items"]] == sorted(item["sampled_at"] for item in body["items"])
+    assert m07_environment.client.get("/api/v1/monitoring/history?hours=0").status_code == 422
+    with m07_environment.factory() as session:
+        assert session.scalar(select(func.count()).select_from(ResourceMetric)) == 3
 
 
 def _worker_settings(manager_key: str) -> WazuhSettings:
@@ -250,12 +498,14 @@ def test_m07_migrations_are_idempotent_and_create_expected_schema(m07_environmen
     with m07_environment.migration_engine.connect() as connection:
         connection.exec_driver_sql(f'SET search_path TO "{m07_environment.schema}"')
         revision = connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-        assert revision == "20261219_02"
+        assert revision == "20261221_03"
         expected = {
             "security_agents", "security_alerts", "security_source_checkpoints", "security_quarantine",
             "security_policies", "incidents", "incident_alerts", "incident_comments", "incident_history", "notifications",
             "notification_preferences",
             "attack_scenarios", "simulation_sessions", "simulation_alerts", "simulation_results",
+            "resource_metrics",
+            "asset_groups", "asset_tags", "asset_tag_links",
         }
         present = set(connection.execute(
             text("SELECT table_name FROM information_schema.tables WHERE table_schema=:schema"),
@@ -288,6 +538,7 @@ def test_m07_migrations_are_idempotent_and_create_expected_schema(m07_environmen
             "ix_attack_scenarios_enabled", "ix_simulation_sessions_user_created",
             "ix_simulation_sessions_target_status", "uq_simulation_sessions_running_target",
             "ix_simulation_alerts_alert",
+            "ix_resource_metrics_sampled_at",
         }
         actual_indexes = set(
             connection.execute(
@@ -296,6 +547,23 @@ def test_m07_migrations_are_idempotent_and_create_expected_schema(m07_environmen
             ).scalars()
         )
         assert expected_indexes <= actual_indexes
+        runtime_role = os.environ["CYBERLAB_RUNTIME_ROLE"]
+        metric_privileges = connection.execute(
+            text(
+                "SELECT has_table_privilege(:role, :table, 'SELECT'), "
+                "has_table_privilege(:role, :table, 'INSERT'), "
+                "has_table_privilege(:role, :table, 'UPDATE'), "
+                "has_table_privilege(:role, :table, 'DELETE'), "
+                "has_schema_privilege(:role, :schema, 'CREATE'), "
+                "has_sequence_privilege(:role, pg_get_serial_sequence(:table, 'id'), 'USAGE')"
+            ),
+            {
+                "role": runtime_role,
+                "table": f"{m07_environment.schema}.resource_metrics",
+                "schema": m07_environment.schema,
+            },
+        ).one()
+        assert metric_privileges == (True, True, False, False, False, True)
 
     config = Config(str(Path(__file__).resolve().parents[1] / "migrations" / "alembic.ini"))
     config.set_main_option("script_location", str(Path(__file__).resolve().parents[1] / "migrations"))
@@ -303,7 +571,7 @@ def test_m07_migrations_are_idempotent_and_create_expected_schema(m07_environmen
     command.check(config)
     with m07_environment.migration_engine.connect() as connection:
         connection.exec_driver_sql(f'SET search_path TO "{m07_environment.schema}"')
-        assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "20261219_02"
+        assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "20261221_03"
 
 
 def test_m07_additive_migrations_preserve_predecessor_application_rows(m07_environment: M07Environment) -> None:
@@ -334,14 +602,19 @@ def test_m07_additive_migrations_preserve_predecessor_application_rows(m07_envir
         with factory() as session:
             username = f"m07-upgrade-admin-{uuid4().hex[:8]}"
             admin = create_first_admin(session, username, "Migration Sentinel", "M07-upgrade-sentinel-password")
-            asset = Asset(
-                name=f"Migration sentinel asset {uuid4().hex[:8]}",
-                hostname=f"migration-{uuid4().hex[:8]}.example.test",
-                asset_type="server",
-            )
-            session.add(asset)
-            session.flush()
-            user_id, asset_id = admin.id, asset.id
+            hostname = f"migration-{uuid4().hex[:8]}.example.test"
+            asset_id = session.execute(
+                text(
+                    "INSERT INTO assets (name, hostname, hostname_normalized, asset_type, criticality) "
+                    "VALUES (:name, :hostname, :hostname_normalized, 'server', 'unknown') RETURNING id"
+                ),
+                {
+                    "name": f"Migration sentinel asset {uuid4().hex[:8]}",
+                    "hostname": hostname,
+                    "hostname_normalized": hostname.casefold(),
+                },
+            ).scalar_one()
+            user_id = admin.id
             session.commit()
 
         command.upgrade(config, "head")
@@ -431,8 +704,15 @@ def test_collector_batch_deduplicates_atomically_and_quarantines_bad_lines(m07_e
 
     with m07_environment.factory() as session:
         assert session.scalar(select(func.count()).select_from(SecurityAlert).where(SecurityAlert.manager_key == manager_key)) == 1
-        assert session.scalar(select(func.count()).select_from(Incident)) == 1
-        assert session.scalar(select(func.count()).select_from(Notification)) == 1
+        incident_ids = select(Incident.id).join(IncidentAlert).join(SecurityAlert).where(
+            SecurityAlert.manager_key == manager_key
+        )
+        assert session.scalar(
+            select(func.count()).select_from(Incident).where(Incident.id.in_(incident_ids))
+        ) == 1
+        assert session.scalar(
+            select(func.count()).select_from(Notification).where(Notification.incident_id.in_(incident_ids))
+        ) == 1
         checkpoint = session.get(SecurityCheckpoint, manager_key)
         assert checkpoint is not None and checkpoint.byte_offset == len(first_bytes)
 

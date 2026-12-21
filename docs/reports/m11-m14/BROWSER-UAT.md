@@ -109,3 +109,21 @@ Owner đã mở Chrome Incognito riêng tại cổng `5174` và tự đăng nh�
 ## Thao tác UAT còn cần người dùng
 
 1. **Screen reader (NOT RUN):** Thiếu audio-input tương thích cho automation: lần gọi `cua.computer.start_audio_recording({max_duration_ms:8000})` bị từ chối vì model hiện tại không hỗ trợ audio input; Narrator window cũng không cung cấp accessibility state. Frontend hiện không có axe-core/Playwright/Cypress để tạo automated accessibility scan; không được suy diễn PASS từ unit tests hoặc AX tree. Cần owner nghe trực tiếp hoặc môi trường có audio-input. Procedure: trên UAT `http://127.0.0.1:5174/users`, bật Narrator, mở Notifications, xác nhận lời đọc accessible name, `Live updates connected`, `No notifications yet`; Tab rồi Escape và xác nhận focus về Notifications. Ghi chính xác kết quả; không chia sẻ password/cookie. Không còn bước keyboard-route nào cần người dùng thực hiện.
+
+## Current-source continuation attempt — 2026-12-20 20:47 UTC
+
+- Recreated a disposable schema in `cyberlab_test` for a current-source role retest. A target guard confirmed the test database, loopback address, separate non-superuser migration role, schema ownership and Alembic revision `20261221_02`; only a test Admin was seeded. Current-source backend and Vite listeners were started on loopback ports `8012` and `5175`, with background workers disabled. API health returned HTTP 200.
+- Windows Computer Use showed a locked desktop while Chrome exposed its profile picker. Attempting to open Guest mode failed before any browser navigation; no login, form submission or browser-originated application mutation occurred. Current-source Operator/Viewer UI assertions were not run in this attempt. Earlier baseline UAT evidence above remains unchanged; this attempt does not supersede it.
+- Stopped only the two task-started processes. The schema cleanup guard first rejected the PostgreSQL `inet` text form because it includes a CIDR suffix; nothing was dropped on that attempt. After validating the address with an interface parser, the guard confirmed `cyberlab_test`, loopback, `cyberlab_migrator`, schema owner and revision `20261221_02`, dropped only the exact temporary schema, and confirmed it absent. The database itself and pre-existing ports `5174/8011` were retained. No `cyberlab` access or write was made.
+- Remaining procedure for current-source Operator/Viewer UAT: unlock the Windows desktop, then recreate a disposable `cyberlab_test` schema at the current Alembic head and restart only the isolated loopback UAT processes; sign in as the test Admin, create Operator and Viewer test accounts, and verify their sidebar, protected pages and same-origin API denials. Do not reuse `cyberlab` or send credentials in chat. Actual screen-reader speech remains NOT RUN for the separate audio-input limitation recorded above.
+
+## Current runtime and UAT-origin read-only recheck — 2026-12-20 22:56 UTC
+
+- GET `/login` returned HTTP 200 on UI ports 5173 and 5174. GET `/api/v1/health` returned 200 on backends 8000 and 8011. Both OpenAPI documents still contain 66 paths and omit current-source Admin reset-password, network inventory and resource-history routes; this is not source/runtime parity.
+- A read-only CORS preflight to `8011` from `http://127.0.0.1:5174` returned HTTP 200 with the exact requested origin allowed. No login POST, credentials, browser input, or application write was sent. This verifies preflight only; it does not retest CSRF/login or current-source UAT.
+- TCP listeners on 5173/5174/8000/8011 were all bound to `127.0.0.1`. PostgreSQL service is Running; read-only `vmrun list` and `VBoxManage list runningvms` report no running guests, and no Windows Wazuh service exists. RAM was 5.91 GiB free at 22:52 UTC, below the 6 GiB guest-start gate.
+
+## Browser helper retry — 2026-12-20 22:30 UTC
+
+- `list_apps()` returned one Chrome window. `sky.activate_window()` returned `failed to activate captured window`; after refreshing app/window selection, the same error repeated.
+- Per Computer Use recovery guidance, stopped after the single refresh/retry. No browser navigation, click, typing, login or application request was sent. Current-source Operator/Viewer assertions remain NOT RUN. This evidence does not prove the desktop is locked; activation failed.

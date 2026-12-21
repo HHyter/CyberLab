@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../services/api.js';
 import { errorMessage, isAbortError } from '../../utils/errors.js';
 import { confirmThenRun, runSingleFlight, vmObservedStateExplanation } from '../../utils/actions.js';
+import { ConfirmDialog } from '../../components/ui/Dialog.jsx';
 import AssetRegistrationDialog from './AssetRegistrationDialog.jsx';
 import AssetAssociationDialog from './AssetAssociationDialog.jsx';
 import LifecycleControls from './LifecycleControls.jsx';
@@ -32,6 +33,7 @@ export default function VMsPage({ permissions, navigate }) {
   const [notice, setNotice] = useState('');
   const [registrationVm, setRegistrationVm] = useState(/** @type {VMRecord | null} */ (null));
   const [linkingVm, setLinkingVm] = useState(/** @type {VMRecord | null} */ (null));
+  const [unregisteringVm, setUnregisteringVm] = useState(/** @type {VMRecord | null} */ (null));
   const inFlightRef = useRef(new Set());
 
   const canManage = permissions.includes('inventory:manage');
@@ -127,6 +129,26 @@ export default function VMsPage({ permissions, navigate }) {
     });
   }
 
+  async function confirmUnregister() {
+    const vm = unregisteringVm;
+    if (!vm) return;
+    await runSingleFlight(inFlightRef.current, `vm-unregister:${vm.id}`, async () => {
+      setBusy(`unregister:${vm.id}`);
+      setError('');
+      setNotice('');
+      try {
+        await api(`/api/v1/inventory/vms/${vm.id}`, { method: 'DELETE' });
+        setUnregisteringVm(null);
+        setNotice(`${vm.display_name || vm.name} was removed from CyberLab. The provider VM and its records were retained.`);
+        await load();
+      } catch (reason) {
+        setError(errorText(reason));
+      } finally {
+        setBusy('');
+      }
+    });
+  }
+
   /** @param {import('../../types').AssetRecord} asset */
   async function linkAsset(asset) {
     if (!linkingVm) return;
@@ -179,7 +201,7 @@ export default function VMsPage({ permissions, navigate }) {
                   <td><span className={`slice-status ${vm.observed_status === 'running' ? 'is-active' : 'is-disabled'}`}>{vm.observed_status}</span><small className="slice-subline" title={vm.raw_state || undefined}>{vmObservedStateExplanation(vm)}</small></td>
                   <td>{vm.observed_at ? new Date(vm.observed_at).toLocaleString() : 'Never observed'}</td>
                   <td>{linkedAsset ? <button className="slice-link" onClick={() => navigate(`/assets/${linkedAsset.id}`)}>{linkedAsset.name}</button> : <span>Unlinked</span>}</td>
-                  <td><div className="slice-row-actions slice-vm-row-actions"><button className="slice-link" onClick={() => navigate(`/vms/${vm.id}`)}>Details</button>{canManage && !vm.asset && <><button className="slice-link" onClick={() => setRegistrationVm(vm)}>Create asset</button><button className="slice-link" onClick={() => setLinkingVm(vm)}>Link asset</button></>}{canManage && vm.asset && <button className="slice-link danger" disabled={busy === `unlink:${vm.id}`} onClick={() => unlinkAsset(vm)}>Unlink asset</button>}<LifecycleControls compact vm={vm} canOperate={permissions.includes('vm:operate')} providerAvailable={providerAvailable} providerReason={providerRecord?.reason} onQueued={() => load()} /></div></td>
+                  <td><div className="slice-row-actions slice-vm-row-actions"><button className="slice-link" onClick={() => navigate(`/vms/${vm.id}`)}>Details</button>{canManage && !vm.asset && <><button className="slice-link" onClick={() => setRegistrationVm(vm)}>Create asset</button><button className="slice-link" onClick={() => setLinkingVm(vm)}>Link asset</button></>}{canManage && vm.asset && <button className="slice-link danger" disabled={busy === `unlink:${vm.id}`} onClick={() => unlinkAsset(vm)}>Unlink asset</button>}{canManage && <button className="slice-link danger" disabled={busy === `unregister:${vm.id}`} onClick={() => setUnregisteringVm(vm)}>Unregister</button>}<LifecycleControls compact vm={vm} canOperate={permissions.includes('vm:operate')} providerAvailable={providerAvailable} providerReason={providerRecord?.reason} onQueued={() => load()} /></div></td>
                 </tr>;
               })}</tbody>
             </table>
@@ -189,6 +211,7 @@ export default function VMsPage({ permissions, navigate }) {
       </section>
       {registrationVm && <AssetRegistrationDialog key={registrationVm.id} vm={registrationVm} onClose={() => setRegistrationVm(null)} onCreated={(assetId) => { setRegistrationVm(null); setNotice('Asset created and linked.'); load(); navigate(`/assets/${assetId}`); }} />}
       {linkingVm && <AssetAssociationDialog open vm={linkingVm} onClose={() => setLinkingVm(null)} onLink={linkAsset} />}
+      <ConfirmDialog open={Boolean(unregisteringVm)} title="Unregister VM from CyberLab" message={unregisteringVm ? `Remove ${unregisteringVm.display_name || unregisteringVm.name} from the active CyberLab inventory? This archives only the CyberLab record. It does not power off, delete, or modify the provider VM. Existing links and audit history are retained. A queued, running, or uncertain lifecycle job must be reconciled first.` : ''} confirmLabel="Unregister VM" busy={Boolean(unregisteringVm && busy === `unregister:${unregisteringVm.id}`)} onCancel={() => setUnregisteringVm(null)} onConfirm={confirmUnregister} />
     </div>
   );
 }

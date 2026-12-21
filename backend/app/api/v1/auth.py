@@ -12,12 +12,14 @@ from ...core.rate_limit import LoginRateLimiter
 from ...core.security import csrf_token
 from ...database.engine import get_session
 from ...models.identity import AuditLog, User
+from ...repositories import security as security_repository
 from ...repositories.auth import audit_logs, list_permissions, list_roles
 from ...schemas.auth import (
     AuditLogPage,
     AuditLogRead,
     AuthMeResponse,
     ChangePasswordRequest,
+    DashboardIncidents,
     DashboardSummary,
     LoginRequest,
     LoginResponse,
@@ -29,11 +31,13 @@ from ...schemas.auth import (
     UserCreateRequest,
     UserListItem,
     UserPage,
+    UserPasswordResetRequest,
     UserPublic,
     UserUpdateRequest,
 )
 from ...services import auth as auth_service
 from ...services import users as user_service
+from ...services.security_source import security_source_snapshot
 from .dependencies import (
     SESSION_COOKIE,
     AuthAPIError,
@@ -235,6 +239,26 @@ def update_user(
     return _user_item(user)
 
 
+@router.post("/users/{user_id}/reset-password", status_code=204)
+def reset_user_password(
+    user_id: int,
+    payload: UserPasswordResetRequest,
+    request: Request,
+    context: AuthContext = Depends(require_csrf),
+    _: AuthContext = Depends(_require_admin),
+    db: Session = Depends(get_session),
+) -> Response:
+    require_origin(request)
+    try:
+        user_service.reset_user_password(db, context.user, user_id, payload.new_password, request_id(request))
+    except user_service.UserNotFoundError as exc:
+        raise AuthAPIError(404, "not_found", "User was not found.") from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise AuthAPIError(503, "database_unavailable", "User storage is unavailable.") from exc
+    return Response(status_code=204)
+
+
 @router.delete("/users/{user_id}", status_code=204)
 def disable_user(
     user_id: int,
@@ -356,7 +380,6 @@ def get_audit_logs(
 
 @router.get("/dashboard", response_model=DashboardSummary)
 def dashboard(context: AuthContext = Depends(require_permission("inventory:read")), db: Session = Depends(get_session)):
-    from ...core.config import INGEST_TOKEN
     from ...repositories.auth import audit_logs
     from ...repositories.inventory import (
         dashboard_asset_counts,
@@ -365,7 +388,6 @@ def dashboard(context: AuthContext = Depends(require_permission("inventory:read"
         list_hypervisors,
         list_jobs,
     )
-    from ...repositories.legacy import alert_counts, recent_alerts
     from ...services.monitoring import windows_host_metrics
 
     vm_counts = dashboard_vm_counts(db)
@@ -373,9 +395,9 @@ def dashboard(context: AuthContext = Depends(require_permission("inventory:read"
     job_counts = dashboard_job_counts(db)
     job_rows, _ = list_jobs(db, offset=0, limit=5, status=None)
     provider_rows = list_hypervisors(db)
-    open_alerts, total_alerts = alert_counts(db)
-    latest_alerts = recent_alerts(db, limit=1)
-    latest_alert = latest_alerts[0].get("created_at") if latest_alerts else None
+    can_read_security_summary = "security:summary:read" in permission_codes(context.user)
+    security_summary = security_repository.dashboard_security_summary(db) if can_read_security_summary else None
+    source_snapshot = security_source_snapshot(db) if can_read_security_summary else None
     activity_rows: list[AuditLog] = []
     if "audit:read" in permission_codes(context.user):
         activity_rows, _ = audit_logs(db, offset=0, limit=5)
@@ -421,13 +443,44 @@ def dashboard(context: AuthContext = Depends(require_permission("inventory:read"
             }
             for row in activity_rows
         ],
-        "alerts_open": open_alerts,
-        "alerts_total": total_alerts,
-        "alerts": {
-            "open": open_alerts,
-            "total": total_alerts,
-            "source_status": "configured_unverified" if INGEST_TOKEN else "not_configured",
-            "last_received_at": latest_alert,
-        },
+        "alerts_open": security_summary["open"] if security_summary is not None else None,
+        "alerts_total": security_summary["total"] if security_summary is not None else None,
+        "alerts": (
+            {
+                "visible": True,
+                "open": security_summary["open"],
+                "total": security_summary["total"],
+                "source_status": source_snapshot.source_status,
+                "last_received_at": security_summary["last_received_at"],
+                "by_severity": security_summary["by_severity"],
+                "by_day": security_summary["by_day"],
+            }
+            if security_summary is not None and source_snapshot is not None
+            else {
+                "visible": False,
+                "open": None,
+                "total": None,
+                "source_status": "restricted",
+                "last_received_at": None,
+                "by_severity": None,
+                "by_day": [],
+            }
+        ),
+        "incidents": (
+            DashboardIncidents(
+                total=(
+                    security_summary["incidents"]["open"]
+                    + security_summary["incidents"]["investigating"]
+                    + security_summary["incidents"]["resolved"]
+                    + security_summary["incidents"]["closed"]
+                ),
+                open=security_summary["incidents"]["open"] + security_summary["incidents"]["investigating"],
+                investigating=security_summary["incidents"]["investigating"],
+                resolved=security_summary["incidents"]["resolved"],
+                closed=security_summary["incidents"]["closed"],
+            )
+            if security_summary is not None
+            else None
+        ),
         "resources": metrics,
     }

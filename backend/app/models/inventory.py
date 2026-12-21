@@ -53,6 +53,23 @@ class Hypervisor(Base):
     )
 
 
+class AssetGroup(Base):
+    __tablename__ = "asset_groups"
+    __table_args__ = (
+        UniqueConstraint("name", name="uq_asset_groups_name"),
+        CheckConstraint("length(name) BETWEEN 1 AND 120", name="asset_group_name_length"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=utc_now
+    )
+    assets: Mapped[list[Asset]] = relationship(back_populates="group")
+
+
 class Asset(Base):
     __tablename__ = "assets"
     __table_args__ = (
@@ -71,6 +88,7 @@ class Asset(Base):
         Index("uq_assets_ip_address", "ip_address", unique=True, postgresql_where=sql_text("ip_address IS NOT NULL")),
         Index("ix_assets_type_archived", "asset_type", "archived_at"),
         Index("ix_assets_owner_id", "owner_id"),
+        Index("ix_assets_group_id", "group_id"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -82,6 +100,7 @@ class Asset(Base):
     asset_type: Mapped[str] = mapped_column(String(32), nullable=False)
     criticality: Mapped[str] = mapped_column(String(16), nullable=False, default="unknown", server_default="unknown")
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    group_id: Mapped[int | None] = mapped_column(ForeignKey("asset_groups.id", ondelete="RESTRICT"), nullable=True)
     owner_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"), nullable=True)
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
@@ -89,7 +108,35 @@ class Asset(Base):
         DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=utc_now
     )
     owner = relationship("User", lazy="joined")
+    group: Mapped[AssetGroup | None] = relationship(back_populates="assets", lazy="joined")
+    tags: Mapped[list[AssetTag]] = relationship(
+        secondary="asset_tag_links", back_populates="assets", lazy="selectin", order_by="AssetTag.name"
+    )
     vm_link: Mapped[VirtualMachineAsset | None] = relationship(back_populates="asset", uselist=False)
+
+
+class AssetTag(Base):
+    __tablename__ = "asset_tags"
+    __table_args__ = (
+        UniqueConstraint("name", name="uq_asset_tags_name"),
+        CheckConstraint("length(name) BETWEEN 1 AND 64", name="asset_tag_name_length"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=utc_now
+    )
+    assets: Mapped[list[Asset]] = relationship(secondary="asset_tag_links", back_populates="tags")
+
+
+class AssetTagLink(Base):
+    __tablename__ = "asset_tag_links"
+    __table_args__ = (Index("ix_asset_tag_links_tag_id", "tag_id"),)
+
+    asset_id: Mapped[int] = mapped_column(ForeignKey("assets.id", ondelete="RESTRICT"), primary_key=True)
+    tag_id: Mapped[int] = mapped_column(ForeignKey("asset_tags.id", ondelete="RESTRICT"), primary_key=True)
 
 
 class VirtualMachine(Base):
@@ -178,7 +225,7 @@ class InventorySyncRun(Base):
 class VMJob(Base):
     __tablename__ = "vm_jobs"
     __table_args__ = (
-        CheckConstraint("action IN ('start', 'graceful_shutdown', 'suspend', 'resume')", name="vm_job_action_supported"),
+        CheckConstraint("action IN ('start', 'graceful_shutdown', 'suspend', 'resume', 'restart')", name="vm_job_action_supported"),
         CheckConstraint(
             "status IN ('queued', 'running', 'succeeded', 'failed', 'cancelled', 'uncertain')",
             name="vm_job_status_supported",

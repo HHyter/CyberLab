@@ -1,6 +1,95 @@
 # Tiến độ CyberLab Manager
 
-## Trạng thái hiện hành — 2026-12-21
+## Checkpoint live hiện tại — 2026-12-21 08:05 UTC
+
+- Production `cyberlab` được kiểm tra trong transaction read-only, vẫn revision `20261219_02`; local Alembic head `20261221_03`, bảy relation mới và `assets.group_id` chưa tồn tại. Exact row counts và privilege facts được lưu cục bộ trong file ignored; không đọc row payload và không ghi DB.
+- PostgreSQL 18.7 Running; runtime role non-superuser, không membership/object ownership/schema CREATE hoặc audit UPDATE/DELETE. API ports 8000/8011 còn source cũ. Backend/frontend trên 8000/5173 khớp PID tracker; chưa restart.
+- Host RAM còn 4.31/15.19 GiB, dưới ngưỡng guest-start 6 GiB. Không start VM, đổi mạng, cài Wazuh hoặc tạo alert thật.
+- Backup production đã tạo trong `%LOCALAPPDATA%\CyberLab\backups` có ACL riêng; hash và 320 TOC entries đã xác minh, data stream-to-NUL PASS. Migration/deploy chưa chạy và vẫn cần approval; `logs\backups` không dùng.
+- Git: `feature/final-live-integration` tại `2829c978` bằng `origin/main`, 93 candidate paths/0 staged. Approval 17-file push đã hoàn tất trước đó; diff hiện tại cần review/approval riêng. `git diff --check` và high-confidence secret scan PASS; chưa commit/push.
+
+## Checkpoint cuối M00–M14 — 2026-12-20 22:39 UTC
+
+- M03 và M04–M06 vẫn `ACCEPTED`; M07–M10 và M11–M14 chưa owner-accepted. Không mở lại các milestone đã được nghiệm thu.
+- GAP-04/05 (VM restart, asset groups/tags) hoàn tất ở software layer với migration `20261221_03`; full PostgreSQL tests dùng schema cô lập trong `cyberlab_test`. Production `cyberlab` vẫn ở `20261219_02`, không ghi dữ liệu.
+- Full verification 22:39 UTC: backend 167 passed + 13 subtests, frontend 60/60, strict TypeScript/JSX, ESLint, build 1,619 modules, Ruff, MyPy 94 files, Alembic migration tới head `20261221_03` trong disposable `cyberlab_test` schema PASS; còn một deprecation warning. Compileall mặc định gặp WinError 5 khi replace `.pyc`; compileall với cache ngoài source PASS.
+- Alembic local có một head `20261221_03`. Bảy relation mới, `assets.group_id` và restart constraint chưa có ở production. Ports 5173/8000 và 5174/8011 trả HTTP 200 nhưng các backend chưa expose API routes của source mới.
+- Host read-only: RAM 5.50/15.19 GiB trống, CPU samples 10.5/5.9/0.9% (mean 5.8%), D: 127.63 GiB trống; VMware/VirtualBox 0 running VMs; Wazuh services 0. RAM dưới ngưỡng guest-start 6 GiB nên guest không bật.
+- Custom scan 91 candidate paths: không có high-confidence credentials, key/token, hoặc user/workspace path. `git diff --check`, staged diff check PASS; lockfile không đổi. Working tree có 91 paths (68 modified, 23 untracked), 0 staged.
+- Read-only resource/backup preflight 22:52 UTC: RAM 5.91/15.19 GiB free (dưới guest gate 6 GiB); C: 22.74 GiB free; D: 127.62 GiB free. PostgreSQL `pg_dump`/`pg_restore` 18.7 available. No archive created. CPU sample unavailable.
+- Read-only runtime/provider recheck 22:56 UTC: UI 5173/5174 and health 8000/8011 return 200; UAT origin preflight 127.0.0.1:5174 is allowed by 8011. Both APIs remain at 66 paths and lack current routes; no restart/login/write. VMware/VirtualBox report zero running VMs; PostgreSQL is Running and no Wazuh service is present.
+- Browser UAT current source chưa được rerun sau head 03; operator/viewer/accessibility, production parity/migration, guest/Wazuh, genuine event chain, real VM lifecycle và owner acceptance còn mở.
+- Git branch `feature/final-live-integration`, HEAD `2829c97818fe24d0a44c0862bfce3942f659fa77` = `origin/main`. Approval trước đó cho 17 paths/2 commits/push `feature/m07-wazuh` không khớp tập hiện tại; không stage/commit/push.
+- Git scope review: tree của HEAD trùng tree remote `feature/m07-wazuh` ở `406a802797ebe8e3eb0ed7db28fe5f372676af86`; 17 path lịch sử sau `2b0de015` đã nằm trong branch. Push HEAD thẳng sẽ chỉ đưa 5 merge commits từ main; không dùng cách đó. 91 working-tree paths cần phê duyệt phạm vi riêng. Nếu được duyệt, tạo 2 commit trên local M07 branch cùng tree rồi push fast-forward, không merge main.
+
+## Xác minh Wazuh và host — 2026-12-20 22:11 UTC
+
+- Đối chiếu tài liệu Wazuh chính thức: 4.14.11 là bản vá 4.x mới nhất được liệt kê và phù hợp nhánh contract hiện tại của collector; Wazuh 5.0 yêu cầu Indexer credentials/certificates khi Manager khởi động nên không phải bản thay thế trực tiếp. Hướng dẫn 4.14 mô tả server gồm Manager + Filebeat; mô hình không Filebeat/Indexer chưa được xác nhận hỗ trợ và phải smoke-test cô lập.
+- Quickstart Wazuh 4.14 khuyến nghị 4 vCPU/8 GiB/50 GB cho all-in-one 1–25 agents; đây không phải mức tối thiểu Manager-only. Không suy ra VM Ubuntu 4 GiB/2 vCPU đủ tải.
+- Snapshot host chỉ đọc 22:11 UTC: RAM trống 5.62/15.19 GiB, CPU 3 mẫu 2.2%, 10.5%, 4.7% (trung bình 5.8%), ổ D: trống 127.62 GiB; VMware và VirtualBox đều báo 0 VM đang chạy, không có Windows Wazuh service. RAM dưới cổng guest-start 6 GiB; không bật VM, cài package, thay đổi network hoặc service.
+- Không có `.deb` tải xuống hay package signature được xác minh; GPG verifier chưa có. Wazuh 4.14.11 chỉ là candidate cho smoke test sau khi xác minh guest OS/architecture, nguồn package và topology.
+- Git vẫn có 91 paths, 0 staged, trên `feature/final-live-integration`. Phê duyệt 17 paths/2 commits/push `feature/m07-wazuh` không bao phủ state hiện tại; chưa ghi Git history.
+
+## Recheck runtime, database và Browser UAT — 2026-12-20 22:30 UTC
+
+- Runtime GET chỉ đọc: UI `5173/5174` trả 200; OpenAPI `8000/8011` mỗi bên có 66 route, thiếu Admin reset-password, `/api/v1/networks` và `/api/v1/monitoring/history`. Runtime cũ, không restart.
+- `db_migrate --target app --verify-head` exit 1 vì schema production chưa ở local head. Guarded read-only query xác nhận `cyberlab`, `cyberlab_migrator`, `127.0.0.1/32:5432`, revision `20261219_02`; cả bảy relation mới và `assets.group_id` vắng mặt. Không có write/migration.
+- Host snapshot 22:28:40 UTC: RAM trống 5.43/15.19 GiB, CPU mẫu 8.2%, 8.7%, 2.2% (mean 6.4%), D: còn 127.62 GiB; không có Wazuh service/VM running. Guest-start gate 6 GiB chưa đạt.
+- Computer Use không kích hoạt được đúng Chrome window: `failed to activate captured window` cả lần đầu và sau khi refresh app/window list. Dừng theo skill; không điều hướng hay gửi input. Current-source Browser UAT vẫn NOT RUN.
+- Artifact r15-final đã package-integrity verified, nhưng log cập nhật lần này sẽ yêu cầu gói snapshot r16 trước deployment. Git vẫn 91 candidate paths và 0 staged; không commit/push.
+
+## Historical live-integration snapshot — 2026-12-20 21:15:41 UTC; superseded above
+
+- Đo host chỉ đọc: 5.68/15.19 GiB RAM trống; CPU 3 mẫu 11%, 9%, 22% (trung bình 14%); ổ D: còn 127.63 GiB. VMware báo 0 VM đang chạy, VirtualBox báo 0, không có Windows service Wazuh. Ngưỡng 6 GiB để khởi động guest chưa đạt; không khởi động VM.
+- Xác nhận lại Git: `feature/final-live-integration` tại `2829c97818fe24d0a44c0862bfce3942f659fa77`, bằng `origin/main`; 71 candidate paths (51 tracked modifications, 20 untracked), 0 staged. Chấp thuận trước đây nêu 17 file/2 commit/push trên `feature/m07-wazuh`, không khớp branch và tập thay đổi hiện tại; không stage, commit hoặc push.
+- Chữ ký GPG của metadata APT Wazuh vẫn NOT RUN: Windows chưa có GPG/GPGV. Winget có metadata package Gpg4win 5.1.2 nhưng chưa cài công cụ và chưa xác minh chữ ký. Không có VM, service, package, network, production DB hay Git history nào bị thay đổi.
+
+## Wazuh/package và resource follow-up — 2026-12-20 21:07:24 UTC
+
+- Tài liệu versioned 4.14 cho phép cài riêng Manager package và tắt Indexer connector; server guide định nghĩa Wazuh Server là Manager + Filebeat, chưa xác nhận Manager không Filebeat là topology được support. Local-file Collector plan cần isolated smoke test. APT index metadata báo amd64 package 4.14.11-1 kích thước 642,427,378 bytes; signed index/package checksum verification chưa chạy vì GPG/GPGV không có.
+- Snapshot read-only 21:07:24 UTC: 5.79/15.19 GiB RAM free; CPU 3 mẫu là 2.85%, 3.48%, 0.91% (mean 2.41%); D: còn 127.63 GiB; không có Windows `Wazuh*` service. RAM dưới preflight 6 GiB nên guest chưa được bật. Chi tiết ở `docs/reports/m07-m10/M07-PROVISIONING-GATE.md` và `docs/reports/final-integration/LIVE-INTEGRATION-RESULTS.md`.
+- Không cài package, xác thực guest/SSH, đổi network, gửi VM power command, chạy production migration hoặc cập nhật Git history.
+
+## Tiếp tục Browser UAT — 2026-12-20 20:47 UTC
+
+- Đã thử khởi chạy lại current-source UAT chỉ trên `cyberlab_test`, schema tạm ở revision `20261221_02`, loopback `8012/5175`; health API trả 200.
+- Desktop Windows đang khóa, Chrome không cho vào Guest mode; dừng UI trước login và không có thao tác app nào được gửi. Operator/Viewer current-source UAT vẫn NOT RUN, cần mở khóa desktop rồi tạo lại schema/process UAT cô lập.
+- Hai process do lượt này khởi chạy đã dừng; schema chính xác do agent tạo đã được drop sau khi target guard xác minh DB/loopback/owner/revision. Không chạm `cyberlab`, port UAT cũ, VM, network hoặc Git history.
+- Git read-only review sau cập nhật evidence: 69 candidate paths (49 tracked modifications, 20 untracked), 0 staged; HEAD vẫn bằng `origin/main`. Custom high-confidence scan trên 408 file: 0 credential/token/private-key và 0 user/workspace-specific path hits. RAM mới nhất 5.25 GiB free, CPU 34%; chưa đạt guest-start gate.
+
+## Bổ sung xác minh current-source — 2026-12-20 20:27 UTC
+
+- M03 và M04–M06 tiếp tục `ACCEPTED`; không thay đổi trạng thái nghiệm thu của M07–M14.
+- Current-source Browser UAT Admin dùng schema ngẫu nhiên trong `cyberlab_test`: login, network create, VM interface link, IP assignment, network update, delete cancellation và audit actions PASS. Schema tạm được xóa bằng guard buộc đúng test database/loopback/migration role; process 5175/8012 được dừng. UAT process cũ trên 5174/8011 còn 3 established connections nên được giữ nguyên.
+- Current-source Browser UAT Analyst PASS cho sampled authorization: navigation không hiện Users/Roles, direct `/users` hiển thị Access denied, Reports/Profile mở thành công. Operator/Viewer checks trên source mới vẫn NOT RUN. Schema tạm riêng của lượt này đã được drop sau khi xác minh `cyberlab_test`, loopback và migration role; 5175/8012 không còn listener.
+- Phát hiện UI Audit chưa cung cấp entity filters/labels cho network/interface/IP; đã bổ sung entity options, action labels và regression assertion. Frontend 57/57 tests, lint, full-source typecheck và production build đều PASS sau sửa.
+- Backend suite trước thay đổi UI: 163 passed + 13 subtests, 0 failed; Ruff, MyPy 74 files, compileall và Alembic graph PASS. Backend source không đổi trong targeted fix này.
+- Production `cyberlab` vẫn ở `20261219_02`; Alembic head local `20261221_02`. Không chạy production migration, không nhập test data, không cài Wazuh, không đổi VM/network, không ghi Git history.
+- RAM snapshot 20:27 UTC: 5.47/15.19 GiB free, CPU 2.3%, D: 127.63 GiB free; thấp hơn guest-start gate 6 GiB. Ubuntu guest chưa được khởi động.
+- Working tree: branch `feature/final-live-integration`, HEAD `2829c97818fe24d0a44c0862bfce3942f659fa77` bằng `origin/main`, 68 candidate paths (48 tracked modifications, 20 untracked), 0 staged. Approval trước đây cho 17 paths/2 commits/push `feature/m07-wazuh` không khớp snapshot này; chưa stage/commit/push.
+
+## Cập nhật gap closure sau acceptance M06
+
+- M03 và M04–M06 tiếp tục giữ `ACCEPTED`; nội dung dưới đây là đóng khoảng trống MVP độc lập, không mở lại biên bản nghiệm thu cũ.
+- GAP-06 network inventory đã được triển khai end-to-end trong working tree: PostgreSQL `CIDR`/`INET` tables, Alembic `20261221_02`, API CRUD networks/interfaces/IP, `networks:manage` Admin/Operator, server-side subnet validation, audit và React UI gọi API thật. Không có command thay đổi Windows/guest/hypervisor network.
+- Verification hiện có: PostgreSQL integration 4/4 PASS trên schema ngẫu nhiên trong `cyberlab_test`; frontend 57/57 PASS; strict full-source typecheck PASS. Migration `20261221_02` chưa áp dụng vào `cyberlab`; production UAT/source deployment chưa chạy.
+- Asset groups/tags và composite VM restart vẫn là gap riêng; Wazuh guest/source/benign event, production source/schema parity, real VM lifecycle và owner acceptance M07–M14 vẫn chưa hoàn tất. Kết luận dự án vẫn NOT READY.
+
+## Snapshot trước current-source Browser UAT — 2026-12-20 UTC (đã supersede bởi cập nhật phía trên)
+
+- M03 và M04–M06 giữ trạng thái ACCEPTED. M07–M10 và M11–M14 chưa được owner nghiệm thu; live acceptance còn mở.
+- Dashboard security-source consistency, Admin password reset, VM unregister/archive và historical resource metrics đã có implementation/test trong working tree. Chi tiết gap và giới hạn production nằm tại `docs/reports/final-integration/MVP-GAP-REGISTER.md`.
+- PostgreSQL `cyberlab` là revision `20261219_02`; Alembic head trong working tree là `20261221_02`, chưa áp dụng vào DB thật. Bốn relation `resource_metrics`, `networks`, `network_interfaces`, `ip_addresses` chưa tồn tại production. Runtime role least-privilege và loopback/HBA kiểm tra PASS.
+- UI/API 5173/8000 và UAT 5174/8011 trả HTTP 200, nhưng OpenAPI trên cả hai backend thiếu route reset-password, resource-history và network inventory. Không restart/deploy process hoặc migrate DB trong lần rà soát này. UAT có 3 established TCP connections, nên giữ nguyên listeners/schema.
+- Working tree branch `feature/final-live-integration`, HEAD bằng `origin/main` (`2829c97818fe24d0a44c0862bfce3942f659fa77`), 65 candidate paths (45 modified, 20 untracked), 0 staged. Phê duyệt Git gần nhất nêu tập 17 file/2 commit/push trên `feature/m07-wazuh`, không khớp state hiện tại.
+- Backend regression 163 passed + 13 subtests; frontend 57/57; typecheck/lint/build, Ruff, Mypy 74 files, compileall ngoài source và Alembic graph PASS. Một warning Starlette/httpx còn lại.
+- Host snapshot 19:53 UTC: 15.19 GiB total, 5.87 GiB free, CPU sample 10%, D: free 127.63 GiB; Wazuh Windows service count 0. Guest preflight yêu cầu >=6 GiB free nên chưa khởi động Ubuntu. Không có VM power/network/service/production DB mutation.
+- Chờ owner chọn phương án Asset groups/tags, network write RBAC và composite VM restart contract. Wazuh genuine event pipeline, production migration/deploy, screen-reader speech và final owner acceptance tiếp tục BLOCKED/NOT RUN theo đúng lý do.
+- Báo cáo cuối: `docs/reports/final-integration/FINAL-ACCEPTANCE-REPORT.md`; bước tiếp tục: `docs/reports/final-integration/RESUME.md`.
+
+Các snapshot r14 và lịch sử bên dưới không được dùng làm bằng chứng cho source/runtime parity hiện tại.
+
+## Snapshot r14 lịch sử — 2026-12-21 local (superseded)
 
 - **Baseline:** M00 và M03–M06 vẫn owner-accepted. M01 guest routes/isolation chưa được xác minh. Không mở lại acceptance đã hoàn tất.
 - **M07–M10:** software gate vẫn có bằng chứng PASS; 16 assertion rows còn BLOCKED vì thiếu guest/source/owner UAT; các milestone chưa được owner nghiệm thu. Không giả lập alert hoặc live event.
@@ -15,7 +104,7 @@
 - **Hiệu năng M11–M14 đã ghi nhận:** API isolated sample trước đây 30 mẫu p50 11.33 ms/p95 12.00 ms/max 83.23 ms; notification fixture commit-to-WebSocket 10 mẫu p50 13.25 ms/p95=max 54.35 ms. Đây không phải Wazuh/live SLA; kiểm thử r14 đầy đủ được ghi ở mục Final QA bên dưới.
 - **Git:** checkpoint M07–M14 nằm trên branch riêng `feature/m07-wazuh`; chưa merge `main` và chưa được xem là owner acceptance. Branch ancestry khác `origin/main` từ merge base; không rewrite lịch sử. Wazuh live slice còn BLOCKED; browser UAT PARTIAL; xem handover và `BROWSER-UAT.md`.
 
-### Final QA rerun — release candidate r14 (2026-12-20)
+### Final QA rerun — release candidate r14 (snapshot lịch sử 2026-12-20)
 
 - Backend clean environment: `153 passed`, `13 subtests passed`, 0 failed/skipped; còn 1 Starlette/httpx TestClient deprecation warning. Ruff, Mypy 63 files, compileall, `pip check`, `pip-audit --strict` và Alembic single-head/history PASS. Mọi DB integration chạy trong schema tạm của loopback `cyberlab_test` bằng runtime/migration roles riêng, không superuser; không còn schema test tạm sau suite.
 - Frontend clean `npm ci` thêm 180 packages từ lockfile; 51/51 test PASS, full JS/JSX typecheck, ESLint, production build (1,618 modules) và `npm audit --omit=dev --audit-level=high` (0 vulnerabilities) PASS.

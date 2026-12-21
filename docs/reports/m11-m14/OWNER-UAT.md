@@ -1,6 +1,6 @@
 # Unified M07–M14 owner UAT checklist
 
-**Status:** PARTIAL, updated 2026-12-20 16:52 UTC. Browser UAT uses the isolated UI `http://127.0.0.1:5174` and API `http://127.0.0.1:8011` against a disposable schema in `cyberlab_test`; the regular app remains on `5173`/`8000`. This is not owner acceptance. Do not send account credentials through chat. The `cyberlab` database remains at `20261219_02` and contains no live security evidence.
+**Status:** PARTIAL, refreshed 2026-12-21 07:37 UTC. Historical Browser UAT used UI/API `5174/8011` with a disposable schema in `cyberlab_test`; targeted current-source UAT later used temporary `5175/8012` and was cleaned up. The regular app remains on `5173/8000`; this checklist is not owner acceptance. Do not send account credentials through chat. The `cyberlab` database remains at `20261219_02` and contains no live security evidence.
 
 | Order | Gate | Expected observation | Status / exact remaining procedure |
 |---|---|---|---|
@@ -14,6 +14,21 @@
 | 8 | M12 assistive technology | Notification live region, dialogs, names and status are actually announced | NOT RUN: Narrator was turned on, but its window exposed no accessibility state and audio recording was rejected before capture because the active model does not support audio input. No spoken output was heard or inferred from the accessibility tree. Exact remaining procedure: owner listens with Narrator or another suitable screen reader on the UAT Users page, opens Notifications, confirms the trigger name, live connection and empty state are announced, then tabs and presses Escape to verify focus return; record only what is actually heard. |
 | 9 | M13 regression | Full test/static checks and bounded performance sample pass without production writes | PASS for isolated software; after the M12 route fix, workspace frontend test suite 51/51, lint, typecheck and production build all passed. See [TEST-RESULTS](TEST-RESULTS.md). |
 | 10 | M14 release/Git | Exact candidate/files/hash reviewed, backup/rollback understood, owner accepts milestones | BLOCKED/PENDING: local source changes are unstaged and uncommitted. Review the exact `git diff`, secret scan, branch ancestry and candidate hash; approve stage/commit/push separately. Do not merge `main` or create a milestone tag in this packet. |
+
+## Latest gate refresh — 2026-12-20 23:12 UTC
+
+- Host read-only checks: 5.87/15.19 GiB RAM free (below the 6 GiB guest-start gate), CPU mean 2.6% over three one-second samples, PostgreSQL 18 Running, no Wazuh Windows service, and VMware/VirtualBox running lists empty. Ports 5173/5174/8000/8011 remain loopback-only and UI/API liveness checks return 200. No guest was started in this refresh. The earlier one-time guest read-only approval was already consumed; do not reuse it for another start.
+- Wazuh gate: current Wazuh 5.0 Manager minimum is 8 GiB/4 CPU cores, so the 4 GiB guest candidate does not meet its published minimum. Wazuh 4.14.11 remains a candidate only; Manager-only sizing and the no-Indexer/no-Filebeat topology are not verified. Do not install until guest facts, package provenance, support and a scoped plan are verified.
+- Current-source Browser evidence: the isolated Admin network CRUD/interface/IP/audit slice and Analyst route sample passed. Operator/Viewer current-source UI, User CRUD and actual screen-reader speech remain NOT RUN. Temporary `5175/8012` services/schema are no longer present; the historical UAT schema did not write to `cyberlab`.
+- Production parity: `cyberlab` remains at `20261219_02`, local Alembic head is `20261221_03`, and the running API process still lacks the newer current-source routes. No migration or runtime deployment was performed.
+- Git: the owner-approved 17-file/two-commit scope is already present on `origin/feature/m07-wazuh` (`5e837f3`, `406a802`). Current working-tree diffs do not match that patch; they are unstaged and have not been committed or pushed. M03–M06 remain ACCEPTED; M07–M14 remain PENDING owner acceptance.
+- RC r17 is a local integrity-checked snapshot, not a deployed or published release. Final-integration report edits after packaging are documented separately; repackage if the owner needs an archive with the exact latest report text.
+
+## Latest gate refresh — 2026-12-21 07:37 UTC
+
+- Read-only verification confirms production `cyberlab` is still at `20261219_02`; the supported source head is `20261221_03`. `--verify-head` failed as expected for this mismatch; no schema/data was written. Runtime OpenAPI on 8000/8011 is still 66 paths and is not at current source parity.
+- Host free RAM is 5.70 GiB, below the 6 GiB guest-start gate. No Wazuh service or running VMware/VirtualBox VM is present. Do not reuse the already-consumed one-time guest approval.
+- RC r17 integrity is verified locally at `logs/releases/cyberlab-m00-m14-final-integration-rc-20261221-r17-final.zip`; it is neither deployed nor published. Final report metadata was updated after packaging.
 
 ## Safety and evidence rules
 

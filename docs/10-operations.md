@@ -4,6 +4,10 @@ Hướng dẫn setup và môi trường riêng nằm tại [backend/README.md](.
 
 ## Phát triển trên Windows
 
+### Trạng thái triển khai được xác minh — 2026-12-20 UTC
+
+Lưu ý khi đối chiếu working tree với ứng dụng đang chạy: PostgreSQL `cyberlab` hiện ở Alembic revision `20261219_02`, còn working-tree head là `20261221_03` (resource metrics `20261221_01`, network inventory `20261221_02`, asset groups/tags và safe VM restart `20261221_03`). Không chạy migration theo hướng dẫn dev này lên database hiện hữu nếu chưa có backup đã xác minh và phê duyệt cụ thể. Hai backend đang trả health HTTP 200 nhưng OpenAPI của chúng chưa công bố Admin password-reset, metrics-history hoặc network-inventory routes; do đó health không chứng minh source parity. Không bật `CYBERLAB_RESOURCE_METRICS_ENABLED` trước khi migration được phê duyệt và áp dụng. Bằng chứng, backup gate và rollback boundary: [Final Integration](reports/final-integration/LIVE-INTEGRATION-RESULTS.md).
+
 1. PostgreSQL chạy trực tiếp trên Windows Host; không dùng Docker hay tạo VM mới. Xác minh `psql --version` và `pg_isready`; M03 đã quan sát service PostgreSQL 18.7. Giữ listener ở `localhost`/loopback, chỉ cho `127.0.0.1/32` và `::1/128` trong `pg_hba.conf`; nếu chỉnh cấu hình, restart service trong thời điểm không có ứng dụng đang dùng.
 2. Với cài đặt mới, từ thư mục gốc chạy `powershell -ExecutionPolicy Bypass -File .\scripts\provision-local-postgres.ps1`. Mặc định script hỏi password role `postgres` tại prompt ẩn; truyền `-AdminUser <role>` để dùng PostgreSQL superuser khác. Script chỉ tạo database thiếu, từ chối database hiện hữu có owner không khớp, sinh riêng runtime/migration credentials non-superuser và ghi URL vào `backend/.env` ignored. Script kiểm tra PostgreSQL 18.7, cổng và loopback, không in credential. Với database M03 đã tồn tại từ cấu hình cũ, dùng `scripts\harden-local-postgres.ps1` để chuyển owner/grants mà không xóa hoặc tạo lại database; script sẽ hỏi xác thực admin ẩn.
 3. Nếu chưa có, tạo backend virtual environment bằng `py -3.14 -m venv backend\.venv`. Python 3.14.3 đã được kiểm tra; psycopg 3 upstream hỗ trợ Python 3.14 và PostgreSQL 18.
@@ -31,7 +35,7 @@ For an approved application backup, use PostgreSQL 18 client tools compatible wi
 ```powershell
 $backupFile = Join-Path $env:LOCALAPPDATA ("CyberLab\backups\cyberlab_{0:yyyyMMdd_HHmmss}.dump" -f (Get-Date))
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $backupFile) | Out-Null
-& 'C:\Program Files\PostgreSQL\18\bin\pg_dump.exe' -h 127.0.0.1 -p 5432 -U cyberlab_migrator -W -d cyberlab -Fc --no-owner -f $backupFile
+& 'C:\Program Files\PostgreSQL\18\bin\pg_dump.exe' -h 127.0.0.1 -p 5432 -U cyberlab_migrator -W -d cyberlab -Fc -f $backupFile
 if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL backup failed.' }
 Get-FileHash -Algorithm SHA256 -LiteralPath $backupFile
 & 'C:\Program Files\PostgreSQL\18\bin\pg_restore.exe' --list $backupFile

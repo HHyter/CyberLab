@@ -2,3 +2,14 @@
 .topology-lane-heading em.adapter-verified{background:#e4f6ee;color:#168362}
 .network-verification-note{display:flex;align-items:flex-start;gap:6px;margin-top:10px;padding-top:9px;border-top:1px solid #edf0f4;color:#8693a2;font-size:8px;line-height:1.4}
 .network-verification-note svg{flex:none;color:#4b987e}
+.slice-network-form{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));align-items:end;margin-bottom:18px}
+.slice-network-form label{min-width:0}
+.slice-network-form input,.slice-network-form select{width:100%;min-width:0}
+.slice-network-form .slice-primary,.slice-network-form .slice-button{align-self:end;min-height:40px}
+.slice-network-form + .slice-table-wrap{margin-top:12px}
+.slice-network-grid>.slice-panel{padding:13px}
+.slice-network-grid>.slice-panel h3{margin:0;color:#253650;font-size:13px}
+.slice-network-grid>.slice-panel p{color:#718099;font-size:11px}
+.slice-network-grid>.slice-panel .slice-network-note{display:flex;gap:6px;align-items:flex-start}
+.slice-network-grid>.slice-panel .slice-network-note svg{flex:none}
+@media(max-width:640px){.slice-network-form{grid-template-columns:1fr}.slice-network-form button{width:100%}.slice-network-grid{grid-template-columns:1fr}.slice-network-form+ .slice-table-wrap{margin-top:10px}}

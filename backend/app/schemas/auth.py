@@ -1,6 +1,6 @@
 """Pydantic request/response models for authentication."""
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
@@ -54,6 +54,12 @@ class UserCreateRequest(BaseModel):
     display_name: DisplayName
     password: str = Field(min_length=12, max_length=256)
     role_id: int = Field(gt=0)
+
+
+class UserPasswordResetRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    new_password: str = Field(min_length=12, max_length=256)
 
 
 class UserUpdateRequest(BaseModel):
@@ -199,11 +205,27 @@ class DashboardAuditActivity(BaseModel):
     created_at: datetime
 
 
-class DashboardAlerts(BaseModel):
-    open: int
+class DashboardAlertDay(BaseModel):
+    day: date
     total: int
+
+
+class DashboardAlerts(BaseModel):
+    visible: bool = True
+    open: int | None = None
+    total: int | None = None
     source_status: str
-    last_received_at: str | None
+    last_received_at: datetime | None
+    by_severity: dict[str, int] | None = None
+    by_day: list[DashboardAlertDay] = Field(default_factory=list)
+
+
+class DashboardIncidents(BaseModel):
+    total: int
+    open: int
+    investigating: int
+    resolved: int
+    closed: int
 
 
 class DashboardSummary(BaseModel):
@@ -216,6 +238,7 @@ class DashboardSummary(BaseModel):
     recent_jobs: list[DashboardJob]
     recent_activity: list[DashboardAuditActivity] = Field(default_factory=list)
     alerts: DashboardAlerts
-    alerts_open: int
-    alerts_total: int
+    alerts_open: int | None
+    alerts_total: int | None
+    incidents: DashboardIncidents | None = None
     resources: HostMetrics

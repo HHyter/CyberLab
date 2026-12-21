@@ -248,6 +248,7 @@ class ProviderRegistry:
                             Capability.GRACEFUL_SHUTDOWN,
                             Capability.SUSPEND,
                             Capability.RESUME,
+                            Capability.RESTART,
                         }
                         result = (ProviderInfo(provider, True, version, frozenset(capabilities)), resolution.executable)
 

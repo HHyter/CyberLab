@@ -4,7 +4,76 @@ Project changes are recorded by milestone. Entries describe committed or locally
 
 ## Unreleased
 
-### Live environment synchronization — 2026-12-21
+### Final integration read-only checkpoint — 2026-12-21 08:05 UTC
+
+- Production `cyberlab` was verified in a PostgreSQL read-only transaction and remains at `20261219_02`; the source head is `20261221_03`. Exact table counts and privilege facts are in ignored local evidence; no row payload was read and no migration ran.
+- PostgreSQL 18.7 is running on loopback. The runtime role remains non-superuser without schema CREATE or audit UPDATE/DELETE. Runtime API processes still use old source. Host RAM is 4.31/15.19 GiB, below the 6 GiB guest-start gate.
+- Đã tạo custom-format backup production trong thư mục riêng `%LOCALAPPDATA%\CyberLab\backups` có ACL giới hạn current account/SYSTEM/Administrators. Dump 128,583 bytes; SHA-256 `84e4a79520cc23d4a787fa9c6033ad2af32e8b1455e05b555a4a95b8b08863a8`; `pg_restore --list` 320 entries và data-only stream-to-NUL PASS. Không overwrite backup cũ, không restore và không migrate. `logs\backups` không dùng vì quyền BUILTIN Users rộng.
+- Working tree: 93 candidate paths (70 tracked, 23 untracked), 0 staged. `git diff --check` and high-confidence secret scan PASS. The previous 17-file/2-commit/push approval is complete and does not cover this diff.
+- Ghi nhận trong recovery log lỗi wrapper backup đầu tiên: SQLAlchemy connect hook đã mở transaction trước `SET TRANSACTION`; đổi sang Psycopg trực tiếp với exported read-only snapshot và backup đạt kiểm tra. Database không bị thay đổi.
+
+### Wazuh compatibility and host preflight — 2026-12-20 22:11 UTC
+
+- Làm mới đánh giá bằng tài liệu Wazuh chính thức: 4.14.11 là candidate cho contract collector 4.x; Wazuh 5.0 yêu cầu Indexer credentials/certificates và không tương thích drop-in. Hướng dẫn 4.14 chưa xác nhận topology bỏ cả Filebeat lẫn Indexer.
+- Đo lại host chỉ đọc: 5.62 GiB RAM trống, CPU trung bình 5.8%, D: còn 127.62 GiB, không VM nào chạy và không có Wazuh service. Guest-start gate 6 GiB chưa đạt; không thay đổi VM/service/network.
+- Package/signature chưa xác minh; không cài Wazuh. Git vẫn local, 91 candidate paths/0 staged; chưa commit hoặc push do phê duyệt cũ nêu tập/branch khác.
+
+### Runtime and database read-only recheck — 2026-12-20 22:30 UTC
+
+- Xác minh `cyberlab` vẫn ở `20261219_02`, thiếu các bảng/cột của local head `20261221_03`; không chạy migration. OpenAPI 8000/8011 vẫn dùng route set cũ (66 routes), không restart service.
+- Host chỉ còn 5.43 GiB RAM trống; không bật guest. Chrome Computer Use activation lỗi sau một lần retry theo hướng dẫn; không phát sinh browser input hay UAT write.
+
+### Sequential regression and isolated migration recheck — 2026-12-20 22:39 UTC
+
+- Full backend suite PASS: 167 tests + 13 subtests, exit 0; isolated frontend suite 60/60, strict typecheck, lint và production build (1,619 modules) PASS. Ruff và MyPy 94 files PASS; còn một Starlette/httpx deprecation warning.
+- Alembic `--target test` PASS tới `20261221_03` trong schema dùng một lần trên `cyberlab_test`, schema được cleanup tự động. Không chạy migration trên `cyberlab`.
+- Compileall mặc định bị Windows WinError 5 khi thay `.pyc` hiện có; compileall với `pycache_prefix=.cache\python-bytecode` PASS. Không đổi ACL.
+- Git vẫn 91 candidate paths/0 staged. Phê duyệt 17 paths chưa bao phủ working tree hiện tại; chưa stage/commit/push.
+- Ancestry recheck: tree `HEAD` khớp `origin/feature/m07-wazuh`; 17 path delta từ `2b0de015` đã có trên remote. Push trực tiếp HEAD chỉ đưa 5 merge commits từ main, nên sẽ không dùng. Hai commit source/docs có thể dựa trực tiếp trên local M07 branch nếu 91-path scope được duyệt.
+
+### Runtime and origin read-only recheck — 2026-12-20 22:56 UTC
+
+- GET UI/health returned 200; the UAT origin `127.0.0.1:5174` passed an OPTIONS preflight to 8011. This did not submit credentials or retest login. OpenAPI on both backends is still the old 66-path set; source/runtime parity remains FAIL.
+- VMware and VirtualBox report no running guests; PostgreSQL 18 is Running, Wazuh Windows service absent. RAM was 5.91 GiB free, still below the 6 GiB guest-start gate. No service, VM, database or network state was changed.
+
+### Final integration gap closure — 2026-12-20
+
+- Completed software implementations for asset groups/tags and composite VM restart. The restart workflow requires fresh provider state, graceful shutdown, positive stopped confirmation and final running verification; unknown/timeout does not auto-start or replay. Asset linking is not required for a permitted restart. Changes are tested only in isolated PostgreSQL test schemas.
+- Added migration `20261221_03` after `20261221_01` and `20261221_02`; current Alembic graph has one head. Production remains at `20261219_02`; no new migration or application data was written to `cyberlab`.
+- Final source checks: backend 167 passed + 13 subtests, frontend 60/60, strict full-source typecheck, ESLint, build (1,619 modules), Ruff, MyPy (94 files), compileall, Alembic graph/drift, diff check and custom secret scan all PASS. One Starlette/httpx deprecation warning remains.
+- Read-only runtime refresh confirmed the old backend processes do not expose current working-tree routes. Host RAM is below the 6 GiB guest-start threshold; no VM was running and no Wazuh service was installed. No live Wazuh/alert acceptance is claimed.
+- No Git history, production DB, VM power state or network was changed. The previous Git approval (17 paths, 2 commits, push to `feature/m07-wazuh`) does not cover the current 91-path working tree on `feature/final-live-integration`.
+
+### Current-source integration review — 2026-12-20
+
+- Isolated Browser UAT verified Admin network/interface/IP create, update, cancel-delete and audit persistence in a temporary `cyberlab_test` schema; schema and only the temporary 5175/8012 services were cleaned up.
+- Added Audit UI filters and action labels for network, network interface and IP address records after the browser review found those entity types missing from the filter list.
+- Frontend 57/57 tests, lint, strict typecheck and production build passed after the UI fix. No production migration, production data write, VM operation or Git history change occurred.
+- Prepared local current-source RC r6 with 408 source files, internal SHA-256 manifest, 410 verified archive entries and external checksum sidecar; not deployed or published.
+- Continued isolated browser authorization UAT for Analyst: Users/Roles are absent from navigation, direct `/users` is denied, and Reports/Profile render. Operator/Viewer current-source checks remain NOT RUN. Dropped the exact task-created schema in `cyberlab_test`; confirmed the temporary 5175/8012 listeners stopped while retaining pre-existing 5174/8011 sessions. Current host sample is 5.47 GiB free RAM, below the 6 GiB guest-start gate.
+- A later current-source role-UAT attempt recreated only a disposable schema at Alembic head `20261221_02` and started loopback-only 5175/8012; health returned 200. Windows was locked, so Chrome could not enter Guest mode and no role login was attempted. Stopped those two processes and dropped the exact schema after the database/loopback/owner/revision guard passed. Operator/Viewer UAT remains NOT RUN until the desktop is unlocked; production data and Git history were untouched.
+- Verified Wazuh 4.14.11 component-level install guidance: Manager package can be selected separately; Filebeat forwards to Indexer, Indexer integration can be skipped for unused vulnerability detection and the Manager connector can be disabled. The published quickstart sizing is all-in-one only; Manager-only capacity is not established.
+- Tightened the Wazuh deployment evidence because the official 4.14 guide defines Wazuh Server as Manager plus Filebeat; omitting Filebeat remains unverified. APT amd64 repository metadata reports 4.14.11-1 size 642,427,378 bytes; GPG signature and package hash verification are NOT RUN because no verifier is available. Host snapshot at 21:07:24 UTC: 5.79 GiB free, below the 6 GiB guest-start gate; no VM/package/network operation occurred.
+- Read-only host refresh at 21:15:41 UTC: 5.68 GiB RAM free, CPU mean 14% across three samples, 127.63 GiB free on D:, VMware and VirtualBox running lists both empty, and no Wazuh Windows service. Guest start remains below the 6 GiB gate. Git still has 71 unstaged candidates on `feature/final-live-integration`; the prior 17-file authorization does not match this branch/scope. Gpg4win was inspected in Winget metadata only and was not installed; Wazuh APT signature verification remains NOT RUN.
+
+### M06 network inventory gap closure — local working tree
+
+- Thêm migration PostgreSQL additive `20261221_02` cho `networks`, `network_interfaces`, `ip_addresses` với `CIDR`, `INET`, unique/FK/index constraints, quyền runtime table-scoped và `networks:manage` riêng cho Admin/Operator.
+- Thêm backend REST CRUD, validation canonical CIDR/gateway/subnet, conflict guards và sanitized audit; nối Lab Networks UI với PostgreSQL API cho network/interface/IP inventory, giữ topology tĩnh tách biệt.
+- PostgreSQL test schema `cyberlab_test`: 4/4 network integration cases PASS. Frontend: 57/57, strict typecheck PASS; full suite/build verification is tracked separately. Không migrate `cyberlab`, không đổi network/VM thật, không stage/commit/push.
+
+### Final integration gap closure — 2026-12-20 UTC
+
+- Thống nhất Dashboard/security aggregates với dữ liệu `security_alerts` và `incidents` đã lưu; giữ server-side permission filtering.
+- Bổ sung Admin password reset với Argon2id, revoke sessions và audit redaction; bổ sung VM unregister bằng archive CyberLab-only, từ chối khi có lifecycle job active/uncertain.
+- Bổ sung historical host metrics (append-only table, bounded API/query, opt-in sampler mặc định disabled) qua migration mới `20261221_01`. Migration chỉ được kiểm tra trong isolated test schemas; production vẫn `20261219_02`.
+- Backend 159 passed + 13 subtests và frontend 54 tests cùng typecheck/lint/build/tooling checks đã PASS. Đây là local software evidence, không phải live acceptance.
+- Bổ sung network inventory gap closure: test backend hiện 163 passed + 13 subtests; frontend 57/57, lint, strict typecheck, Vite build (1,618 modules), Ruff, MyPy 74 files, compileall và Alembic graph đều PASS. Production đang ở `20261219_02`; hai migration mới vẫn chưa áp dụng.
+- Tạo gap register, live integration results, final acceptance report và resume checkpoint. M07–M14 chưa owner-accepted; không có Wazuh install, genuine alert, production migration, VM operation, Git publication hoặc M15.
+
+### Historical live environment synchronization — 2026-12-21 local (superseded)
+
+Snapshot này đã được supersede bởi phần “Final integration gap closure” ở trên. Chỉ giữ làm lịch sử của release candidate r14; không dùng để khẳng định source/runtime parity hiện tại.
 
 - Verified release candidate r14 archive SHA-256 and all 386 manifest entries against the archive; current application source matches the candidate. `cyberlab` remains at Alembic head `20261219_02`, and `alembic check` found no schema changes. No production migration or fixture import was needed.
 - Started the production backend/UI on loopback ports 8000/5173; UI, Swagger, OpenAPI and Health returned HTTP 200, and protected Users API returned 401 without a session. UAT remains isolated on 8011/5174 against `cyberlab_test`.

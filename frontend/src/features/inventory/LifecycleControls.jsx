@@ -6,7 +6,7 @@ import { ConfirmDialog } from '../../components/ui/Dialog.jsx';
 
 /** @param {{vm: import('../../types').VMRecord, canOperate: boolean, providerAvailable: boolean, providerReason?: string | null, onQueued?: () => void, compact?: boolean}} props */
 export default function LifecycleControls({ vm, canOperate, providerAvailable, providerReason, onQueued, compact = false }) {
-  const [pending, setPending] = useState(/** @type {{action: import('../../types').VMAction, label: string, warning: string} | null} */ (null));
+  const [pending, setPending] = useState(/** @type {{action: import('../../types').VMAction, label: string, warning: string, idempotencyKey: string} | null} */ (null));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -21,7 +21,7 @@ export default function LifecycleControls({ vm, canOperate, providerAvailable, p
     setError('');
     setNotice('');
     let warning = '';
-    if (action === 'start') {
+    if (action === 'start' || action === 'restart') {
       try {
         const host = await api('/api/v1/monitoring/host?page=1&page_size=1');
         if (vm.ram_mb != null && host.memory_available_mb != null && vm.ram_mb > host.memory_available_mb) {
@@ -31,7 +31,10 @@ export default function LifecycleControls({ vm, canOperate, providerAvailable, p
         warning = 'Current host memory availability could not be checked. The hypervisor will decide whether startup can proceed.';
       }
     }
-    setPending({ action, label, warning });
+    if (action === 'restart') {
+      warning = `${warning ? `${warning} ` : ''}Restart requests a graceful shutdown first. CyberLab will start the VM only after the provider confirms it is stopped; an unconfirmed transition will be marked uncertain and will not be retried automatically.`;
+    }
+    setPending({ action, label, warning, idempotencyKey: window.crypto.randomUUID() });
     setBusy(false);
     locksRef.current.delete(action);
   }
@@ -45,7 +48,7 @@ export default function LifecycleControls({ vm, canOperate, providerAvailable, p
     try {
       const job = await api(`/api/v1/jobs/vms/${vm.id}`, {
         method: 'POST',
-        headers: { 'Idempotency-Key': window.crypto.randomUUID() },
+        headers: { 'Idempotency-Key': pending.idempotencyKey },
         body: JSON.stringify({ action }),
       });
       setNotice(`Job ${job.id.slice(0, 8)} was queued. Its result is available in VM Jobs.`);

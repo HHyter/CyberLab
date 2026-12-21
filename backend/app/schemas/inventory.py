@@ -11,8 +11,63 @@ AssetType = Literal["server", "workstation", "network_device", "security_applian
 Criticality = Literal["unknown", "low", "medium", "high", "critical"]
 AssetRegistrationSource = Literal["manual", "virtual_machine"]
 VMStatus = Literal["running", "stopped", "paused", "suspended", "transitioning", "unknown", "unavailable"]
-VMAction = Literal["start", "graceful_shutdown", "suspend", "resume"]
+VMAction = Literal["start", "graceful_shutdown", "suspend", "resume", "restart"]
 Hostname = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=253)]
+TagId = Annotated[int, Field(gt=0, strict=True)]
+TagIds = Annotated[list[TagId], Field(max_length=50)]
+
+
+class AssetGroupCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+    description: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)] | None = None
+
+
+class AssetGroupUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)] | None = None
+    description: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)] | None = None
+
+    @model_validator(mode="after")
+    def require_update_fields(self):
+        if not self.model_fields_set:
+            raise ValueError("At least one group update field is required.")
+        if "name" in self.model_fields_set and self.name is None:
+            raise ValueError("Asset group name cannot be cleared.")
+        return self
+
+
+class AssetGroupRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    description: str | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class AssetTagCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
+
+
+class AssetTagUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
+
+
+class AssetTagRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    created_at: datetime
+    updated_at: datetime
 
 
 class PageQuery(BaseModel):
@@ -29,6 +84,8 @@ class AssetCreate(BaseModel):
     asset_type: AssetType
     criticality: Criticality = "unknown"
     description: Annotated[str, StringConstraints(strip_whitespace=True, max_length=4000)] | None = None
+    group_id: int | None = Field(default=None, gt=0)
+    tag_ids: TagIds = Field(default_factory=list)
     owner_id: int | None = Field(default=None, gt=0)
 
     @model_validator(mode="after")
@@ -49,6 +106,8 @@ class AssetFromVMCreate(BaseModel):
     asset_type: AssetType
     criticality: Criticality = "unknown"
     description: Annotated[str, StringConstraints(strip_whitespace=True, max_length=4000)] | None = None
+    group_id: int | None = Field(default=None, gt=0)
+    tag_ids: TagIds = Field(default_factory=list)
     owner_id: int | None = Field(default=None, gt=0)
 
 
@@ -61,12 +120,16 @@ class AssetUpdate(BaseModel):
     asset_type: AssetType | None = None
     criticality: Criticality | None = None
     description: Annotated[str, StringConstraints(strip_whitespace=True, max_length=4000)] | None = None
+    group_id: int | None = Field(default=None, gt=0)
+    tag_ids: TagIds | None = None
     owner_id: int | None = Field(default=None, gt=0)
 
     @model_validator(mode="after")
     def require_update_fields(self):
         if not self.model_fields_set:
             raise ValueError("At least one update field is required.")
+        if "tag_ids" in self.model_fields_set and self.tag_ids is None:
+            raise ValueError("Tag IDs must be an array; use an empty array to remove all tags.")
         if any(getattr(self, name) is None for name in ("name", "asset_type", "criticality") if name in self.model_fields_set):
             raise ValueError("Asset name, type, and criticality cannot be cleared.")
         return self
@@ -81,6 +144,9 @@ class AssetRead(BaseModel):
     asset_type: AssetType
     criticality: Criticality
     description: str | None
+    group_id: int | None
+    group: AssetGroupRead | None
+    tags: list[AssetTagRead]
     owner_id: int | None
     archived_at: datetime | None
     created_at: datetime

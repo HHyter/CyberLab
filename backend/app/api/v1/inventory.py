@@ -15,8 +15,14 @@ from ...schemas.inventory import (
     AssetCreate,
     AssetDetailRead,
     AssetFromVMCreate,
+    AssetGroupCreate,
+    AssetGroupRead,
+    AssetGroupUpdate,
     AssetPage,
     AssetRead,
+    AssetTagCreate,
+    AssetTagRead,
+    AssetTagUpdate,
     AssetUpdate,
     AssetVMRead,
     InventorySyncRead,
@@ -69,6 +75,18 @@ def _asset_read(
         asset_type=asset.asset_type,  # type: ignore[arg-type]
         criticality=asset.criticality,  # type: ignore[arg-type]
         description=asset.description,
+        group_id=asset.group_id,
+        group=AssetGroupRead(
+            id=asset.group.id,
+            name=asset.group.name,
+            description=asset.group.description,
+            created_at=asset.group.created_at,
+            updated_at=asset.group.updated_at,
+        ) if asset.group else None,
+        tags=[
+            AssetTagRead(id=tag.id, name=tag.name, created_at=tag.created_at, updated_at=tag.updated_at)
+            for tag in asset.tags
+        ],
         owner_id=asset.owner_id,
         archived_at=asset.archived_at,
         created_at=asset.created_at,
@@ -173,6 +191,23 @@ def patch_vm_metadata(
         raise AuthAPIError(503, "inventory_unavailable", "Inventory storage is unavailable.") from exc
 
 
+@router.delete("/vms/{vm_id}", status_code=204)
+def delete_vm(
+    vm_id: int,
+    request: Request,
+    context: AuthContext = Depends(require_permission("inventory:manage")),
+    _: AuthContext = Depends(require_csrf),
+    db: Session = Depends(get_session),
+) -> None:
+    try:
+        service.unregister_vm(db, context.user, vm_id, request_id(request))
+    except (service.InventoryNotFoundError, service.InventoryConflictError, service.InventoryValidationError) as exc:
+        raise _map_service_error(exc) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise AuthAPIError(503, "inventory_unavailable", "Inventory storage is unavailable.") from exc
+
+
 @router.post("/sync", response_model=InventorySyncRead)
 async def refresh_inventory(
     request: Request,
@@ -207,6 +242,128 @@ def get_assets(
         asset_type=asset_type,
     )
     return AssetPage(items=[_asset_read(row, row.vm_link.vm_id if row.vm_link else None) for row in rows], total=total, page=page, page_size=page_size)
+
+
+@router.get("/asset-groups", response_model=list[AssetGroupRead])
+def get_asset_groups(
+    limit: int = Query(default=200, ge=1, le=500),
+    _: AuthContext = Depends(require_permission("inventory:read")),
+    db: Session = Depends(get_session),
+) -> list[AssetGroupRead]:
+    return [AssetGroupRead.model_validate(group, from_attributes=True) for group in repository.list_asset_groups(db, limit=limit)]
+
+
+@router.post("/asset-groups", response_model=AssetGroupRead, status_code=201)
+def post_asset_group(
+    payload: AssetGroupCreate,
+    request: Request,
+    context: AuthContext = Depends(require_permission("inventory:manage")),
+    _: AuthContext = Depends(require_csrf),
+    db: Session = Depends(get_session),
+) -> AssetGroupRead:
+    try:
+        return AssetGroupRead.model_validate(service.create_asset_group(db, context.user, payload, request_id(request)))
+    except (service.InventoryConflictError, service.InventoryValidationError) as exc:
+        raise _map_service_error(exc) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise AuthAPIError(503, "inventory_unavailable", "Asset group storage is unavailable.") from exc
+
+
+@router.patch("/asset-groups/{group_id}", response_model=AssetGroupRead)
+def patch_asset_group(
+    group_id: int,
+    payload: AssetGroupUpdate,
+    request: Request,
+    context: AuthContext = Depends(require_permission("inventory:manage")),
+    _: AuthContext = Depends(require_csrf),
+    db: Session = Depends(get_session),
+) -> AssetGroupRead:
+    try:
+        return AssetGroupRead.model_validate(service.update_asset_group(db, context.user, group_id, payload, request_id(request)))
+    except (service.InventoryNotFoundError, service.InventoryConflictError, service.InventoryValidationError) as exc:
+        raise _map_service_error(exc) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise AuthAPIError(503, "inventory_unavailable", "Asset group storage is unavailable.") from exc
+
+
+@router.delete("/asset-groups/{group_id}", status_code=204)
+def delete_asset_group(
+    group_id: int,
+    request: Request,
+    context: AuthContext = Depends(require_permission("inventory:manage")),
+    _: AuthContext = Depends(require_csrf),
+    db: Session = Depends(get_session),
+) -> None:
+    try:
+        service.delete_asset_group(db, context.user, group_id, request_id(request))
+    except (service.InventoryNotFoundError, service.InventoryConflictError, service.InventoryValidationError) as exc:
+        raise _map_service_error(exc) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise AuthAPIError(503, "inventory_unavailable", "Asset group storage is unavailable.") from exc
+
+
+@router.get("/asset-tags", response_model=list[AssetTagRead])
+def get_asset_tags(
+    limit: int = Query(default=200, ge=1, le=500),
+    _: AuthContext = Depends(require_permission("inventory:read")),
+    db: Session = Depends(get_session),
+) -> list[AssetTagRead]:
+    return [AssetTagRead.model_validate(tag, from_attributes=True) for tag in repository.list_asset_tags(db, limit=limit)]
+
+
+@router.post("/asset-tags", response_model=AssetTagRead, status_code=201)
+def post_asset_tag(
+    payload: AssetTagCreate,
+    request: Request,
+    context: AuthContext = Depends(require_permission("inventory:manage")),
+    _: AuthContext = Depends(require_csrf),
+    db: Session = Depends(get_session),
+) -> AssetTagRead:
+    try:
+        return AssetTagRead.model_validate(service.create_asset_tag(db, context.user, payload, request_id(request)))
+    except (service.InventoryConflictError, service.InventoryValidationError) as exc:
+        raise _map_service_error(exc) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise AuthAPIError(503, "inventory_unavailable", "Asset tag storage is unavailable.") from exc
+
+
+@router.patch("/asset-tags/{tag_id}", response_model=AssetTagRead)
+def patch_asset_tag(
+    tag_id: int,
+    payload: AssetTagUpdate,
+    request: Request,
+    context: AuthContext = Depends(require_permission("inventory:manage")),
+    _: AuthContext = Depends(require_csrf),
+    db: Session = Depends(get_session),
+) -> AssetTagRead:
+    try:
+        return AssetTagRead.model_validate(service.update_asset_tag(db, context.user, tag_id, payload, request_id(request)))
+    except (service.InventoryNotFoundError, service.InventoryConflictError, service.InventoryValidationError) as exc:
+        raise _map_service_error(exc) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise AuthAPIError(503, "inventory_unavailable", "Asset tag storage is unavailable.") from exc
+
+
+@router.delete("/asset-tags/{tag_id}", status_code=204)
+def delete_asset_tag(
+    tag_id: int,
+    request: Request,
+    context: AuthContext = Depends(require_permission("inventory:manage")),
+    _: AuthContext = Depends(require_csrf),
+    db: Session = Depends(get_session),
+) -> None:
+    try:
+        service.delete_asset_tag(db, context.user, tag_id, request_id(request))
+    except (service.InventoryNotFoundError, service.InventoryConflictError, service.InventoryValidationError) as exc:
+        raise _map_service_error(exc) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise AuthAPIError(503, "inventory_unavailable", "Asset tag storage is unavailable.") from exc
 
 
 @router.get("/assets/{asset_id}", response_model=AssetDetailRead)

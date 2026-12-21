@@ -32,11 +32,19 @@ class HypervisorDiscovery:
 
 
 class HypervisorService:
-    def __init__(self, providers: Mapping[ProviderKind, HypervisorProvider]) -> None:
+    def __init__(
+        self,
+        providers: Mapping[ProviderKind, HypervisorProvider],
+        *,
+        restart_stop_timeout_seconds: float = 60.0,
+        restart_poll_interval_seconds: float = 1.0,
+    ) -> None:
         self.providers = dict(providers)
         self._locks: dict[tuple[ProviderKind, str], asyncio.Lock] = {}
         self._cache: dict[tuple[ProviderKind, str], Observation] = {}
         self._provider_info: dict[ProviderKind, ProviderInfo] = {}
+        self.restart_stop_timeout_seconds = max(0.0, restart_stop_timeout_seconds)
+        self.restart_poll_interval_seconds = max(0.01, restart_poll_interval_seconds)
 
     async def discover(self) -> HypervisorDiscovery:
         async def inspect(provider: HypervisorProvider) -> tuple[ProviderInfo, ProviderSnapshot]:
@@ -122,6 +130,7 @@ class HypervisorService:
                 LifecycleAction.GRACEFUL_SHUTDOWN: Capability.GRACEFUL_SHUTDOWN,
                 LifecycleAction.SUSPEND: Capability.SUSPEND,
                 LifecycleAction.RESUME: Capability.RESUME,
+                LifecycleAction.RESTART: Capability.RESTART,
             }[action]
             info = self._provider_info.get(identity.provider)
             if info is None or required_capability not in info.capabilities:
@@ -131,12 +140,31 @@ class HypervisorService:
             self._validate_transition(observation.state, action)
             if before_dispatch is not None:
                 before_dispatch()
-            await provider.execute(observation, action, before_dispatch=before_dispatch)
+            if action is LifecycleAction.RESTART:
+                # A restart is a strict graceful composite. Never issue hard
+                # reset/stop: start only after a complete provider scan positively
+                # observes the same VM as stopped.
+                try:
+                    await provider.execute(
+                        observation, LifecycleAction.GRACEFUL_SHUTDOWN, before_dispatch=before_dispatch
+                    )
+                except HypervisorError as exc:
+                    if exc.code == "provider_action_failed":
+                        raise HypervisorError("state_verification_pending") from exc
+                    raise
+                stop_observation = await self._wait_for_stopped(provider, identity)
+                try:
+                    await provider.execute(stop_observation, LifecycleAction.START, before_dispatch=before_dispatch)
+                except HypervisorError as exc:
+                    raise HypervisorError("state_verification_pending") from exc
+            else:
+                await provider.execute(observation, action, before_dispatch=before_dispatch)
             expected_state = {
                 LifecycleAction.START: VMState.RUNNING,
                 LifecycleAction.GRACEFUL_SHUTDOWN: VMState.STOPPED,
                 LifecycleAction.SUSPEND: VMState.SUSPENDED,
                 LifecycleAction.RESUME: VMState.RUNNING,
+                LifecycleAction.RESTART: VMState.RUNNING,
             }[action]
             verified: Observation | None = None
             for attempt in range(4):
@@ -177,6 +205,23 @@ class HypervisorService:
                 raw_state=verified.raw_state if verified else None,
             )
 
+    async def _wait_for_stopped(self, provider: HypervisorProvider, identity: VMIdentity) -> Observation:
+        deadline = asyncio.get_running_loop().time() + self.restart_stop_timeout_seconds
+        while True:
+            try:
+                snapshot = await provider.discover()
+            except Exception:
+                snapshot = None
+            if snapshot is not None and snapshot.available and snapshot.complete:
+                observation = next((item for item in snapshot.observations if item.identity == identity), None)
+                if observation is not None and observation.state is VMState.STOPPED:
+                    self._cache[(identity.provider, identity.external_id)] = observation
+                    return observation
+            now = asyncio.get_running_loop().time()
+            if now >= deadline:
+                raise HypervisorError("state_verification_pending")
+            await asyncio.sleep(min(self.restart_poll_interval_seconds, deadline - now))
+
     @staticmethod
     def _validate_transition(state: VMState, action: LifecycleAction) -> None:
         allowed = {
@@ -184,6 +229,7 @@ class HypervisorService:
             LifecycleAction.GRACEFUL_SHUTDOWN: {VMState.RUNNING},
             LifecycleAction.SUSPEND: {VMState.RUNNING},
             LifecycleAction.RESUME: {VMState.SUSPENDED, VMState.PAUSED},
+            LifecycleAction.RESTART: {VMState.RUNNING},
         }
         if state not in allowed[action]:
             raise HypervisorError("invalid_transition")

@@ -1,5 +1,7 @@
 # Đồng bộ môi trường vận hành CyberLab M07–M14 — 2026-12-21
 
+> **Snapshot lịch sử:** Báo cáo này mô tả trạng thái source/RC r14 tại thời điểm kiểm tra. Nó đã được supersede bởi [MVP gap register](MVP-GAP-REGISTER.md) và [live integration results](LIVE-INTEGRATION-RESULTS.md): cập nhật cuối 2026-12-20 21:51 UTC ghi local head `20261221_03`, production `20261219_02`, 91 working-tree paths và runtime OpenAPI chưa đồng bộ với source.
+
 ## Kết luận
 
 Phần mềm M07–M14 trong working tree đã đồng bộ với source của release candidate r14; database `cyberlab` đã ở Alembic head và schema khớp metadata hiện tại. Production backend/frontend đã được khởi động lại trên loopback và liveness/API boundary checks đều đạt. **Không chạy migration production** vì không có migration nào còn thiếu.

@@ -1,4 +1,4 @@
-"""Read-only Windows host and persisted VM resource observations."""
+"""Host resource readings and bounded persisted history."""
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
@@ -11,7 +11,9 @@ from ...schemas.inventory import (
     HostResourceVMRead,
     HostVMResourceTotals,
 )
+from ...schemas.monitoring import ResourceMetricHistoryRead, ResourceMetricRead
 from ...services.monitoring import windows_host_metrics
+from ...services.monitoring_history import read_host_history
 from .dependencies import AuthContext, require_permission
 
 router = APIRouter(prefix="/api/v1/monitoring", tags=["monitoring"])
@@ -83,4 +85,27 @@ def get_host_resources(
         total_vms=total,
         page=page,
         page_size=page_size,
+    )
+
+
+@router.get("/history", response_model=ResourceMetricHistoryRead)
+def get_resource_history(
+    hours: int = Query(default=24, ge=1, le=720),
+    _: AuthContext = Depends(require_permission("inventory:read")),
+    db: Session = Depends(get_session),
+) -> ResourceMetricHistoryRead:
+    rows, total = read_host_history(db, hours=hours, limit=1000)
+    return ResourceMetricHistoryRead(
+        hours=hours,
+        total=total,
+        items=[
+            ResourceMetricRead(
+                sampled_at=item.sampled_at,
+                cpu_pct=item.cpu_pct,
+                ram_pct=item.ram_pct,
+                disk_pct=item.disk_pct,
+                disk_path=item.disk_path,
+            )
+            for item in rows
+        ],
     )

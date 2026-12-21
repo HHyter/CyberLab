@@ -2,3 +2,5 @@
 .slice-provider-card{display:grid;gap:7px;padding:13px;border:1px solid #e4e9f1;border-radius:10px;background:#fff}
 .slice-provider-card strong{color:#293a55;font-size:12px;text-transform:capitalize}
 .slice-provider-card small{color:#7c899c;font-size:10px;overflow-wrap:anywhere}
+.slice-taxonomy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.slice-taxonomy-grid>div{min-width:0}.slice-taxonomy-list{display:grid;gap:8px;margin:14px 0 0;padding:0;list-style:none}.slice-taxonomy-list li{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid #edf0f5;border-radius:8px}.slice-taxonomy-list li>span{display:grid;flex:1;min-width:0}.slice-taxonomy-list small{margin-top:3px;color:#8190a6}
+@media(max-width:760px){.slice-taxonomy-grid{grid-template-columns:1fr}}

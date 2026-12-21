@@ -1,8 +1,9 @@
 """Database access for security-agent observations, alerts, and incident workflows."""
 
-from datetime import datetime
+from datetime import UTC, date, datetime, time, timedelta
+from typing import TypedDict
 
-from sqlalchemy import func, select
+from sqlalchemy import Date, cast, func, select
 from sqlalchemy.orm import Session, joinedload
 
 from ..models.identity import Role, User
@@ -20,6 +21,27 @@ from ..models.security import (
     SecurityPolicy,
     SecurityQuarantine,
 )
+
+
+class AlertDaySummary(TypedDict):
+    day: date
+    total: int
+
+
+class IncidentStatusCounts(TypedDict):
+    open: int
+    investigating: int
+    resolved: int
+    closed: int
+
+
+class DashboardSecuritySummary(TypedDict):
+    total: int
+    open: int
+    last_received_at: datetime | None
+    by_severity: dict[str, int]
+    by_day: list[AlertDaySummary]
+    incidents: IncidentStatusCounts
 
 
 def notifications_page(session: Session, user_id: int, *, offset: int, limit: int, unread_only: bool = False):
@@ -228,6 +250,62 @@ def source_counts(session: Session, manager_key: str) -> tuple[int, int, Securit
         )
     )
     return alert_count, agent_count, checkpoint, last_alert_at
+
+
+def dashboard_security_summary(session: Session, *, now: datetime | None = None) -> DashboardSecuritySummary:
+    """Aggregate canonical collector alerts and incidents for the Overview page."""
+    total = int(session.scalar(select(func.count()).select_from(SecurityAlert)) or 0)
+    open_alerts = int(
+        session.scalar(
+            select(func.count()).select_from(SecurityAlert).where(SecurityAlert.triage_status == "open")
+        )
+        or 0
+    )
+    last_alert_at = session.scalar(
+        select(func.max(func.coalesce(SecurityAlert.event_at, SecurityAlert.ingested_at)))
+    )
+
+    severities = {"low": 0, "medium": 0, "high": 0, "critical": 0, "unknown": 0}
+    for severity, count in session.execute(
+        select(SecurityAlert.severity, func.count()).group_by(SecurityAlert.severity)
+    ):
+        if severity in severities:
+            severities[severity] = int(count)
+
+    current = now or datetime.now(UTC)
+    today = current.astimezone(UTC).date()
+    window_start = datetime.combine(today - timedelta(days=6), time.min, UTC)
+    window_end = datetime.combine(today + timedelta(days=1), time.min, UTC)
+    event_time = func.coalesce(SecurityAlert.event_at, SecurityAlert.ingested_at)
+    event_day = cast(func.timezone("UTC", event_time), Date).label("event_day")
+    daily_counts = {today - timedelta(days=offset): 0 for offset in reversed(range(7))}
+    for day, count in session.execute(
+        select(event_day, func.count())
+        .where(event_time >= window_start, event_time < window_end)
+        .group_by(event_day)
+    ):
+        if day in daily_counts:
+            daily_counts[day] = int(count)
+
+    incident_counts: IncidentStatusCounts = {"open": 0, "investigating": 0, "resolved": 0, "closed": 0}
+    for status, count in session.execute(select(Incident.status, func.count()).group_by(Incident.status)):
+        if status == "open":
+            incident_counts["open"] = int(count)
+        elif status == "investigating":
+            incident_counts["investigating"] = int(count)
+        elif status == "resolved":
+            incident_counts["resolved"] = int(count)
+        elif status == "closed":
+            incident_counts["closed"] = int(count)
+
+    return {
+        "total": total,
+        "open": open_alerts,
+        "last_received_at": last_alert_at,
+        "by_severity": severities,
+        "by_day": [{"day": day, "total": count} for day, count in daily_counts.items()],
+        "incidents": incident_counts,
+    }
 
 
 def quarantine_for_range(session: Session, manager_key: str, generation: str, start: int, end: int):

@@ -25,6 +25,7 @@ _ALLOWED_TRANSITIONS: dict[LifecycleAction, set[str]] = {
     LifecycleAction.GRACEFUL_SHUTDOWN: {VMState.RUNNING.value},
     LifecycleAction.SUSPEND: {VMState.RUNNING.value},
     LifecycleAction.RESUME: {VMState.SUSPENDED.value, VMState.PAUSED.value},
+    LifecycleAction.RESTART: {VMState.RUNNING.value},
 }
 
 

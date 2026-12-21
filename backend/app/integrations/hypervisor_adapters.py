@@ -170,10 +170,15 @@ class VMwareAdapter(LocalHypervisorAdapter):
             LifecycleAction.SUSPEND: ["-T", "ws", "suspend", str(target), "soft"],
             LifecycleAction.RESUME: ["-T", "ws", "start", str(target), "gui"],
         }
+        command = command_by_action.get(action)
+        if command is None:
+            # Restart is a guarded composite in HypervisorService, not a direct
+            # provider command. Keep an invalid direct adapter call a typed error.
+            raise HypervisorError("unsupported_action")
         if before_dispatch is not None:
             before_dispatch()
         timeout_options = {"timeout_seconds": GUI_START_TIMEOUT_SECONDS} if action is LifecycleAction.START else {}
-        result = await run_in_threadpool(self.runner.run, executable, command_by_action[action], **timeout_options)
+        result = await run_in_threadpool(self.runner.run, executable, command, **timeout_options)
         if result.returncode != 0 or result.truncated:
             raise HypervisorError("provider_action_failed")
 

@@ -1,7 +1,7 @@
 export type Criticality = 'unknown' | 'low' | 'medium' | 'high' | 'critical';
 export type AssetType = 'server' | 'workstation' | 'network_device' | 'security_appliance' | 'other';
 export type VMStatus = 'running' | 'stopped' | 'paused' | 'suspended' | 'transitioning' | 'unknown' | 'unavailable';
-export type VMAction = 'start' | 'graceful_shutdown' | 'suspend' | 'resume';
+export type VMAction = 'start' | 'graceful_shutdown' | 'suspend' | 'resume' | 'restart';
 export type VMJobStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled' | 'uncertain';
 export type AssetRegistrationSource = 'manual' | 'virtual_machine';
 
@@ -55,6 +55,21 @@ export interface PermissionRecord {
   code: string;
 }
 
+export interface AssetGroupRecord {
+  id: number;
+  name: string;
+  description: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AssetTagRecord {
+  id: number;
+  name: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface AssetRecord {
   id: number;
   name: string;
@@ -64,6 +79,9 @@ export interface AssetRecord {
   asset_type: AssetType;
   criticality: Criticality;
   description: string | null;
+  group_id: number | null;
+  group: AssetGroupRecord | null;
+  tags: AssetTagRecord[];
   owner_id: number | null;
   archived_at: string | null;
   created_at: string;
@@ -79,6 +97,8 @@ export interface AssetForm {
   asset_type: AssetType;
   criticality: Criticality;
   description: string;
+  group_id: number | null;
+  tag_ids: number[];
 }
 
 export interface UserForm {
@@ -165,9 +185,18 @@ export interface DashboardSummary {
   jobs_uncertain: number;
   recent_jobs: { id: string; vm_id: number; vm_name: string; provider: string; action: string; status: string; state_before: string | null; state_after: string | null; error_code: string | null; created_at: string }[];
   recent_activity: { id: number; actor_username: string | null; action: string; entity_type: string; result: string; created_at: string }[];
-  alerts: { open: number; total: number; source_status: 'not_configured' | 'configured_unverified' | string; last_received_at: string | null };
-  alerts_open: number;
-  alerts_total: number;
+  alerts: {
+    visible: boolean;
+    open: number | null;
+    total: number | null;
+    source_status: string;
+    last_received_at: string | null;
+    by_severity: { low: number; medium: number; high: number; critical: number; unknown: number } | null;
+    by_day: { day: string; total: number }[];
+  };
+  alerts_open: number | null;
+  alerts_total: number | null;
+  incidents: { total: number; open: number; investigating: number; resolved: number; closed: number } | null;
   resources: {
     cpu_percent: number | null;
     memory_percent: number | null;
@@ -256,6 +285,39 @@ export interface NetworkRecord {
   provenance?: string;
 }
 
+export interface ManagedNetworkRecord {
+  id: number;
+  name: string;
+  cidr: string;
+  kind: string;
+  gateway: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ManagedNetworkInterfaceRecord {
+  id: number;
+  vm_id: number;
+  vm_name: string;
+  network_id: number;
+  network_name: string;
+  name: string;
+  created_at: string;
+}
+
+export interface ManagedIPAddressRecord {
+  id: number;
+  interface_id: number;
+  interface_name: string;
+  vm_id: number;
+  vm_name: string;
+  network_id: number;
+  network_name: string;
+  cidr: string;
+  address: string;
+  created_at: string;
+}
+
 export interface NetworkPageData {
   source?: string;
   networks: NetworkRecord[];
@@ -297,6 +359,20 @@ export interface HostMonitoringRecord {
   total_vms: number;
   page: number;
   page_size: number;
+}
+
+export interface ResourceMetricRecord {
+  sampled_at: string;
+  cpu_pct: number | null;
+  ram_pct: number | null;
+  disk_pct: number | null;
+  disk_path: string | null;
+}
+
+export interface ResourceMetricHistoryRecord {
+  hours: number;
+  total: number;
+  items: ResourceMetricRecord[];
 }
 
 export interface NetworkHost {
