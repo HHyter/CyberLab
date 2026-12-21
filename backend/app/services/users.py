@@ -271,3 +271,34 @@ def disable_user(db: Session, actor: User, user_id: int, request_id: str | None)
         request_id,
         action="users.disable",
     )
+
+
+def reset_user_password(
+    db: Session, actor: User, user_id: int, new_password: str, request_id: str | None
+) -> None:
+    user = user_by_id(db, user_id)
+    if user is None:
+        _audit(
+            db,
+            actor_id=actor.id,
+            action="users.password.reset",
+            entity_id=str(user_id),
+            result="failure",
+            request_id=request_id,
+            changed_fields=["not_found"],
+        )
+        db.commit()
+        raise UserNotFoundError("User was not found.")
+
+    user.password_hash = hash_password(new_password)
+    revoke_user_sessions(db, user.id)
+    _audit(
+        db,
+        actor_id=actor.id,
+        action="users.password.reset",
+        entity_id=str(user.id),
+        result="success",
+        request_id=request_id,
+        changed_fields=["password_hash", "sessions_revoked"],
+    )
+    db.commit()

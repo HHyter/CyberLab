@@ -42,7 +42,15 @@ from app.integrations.hypervisor_contracts import (
 )
 from app.main import create_app
 from app.models.identity import AuditLog, Role, User
-from app.models.inventory import Asset, Hypervisor, InventorySyncRun, VirtualMachine, VirtualMachineAsset, VMJob
+from app.models.inventory import (
+    Asset,
+    AssetTagLink,
+    Hypervisor,
+    InventorySyncRun,
+    VirtualMachine,
+    VirtualMachineAsset,
+    VMJob,
+)
 from app.services.auth import create_first_admin
 from app.services.hypervisors import HypervisorService
 from app.services.inventory import InventoryConflictError, link_vm_asset, synchronize_inventory
@@ -149,6 +157,7 @@ class FakeInventoryProvider:
         self.fail_after_execute = False
         self.fail_discovery = False
         self.fail_discovery_after_execute = False
+        self.ignore_graceful_shutdown = False
         self.calls: list[LifecycleAction] = []
 
     async def detect(self) -> ProviderInfo:
@@ -175,6 +184,8 @@ class FakeInventoryProvider:
         if before_dispatch is not None:
             before_dispatch()
         self.calls.append(action)
+        if action is LifecycleAction.GRACEFUL_SHUTDOWN and self.ignore_graceful_shutdown:
+            return
         self.state = {
             LifecycleAction.START: VMState.RUNNING,
             LifecycleAction.GRACEFUL_SHUTDOWN: VMState.STOPPED,
@@ -207,12 +218,16 @@ class BlockingDiscoveryProvider(FakeInventoryProvider):
 
 
 def _login(environment: M05Environment) -> dict[str, str]:
+    return _login_as(environment.client, "m05admin", "isolated-test-password")
+
+
+def _login_as(client: TestClient, username: str, password: str) -> dict[str, str]:
     login_limiter.clear("testclient:ip")
-    login_limiter.clear("testclient:account:m05admin")
-    response = environment.client.post(
+    login_limiter.clear(f"testclient:account:{username}")
+    response = client.post(
         "/api/v1/auth/login",
         headers={"Origin": "http://127.0.0.1:5173"},
-        json={"username": "m05admin", "password": "isolated-test-password"},
+        json={"username": username, "password": password},
     )
     assert response.status_code == 200, response.text
     return {"Origin": "http://127.0.0.1:5173", "X-CSRF-Token": response.json()["csrf_token"]}
@@ -436,6 +451,88 @@ def test_m05_vm_api_pagination_filters_and_authentication(m05_environment: M05En
     assert empty.status_code == 200
     assert empty.json()["items"] == []
     assert empty.json()["total"] == 0
+
+
+def test_m05_vm_unregister_archives_only_cyberlab_record_and_blocks_active_jobs(m05_environment: M05Environment) -> None:
+    headers = _login(m05_environment)
+    provider = FakeInventoryProvider(f"m05-unregister-{uuid4()}")
+    vm_id = _discover_vm(m05_environment, headers, provider)
+    with m05_environment.factory.begin() as session:
+        actor = session.scalar(select(User).where(User.username == "m05admin"))
+        assert actor is not None
+        session.add(
+            VMJob(
+                vm_id=vm_id,
+                actor_id=actor.id,
+                action="start",
+                status="queued",
+                attempt_count=0,
+                request_id=f"active-job-{uuid4()}",
+            )
+        )
+    conflict = m05_environment.client.delete(f"/api/v1/inventory/vms/{vm_id}", headers=headers)
+    assert conflict.status_code == 409
+    with m05_environment.factory.begin() as session:
+        vm = session.get(VirtualMachine, vm_id)
+        assert vm is not None and vm.archived_at is None
+        active_failure = session.scalar(
+            select(AuditLog).where(
+                AuditLog.action == "inventory.vm.unregister",
+                AuditLog.entity_id == str(vm_id),
+                AuditLog.result == "failure",
+            )
+        )
+        assert active_failure is not None
+        job = session.scalar(select(VMJob).where(VMJob.vm_id == vm_id))
+        assert job is not None
+        job.status = "cancelled"
+        job.finished_at = datetime.now(UTC)
+
+    unregistered = m05_environment.client.delete(f"/api/v1/inventory/vms/{vm_id}", headers=headers)
+    assert unregistered.status_code == 204
+    assert m05_environment.client.get(f"/api/v1/inventory/vms/{vm_id}").status_code == 404
+    listing = m05_environment.client.get("/api/v1/inventory/vms").json()
+    assert vm_id not in {item["id"] for item in listing["items"]}
+    with m05_environment.factory() as session:
+        retained = session.get(VirtualMachine, vm_id)
+        assert retained is not None and retained.archived_at is not None
+        success = session.scalar(
+            select(AuditLog).where(
+                AuditLog.action == "inventory.vm.unregister",
+                AuditLog.entity_id == str(vm_id),
+                AuditLog.result == "success",
+            )
+        )
+        assert success is not None
+        assert success.details_json == {"changed_fields": ["archived_at"], "provider_unchanged": True}
+    assert m05_environment.client.delete(f"/api/v1/inventory/vms/{vm_id}", headers=headers).status_code == 404
+
+    with m05_environment.factory.begin() as session:
+        viewer_role = session.scalar(select(Role).where(Role.name == "viewer"))
+        assert viewer_role is not None
+        viewer = User(
+            username=f"m05-unregister-viewer-{uuid4().hex[:8]}",
+            password_hash=hash_password("viewer-test-password"),
+            display_name="Read Only Viewer",
+            role_id=viewer_role.id,
+            active=True,
+        )
+        session.add(viewer)
+        viewer_username = viewer.username
+    login_limiter.clear("testclient:ip")
+    login_limiter.clear(f"testclient:account:{viewer_username}")
+    with TestClient(m05_environment.application) as viewer_client:
+        login = viewer_client.post(
+            "/api/v1/auth/login",
+            headers={"Origin": "http://127.0.0.1:5173"},
+            json={"username": viewer_username, "password": "viewer-test-password"},
+        )
+        assert login.status_code == 200
+        denied = viewer_client.delete(
+            f"/api/v1/inventory/vms/{vm_id}",
+            headers={"Origin": "http://127.0.0.1:5173", "X-CSRF-Token": login.json()["csrf_token"]},
+        )
+        assert denied.status_code == 403
 
 
 def test_m05_inventory_reconciler_uses_bounded_backoff(m05_environment: M05Environment) -> None:
@@ -1097,6 +1194,12 @@ def test_m05_runtime_role_has_only_required_grants(m05_environment: M05Environme
                 "has_table_privilege(current_user, :schema || '.audit_logs', 'UPDATE') AS audit_update, "
                 "has_table_privilege(current_user, :schema || '.audit_logs', 'DELETE') AS audit_delete, "
                 "has_table_privilege(current_user, :schema || '.alembic_version', 'UPDATE') AS version_update, "
+                 "has_table_privilege(current_user, :schema || '.asset_groups', 'SELECT') AS groups_select, "
+                 "has_table_privilege(current_user, :schema || '.asset_groups', 'INSERT') AS groups_insert, "
+                 "has_table_privilege(current_user, :schema || '.asset_tags', 'DELETE') AS tags_delete, "
+                 "has_table_privilege(current_user, :schema || '.asset_tag_links', 'INSERT') AS tag_links_insert, "
+                 "has_column_privilege(current_user, :schema || '.assets', 'group_id', 'UPDATE') AS group_update, "
+                 "has_column_privilege(current_user, :schema || '.assets', 'registration_source', 'UPDATE') AS source_metadata_update, "
                 "(SELECT nspowner::regrole::text FROM pg_namespace WHERE nspname=:schema) AS schema_owner"
             ),
             {"schema": m05_environment.schema},
@@ -1111,6 +1214,12 @@ def test_m05_runtime_role_has_only_required_grants(m05_environment: M05Environme
         assert values.audit_update is False
         assert values.audit_delete is False
         assert values.version_update is False
+        assert values.groups_select is True
+        assert values.groups_insert is True
+        assert values.tags_delete is True
+        assert values.tag_links_insert is True
+        assert values.group_update is True
+        assert values.source_metadata_update is True
         assert values.schema_owner == MIGRATION_URL.username
         assert values.schema_owner != values.username
         memberships = connection.execute(
@@ -1137,6 +1246,188 @@ def test_m05_runtime_role_has_only_required_grants(m05_environment: M05Environme
             with pytest.raises(DBAPIError):
                 connection.exec_driver_sql(statement)
             connection.rollback()
+
+
+def test_m05_asset_group_and_tag_crud_assignment_and_admin_rbac(m05_environment: M05Environment) -> None:
+    headers = _login(m05_environment)
+    group_name = f"M05 group {uuid4().hex[:8]}"
+    tag_name = f"M05 tag {uuid4().hex[:8]}"
+    created_group = m05_environment.client.post(
+        "/api/v1/inventory/asset-groups", headers=headers, json={"name": group_name, "description": "isolated group"}
+    )
+    created_tag = m05_environment.client.post("/api/v1/inventory/asset-tags", headers=headers, json={"name": tag_name})
+    assert created_group.status_code == 201, created_group.text
+    assert created_tag.status_code == 201, created_tag.text
+    group_id = created_group.json()["id"]
+    tag_id = created_tag.json()["id"]
+    assert m05_environment.client.post(
+        "/api/v1/inventory/asset-groups", headers=headers, json={"name": group_name}
+    ).status_code == 409
+    assert m05_environment.client.post(
+        "/api/v1/inventory/asset-tags", headers=headers, json={"name": tag_name}
+    ).status_code == 409
+    assert m05_environment.client.patch(
+        f"/api/v1/inventory/asset-groups/{group_id}", headers=headers, json={"name": None}
+    ).status_code == 422
+
+    asset_name = f"M05 taxonomy asset {uuid4().hex[:8]}"
+    created_asset = m05_environment.client.post(
+        "/api/v1/inventory/assets",
+        headers=headers,
+        json={
+            "name": asset_name,
+            "hostname": f"m05-taxonomy-{uuid4().hex}.lab",
+            "asset_type": "server",
+            "group_id": group_id,
+            "tag_ids": [tag_id],
+        },
+    )
+    assert created_asset.status_code == 201, created_asset.text
+    asset_id = created_asset.json()["id"]
+    assert created_asset.json()["group"]["id"] == group_id
+    assert [item["id"] for item in created_asset.json()["tags"]] == [tag_id]
+    assert m05_environment.client.delete(f"/api/v1/inventory/asset-groups/{group_id}", headers=headers).status_code == 409
+    assert m05_environment.client.delete(f"/api/v1/inventory/asset-tags/{tag_id}", headers=headers).status_code == 409
+
+    updated_group = m05_environment.client.patch(
+        f"/api/v1/inventory/asset-groups/{group_id}", headers=headers, json={"name": f"{group_name} renamed", "description": None}
+    )
+    updated_tag = m05_environment.client.patch(
+        f"/api/v1/inventory/asset-tags/{tag_id}", headers=headers, json={"name": f"{tag_name} renamed"}
+    )
+    assert updated_group.status_code == 200, updated_group.text
+    assert updated_tag.status_code == 200, updated_tag.text
+    updated_asset = m05_environment.client.patch(
+        f"/api/v1/inventory/assets/{asset_id}", headers=headers, json={"group_id": None, "tag_ids": []}
+    )
+    assert updated_asset.status_code == 200, updated_asset.text
+    assert updated_asset.json()["group_id"] is None and updated_asset.json()["group"] is None
+    assert updated_asset.json()["tags"] == []
+    assert m05_environment.client.delete(f"/api/v1/inventory/asset-groups/{group_id}", headers=headers).status_code == 204
+    assert m05_environment.client.delete(f"/api/v1/inventory/asset-tags/{tag_id}", headers=headers).status_code == 204
+    assert m05_environment.client.get("/api/v1/inventory/asset-groups?limit=1").status_code == 200
+    assert m05_environment.client.get("/api/v1/inventory/asset-tags?limit=501").status_code == 422
+
+    user_credentials: list[tuple[str, str]] = []
+    with m05_environment.factory.begin() as session:
+        roles = {role.name: role for role in session.scalars(select(Role)).all()}
+        for suffix, role_name in (("operator", "operator"), ("viewer", "viewer")):
+            username = f"m05-taxonomy-{suffix}-{uuid4().hex[:8]}"
+            session.add(
+                User(
+                    username=username,
+                    password_hash=hash_password("isolated-test-password"),
+                    display_name=f"M05 taxonomy {suffix}",
+                    role_id=roles[role_name].id,
+                    active=True,
+                )
+            )
+            user_credentials.append((username, role_name))
+
+    assert m05_environment.client.get("/api/v1/inventory/asset-groups").status_code == 200
+    for username, role_name in user_credentials:
+        with TestClient(m05_environment.application) as role_client:
+            role_headers = _login_as(role_client, username, "isolated-test-password")
+            assert role_client.get("/api/v1/inventory/asset-tags").status_code == 200
+            denied = role_client.post(
+                "/api/v1/inventory/asset-groups",
+                headers=role_headers,
+                json={"name": f"Denied {role_name} {uuid4().hex[:8]}"},
+            )
+            assert denied.status_code == 403
+
+    with m05_environment.factory() as session:
+        assert session.scalar(select(func.count()).select_from(AssetTagLink).where(AssetTagLink.asset_id == asset_id)) == 0
+        audit_actions = set(session.scalars(select(AuditLog.action).where(AuditLog.entity_type.in_(("asset_group", "asset_tag")))))
+        assert {"assets.group.create", "assets.group.update", "assets.group.delete", "assets.tag.create", "assets.tag.update", "assets.tag.delete"} <= audit_actions
+
+
+def test_m05_vm_restart_is_graceful_verified_and_available_without_asset_link(m05_environment: M05Environment) -> None:
+    headers = _login(m05_environment)
+    provider = FakeInventoryProvider(f"m05-restart-{uuid4()}", state=VMState.RUNNING)
+    vm_id = _discover_vm(m05_environment, headers, provider)
+    assert m05_environment.client.get(f"/api/v1/inventory/vms/{vm_id}").json()["asset"] is None
+
+    queued = m05_environment.client.post(
+        f"/api/v1/jobs/vms/{vm_id}", headers=headers, json={"action": "restart"}
+    )
+    assert queued.status_code == 202, queued.text
+    repeated = m05_environment.client.post(
+        f"/api/v1/jobs/vms/{vm_id}", headers=headers, json={"action": "restart"}
+    )
+    assert repeated.status_code == 202 and repeated.json()["id"] == queued.json()["id"]
+    worker = VMJobWorker(
+        m05_environment.factory,
+        HypervisorService({ProviderKind.VIRTUALBOX: provider}, restart_stop_timeout_seconds=0.1, restart_poll_interval_seconds=0.01),
+    )
+    assert asyncio.run(worker.run_once()) is True
+    completed = m05_environment.client.get(f"/api/v1/jobs/{queued.json()['id']}").json()
+    assert completed["status"] == "succeeded" and completed["attempt_count"] == 1
+    assert completed["action"] == "restart" and completed["state_after"] == "running"
+    assert provider.calls == [LifecycleAction.GRACEFUL_SHUTDOWN, LifecycleAction.START]
+    with m05_environment.factory() as session:
+        audit = session.scalar(
+            select(AuditLog).where(
+                AuditLog.action == "vm.job.complete", AuditLog.entity_id == str(queued.json()["id"])
+            )
+        )
+        assert audit is not None and audit.result == "succeeded"
+        assert audit.details_json == {"vm_id": vm_id, "action": "restart", "error_code": None}
+
+
+def test_m05_vm_restart_timeout_never_starts_and_stays_uncertain(m05_environment: M05Environment) -> None:
+    headers = _login(m05_environment)
+    provider = FakeInventoryProvider(f"m05-restart-timeout-{uuid4()}", state=VMState.RUNNING)
+    provider.ignore_graceful_shutdown = True
+    vm_id = _discover_vm(m05_environment, headers, provider)
+    queued = m05_environment.client.post(
+        f"/api/v1/jobs/vms/{vm_id}", headers=headers, json={"action": "restart"}
+    )
+    assert queued.status_code == 202, queued.text
+    worker = VMJobWorker(
+        m05_environment.factory,
+        HypervisorService({ProviderKind.VIRTUALBOX: provider}, restart_stop_timeout_seconds=0.03, restart_poll_interval_seconds=0.01),
+    )
+    assert asyncio.run(worker.run_once()) is True
+    result = m05_environment.client.get(f"/api/v1/jobs/{queued.json()['id']}").json()
+    assert result["status"] == "uncertain"
+    assert result["error_code"] == "state_verification_pending"
+    assert result["attempt_count"] == 1
+    assert provider.calls == [LifecycleAction.GRACEFUL_SHUTDOWN]
+    assert asyncio.run(worker.run_once()) is False
+    assert provider.calls == [LifecycleAction.GRACEFUL_SHUTDOWN]
+
+
+def test_m05_vm_restart_rejects_stopped_state_and_viewer_actor(m05_environment: M05Environment) -> None:
+    headers = _login(m05_environment)
+    provider = FakeInventoryProvider(f"m05-restart-invalid-{uuid4()}", state=VMState.STOPPED)
+    vm_id = _discover_vm(m05_environment, headers, provider)
+    invalid = m05_environment.client.post(
+        f"/api/v1/jobs/vms/{vm_id}", headers=headers, json={"action": "restart"}
+    )
+    assert invalid.status_code == 409
+    assert provider.calls == []
+
+    with m05_environment.factory.begin() as session:
+        viewer = session.scalar(select(Role).where(Role.name == "viewer"))
+        assert viewer is not None
+        username = f"m05-restart-viewer-{uuid4().hex[:8]}"
+        session.add(
+            User(
+                username=username,
+                password_hash=hash_password("isolated-test-password"),
+                display_name="M05 restart viewer",
+                role_id=viewer.id,
+                active=True,
+            )
+        )
+    with TestClient(m05_environment.application) as viewer_client:
+        viewer_headers = _login_as(viewer_client, username, "isolated-test-password")
+        denied = viewer_client.post(
+            f"/api/v1/jobs/vms/{vm_id}", headers=viewer_headers, json={"action": "restart"}
+        )
+        assert denied.status_code == 403
+    assert provider.calls == []
 
 
 def test_m05_upgrade_from_m03_preserves_legacy_rows_and_is_idempotent(m05_environment: M05Environment) -> None:

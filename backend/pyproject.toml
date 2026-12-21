@@ -25,6 +25,8 @@ files = [
   "app/services/security.py",
   "app/services/users.py",
   "app/schemas/inventory.py",
+  "app/schemas/networks.py",
+  "app/services/networks.py",
   "app/tools",
   "app/workers",
   "migrations",
@@ -34,6 +36,7 @@ files = [
   "tests/test_m03_security.py",
   "tests/test_m04_hypervisors.py",
   "tests/test_m05_inventory_postgres.py",
+  "tests/test_m06_networks_postgres.py",
   "tests/test_m07_security_postgres.py",
   "tests/test_wazuh_parser.py",
 ]

@@ -35,9 +35,10 @@ export function hasFreshObservation(vm, now = Date.now()) {
   return Number.isFinite(observedAt) && age >= -30_000 && age <= MAX_ACTION_OBSERVATION_AGE_MS;
 }
 
-/** @type {{action: 'start'|'graceful_shutdown'|'suspend'|'resume', label: string, states: string[], capability: string}[]} */
+/** @type {{action: 'start'|'graceful_shutdown'|'suspend'|'resume'|'restart', label: string, states: string[], capability: string}[]} */
 export const VM_LIFECYCLE_ACTIONS = [
   { action: 'start', label: 'Start', states: ['stopped'], capability: 'start' },
+  { action: 'restart', label: 'Restart', states: ['running'], capability: 'restart' },
   { action: 'graceful_shutdown', label: 'Shut down', states: ['running'], capability: 'graceful_shutdown' },
   { action: 'suspend', label: 'Suspend', states: ['running'], capability: 'suspend' },
   { action: 'resume', label: 'Resume', states: ['paused', 'suspended'], capability: 'resume' },

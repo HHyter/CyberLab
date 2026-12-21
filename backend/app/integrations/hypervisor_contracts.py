@@ -30,6 +30,7 @@ class Capability(StrEnum):
     GRACEFUL_SHUTDOWN = "graceful_shutdown"
     SUSPEND = "suspend"
     RESUME = "resume"
+    RESTART = "restart"
 
 
 class LifecycleAction(StrEnum):
@@ -37,6 +38,7 @@ class LifecycleAction(StrEnum):
     GRACEFUL_SHUTDOWN = "graceful_shutdown"
     SUSPEND = "suspend"
     RESUME = "resume"
+    RESTART = "restart"
 
 
 @dataclass(frozen=True, slots=True)

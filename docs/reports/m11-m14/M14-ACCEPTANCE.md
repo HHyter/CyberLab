@@ -10,7 +10,7 @@
 | M14-004 | IMPLEMENTED | NOT RUN | PENDING | Vietnamese demo script and factual handover/report references | Owner presentation and explanation are not performed. |
 | M14-005 | VERIFIED | NOT RUN | PENDING | Production synchronization, preconditions, exact targets, responsibilities and rollback steps in `OWNER-UAT.md` / `OWNER-APPROVAL.md` | No production sync, VM operation or Wazuh deployment occurred. |
 | M14-006 | VERIFIED | NOT RUN | PENDING | Candidate identity, reconciled status counts, and O-01..O-09 request dates with explicit pending/resolved decision-date states; see `TEST-RESULTS.md` | Owner decisions/signature remain pending; no approval is implied. |
-| M14-007 | BLOCKED | BLOCKED | PENDING | Report package complete; application remains available on loopback | Requires live gates, owner acceptance, and separately reviewed Git publication. |
+| M14-007 | VERIFIED | BLOCKED | PENDING | Four final-integration reports complete; see `docs/reports/final-integration/` | Requires source/runtime synchronization, live gates, owner acceptance, and separately reviewed Git publication. |
 
 ## Gate recommendation
 

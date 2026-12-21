@@ -89,6 +89,22 @@ test('fresh authorized unlinked VMware observation exposes Start; unknown or sta
   assert.deepEqual(availableVmActions({ ...unlinkedStoppedVm, observed_at: null }, true), []);
 });
 
+test('restart is available only for fresh running observations with explicit capability', () => {
+  const runningVm = {
+    provider: 'vmware',
+    observed_status: 'running',
+    capabilities: ['restart', 'graceful_shutdown'],
+    observed_at: new Date().toISOString(),
+    stale: false,
+    asset: null,
+  };
+  assert.deepEqual(availableVmActions(runningVm, true).map((item) => item.action), ['restart', 'graceful_shutdown']);
+  assert.deepEqual(availableVmActions({ ...runningVm, capabilities: ['graceful_shutdown'] }, true).map((item) => item.action), ['graceful_shutdown']);
+  assert.deepEqual(availableVmActions({ ...runningVm, observed_status: 'stopped' }, true), []);
+  assert.deepEqual(availableVmActions({ ...runningVm, stale: true }, true), []);
+  assert.deepEqual(availableVmActions(runningVm, false), []);
+});
+
 test('unavailable provider blocks lifecycle actions and explains the provider failure', () => {
   const vm = {
     provider: 'vmware',

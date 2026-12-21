@@ -640,7 +640,12 @@ def test_vmware_and_virtualbox_build_fixed_lifecycle_arguments(tmp_path: Path, m
         datetime.now(UTC),
         "01234567-89ab-cdef-0123-456789abcdef",
     )
-    for action in LifecycleAction:
+    for action in (
+        LifecycleAction.START,
+        LifecycleAction.GRACEFUL_SHUTDOWN,
+        LifecycleAction.SUSPEND,
+        LifecycleAction.RESUME,
+    ):
         asyncio.run(
             vmware.execute(
                 vm_observation,

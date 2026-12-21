@@ -18,6 +18,8 @@ export default function UsersPage({ currentUser }) {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [savingId, setSavingId] = useState(/** @type {number | null} */ (null));
+  const [resettingId, setResettingId] = useState(/** @type {number | null} */ (null));
+  const [resetPassword, setResetPassword] = useState('');
   const [search, setSearch] = useState('');
   const inFlightRef = useRef(new Set());
 
@@ -105,6 +107,34 @@ export default function UsersPage({ currentUser }) {
     });
   }
 
+  /** @param {import('react').FormEvent<HTMLFormElement>} event */
+  async function submitPasswordReset(event) {
+    event.preventDefault();
+    if (resettingId == null) return;
+    const user = users.find((item) => item.id === resettingId);
+    if (!user) return;
+    await runSingleFlight(inFlightRef.current, `user-password-reset:${user.id}`, async () => {
+      await confirmThenRun(`Reset the password for ${user.username}? All existing sessions will be revoked.`, async () => {
+        setError('');
+        setNotice('');
+        setSavingId(user.id);
+        try {
+          await api(`/api/v1/users/${user.id}/reset-password`, {
+            method: 'POST',
+            body: JSON.stringify({ new_password: resetPassword }),
+          });
+          setNotice(`Password reset for ${user.username}; existing sessions were revoked.`);
+          setResettingId(null);
+          setResetPassword('');
+        } catch (reason) {
+          setError(errorMessage(reason, 'The password could not be reset.'));
+        } finally {
+          setSavingId(null);
+        }
+      });
+    });
+  }
+
   return (
     <div className="slice-page">
       <header className="slice-page-heading"><div><p className="slice-eyebrow">ACCESS CONTROL</p><h1>User management</h1><p className="slice-muted">Create accounts, assign one of the four seeded roles, update profiles, or disable access.</p></div><span className="slice-count">{users.length} users</span></header>
@@ -123,8 +153,9 @@ export default function UsersPage({ currentUser }) {
       <section className="slice-panel">
         <div className="slice-panel-heading"><div><h2>Accounts</h2><p>Only active accounts can start sessions.</p></div><button className="slice-button" onClick={load} disabled={busy}>Refresh</button></div>
         <label className="slice-filter">Search accounts<input type="search" maxLength={128} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Username, display name, role or status" /></label>
-        {busy && !users.length ? <div className="slice-state">Loading users…</div> : visibleUsers.length === 0 ? <div className="slice-state">{users.length ? 'No accounts match this search.' : 'No users found.'}</div> : <div className="slice-table-wrap"><table className="slice-table"><thead><tr><th>Username</th><th>Display name</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody>{visibleUsers.map((user) => <tr key={user.id}><td><strong>{user.username}</strong>{user.id === currentUser.id && <small className="slice-inline-tag">You</small>}</td><td>{user.display_name}</td><td><span className="slice-role-tag">{user.role}</span></td><td><span className={`slice-status ${user.active ? 'is-active' : 'is-disabled'}`}>{user.active ? 'Active' : 'Disabled'}</span></td><td><div className="slice-row-actions"><button className="slice-link" disabled={savingId === user.id} onClick={() => startEdit(user)}>Edit</button>{user.active ? <button className="slice-link danger" disabled={savingId === user.id} onClick={() => setActive(user, false)}>Disable</button> : <button className="slice-link" disabled={savingId === user.id} onClick={() => setActive(user, true)}>Enable</button>}</div></td></tr>)}</tbody></table></div>}
+        {busy && !users.length ? <div className="slice-state">Loading users…</div> : visibleUsers.length === 0 ? <div className="slice-state">{users.length ? 'No accounts match this search.' : 'No users found.'}</div> : <div className="slice-table-wrap"><table className="slice-table"><thead><tr><th>Username</th><th>Display name</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody>{visibleUsers.map((user) => <tr key={user.id}><td><strong>{user.username}</strong>{user.id === currentUser.id && <small className="slice-inline-tag">You</small>}</td><td>{user.display_name}</td><td><span className="slice-role-tag">{user.role}</span></td><td><span className={`slice-status ${user.active ? 'is-active' : 'is-disabled'}`}>{user.active ? 'Active' : 'Disabled'}</span></td><td><div className="slice-row-actions"><button className="slice-link" disabled={savingId === user.id} onClick={() => startEdit(user)}>Edit</button><button className="slice-link" disabled={savingId === user.id} onClick={() => { setResettingId(user.id); setResetPassword(''); setNotice(''); }}>Reset password</button>{user.active ? <button className="slice-link danger" disabled={savingId === user.id} onClick={() => setActive(user, false)}>Disable</button> : <button className="slice-link" disabled={savingId === user.id} onClick={() => setActive(user, true)}>Enable</button>}</div></td></tr>)}</tbody></table></div>}
       </section>
+      {resettingId != null && users.some((user) => user.id === resettingId) && <section className="slice-panel" aria-labelledby="reset-user-password-heading"><div className="slice-panel-heading"><div><h2 id="reset-user-password-heading">Reset password</h2><p>For {users.find((user) => user.id === resettingId)?.username}. Use at least 12 characters. Existing sessions will be revoked.</p></div><button className="slice-button" type="button" onClick={() => { setResettingId(null); setResetPassword(''); }}>Cancel</button></div><form className="slice-form slice-password-form" onSubmit={submitPasswordReset}><label>New password<input type="password" autoComplete="new-password" required minLength={12} maxLength={256} value={resetPassword} onChange={(event) => setResetPassword(event.target.value)} /></label><button className="slice-primary" disabled={savingId === resettingId}>{savingId === resettingId ? 'Resetting…' : 'Reset password'}</button></form></section>}
     </div>
   );
 }

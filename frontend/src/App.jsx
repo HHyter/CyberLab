@@ -6,7 +6,7 @@ import {
 import { api, setCsrfToken } from './services/api.js';
 import { ApiError } from './services/api.js';
 import { isKnownAppPath, resolveAppPath } from './routePaths.js';
-import { errorMessage, isAbortError } from './utils/errors.js';
+import { errorMessage } from './utils/errors.js';
 import LoginPage from './features/auth/LoginPage.jsx';
 import OverviewPage from './features/dashboard/OverviewPage.jsx';
 import UsersPage from './features/users/UsersPage.jsx';
@@ -280,38 +280,9 @@ function PageContent({ page, routePath, user, permissions, navigate, locationSea
     case 'policies': return <PoliciesPage />;
     case 'simulations': return <SimulationsPage canManage={permissions.includes('simulations:manage')} />;
     case 'reports': return <ReportsPage permissions={permissions} />;
-    case 'networks': return <LegacyPage />;
+    case 'networks': return <NetworksPage permissions={permissions} />;
     default: return <OverviewPage permissions={permissions} navigate={navigate} />;
   }
-}
-
-function LegacyPage() {
-  const [networkData, setNetworkData] = useState(/** @type {import('./types').NetworkPageData|null} */ (null));
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
-
-  const load = useCallback(/** @param {AbortSignal} [signal] */ async (signal) => {
-    setLoading(true);
-    try {
-      const result = /** @type {{source: string, items: import('./types').NetworkPageData['networks'], notice: string, uplink: import('./types').NetworkPageData['uplink'], host: import('./types').NetworkPageData['host']}} */ (await api('/api/networks', { signal }));
-      setNetworkData({ source: result.source, networks: result.items, notice: result.notice, uplink: result.uplink, host: result.host });
-      setError('');
-    } catch (reason) {
-      if (!isAbortError(reason)) setError(errorMessage(reason, 'The requested data could not be loaded.'));
-    } finally {
-      if (!signal?.aborted) setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    load(controller.signal);
-    return () => controller.abort();
-  }, [load]);
-
-  if (loading) return <div className="slice-loading">Loading local network data…</div>;
-  if (error) return <div className="slice-page"><div className="slice-alert" role="alert">{error}</div><button className="slice-button" onClick={() => void load()}>Retry</button></div>;
-  return <div className="legacy-feature"><NetworksPage networks={networkData?.networks || []} notice={networkData?.notice} uplink={networkData?.uplink} host={networkData?.host} /></div>;
 }
 
 export default App;

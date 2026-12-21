@@ -7,9 +7,19 @@ from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import String, case, cast, func, select, text
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
-from ..models.inventory import Asset, Hypervisor, InventorySyncRun, VirtualMachine, VirtualMachineAsset, VMJob
+from ..models.inventory import (
+    Asset,
+    AssetGroup,
+    AssetTag,
+    AssetTagLink,
+    Hypervisor,
+    InventorySyncRun,
+    VirtualMachine,
+    VirtualMachineAsset,
+    VMJob,
+)
 
 
 def lock_inventory_sync(session: Session) -> None:
@@ -205,6 +215,8 @@ def list_assets(
         select(Asset)
         .options(
             joinedload(Asset.owner),
+            joinedload(Asset.group),
+            selectinload(Asset.tags),
             joinedload(Asset.vm_link).joinedload(VirtualMachineAsset.vm).joinedload(VirtualMachine.hypervisor),
         )
         .where(Asset.archived_at.is_(None))
@@ -226,6 +238,8 @@ def list_assets(
 def asset_by_id(session: Session, asset_id: int, *, lock: bool = False) -> Asset | None:
     statement = select(Asset).options(
         joinedload(Asset.owner),
+        joinedload(Asset.group),
+        selectinload(Asset.tags),
         joinedload(Asset.vm_link).joinedload(VirtualMachineAsset.vm).joinedload(VirtualMachine.hypervisor),
     ).where(
         Asset.id == asset_id, Asset.archived_at.is_(None)
@@ -233,6 +247,45 @@ def asset_by_id(session: Session, asset_id: int, *, lock: bool = False) -> Asset
     if lock:
         statement = statement.with_for_update(of=Asset)
     return session.execute(statement).unique().scalar_one_or_none()
+
+
+def list_asset_groups(session: Session, *, limit: int = 200) -> list[AssetGroup]:
+    return list(session.scalars(select(AssetGroup).order_by(AssetGroup.name, AssetGroup.id).limit(limit)).all())
+
+
+def asset_group_by_id(session: Session, group_id: int, *, lock: bool = False) -> AssetGroup | None:
+    statement = select(AssetGroup).where(AssetGroup.id == group_id)
+    if lock:
+        statement = statement.with_for_update(of=AssetGroup)
+    return session.scalar(statement)
+
+
+def asset_group_asset_count(session: Session, group_id: int) -> int:
+    return int(session.scalar(select(func.count()).select_from(Asset).where(Asset.group_id == group_id)) or 0)
+
+
+def list_asset_tags(session: Session, *, limit: int = 200) -> list[AssetTag]:
+    return list(session.scalars(select(AssetTag).order_by(AssetTag.name, AssetTag.id).limit(limit)).all())
+
+
+def asset_tag_by_id(session: Session, tag_id: int, *, lock: bool = False) -> AssetTag | None:
+    statement = select(AssetTag).where(AssetTag.id == tag_id)
+    if lock:
+        statement = statement.with_for_update(of=AssetTag)
+    return session.scalar(statement)
+
+
+def asset_tags_by_ids(session: Session, tag_ids: Sequence[int], *, lock: bool = False) -> list[AssetTag]:
+    if not tag_ids:
+        return []
+    statement = select(AssetTag).where(AssetTag.id.in_(tag_ids)).order_by(AssetTag.name, AssetTag.id)
+    if lock:
+        statement = statement.with_for_update(of=AssetTag)
+    return list(session.scalars(statement).all())
+
+
+def asset_tag_use_count(session: Session, tag_id: int) -> int:
+    return int(session.scalar(select(func.count()).select_from(AssetTagLink).where(AssetTagLink.tag_id == tag_id)) or 0)
 
 
 def vm_asset_link(session: Session, vm_id: int, *, lock: bool = False) -> VirtualMachineAsset | None:

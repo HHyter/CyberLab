@@ -143,6 +143,8 @@ test('audit page sends actor, action, result and UTC time filters to the API', a
   assert.match(source, /toISOString\(\)/);
   assert.match(source, /fromDate > toDate/);
   assert.match(source, /2147483647/);
+  for (const entity of ['network', 'network_interface', 'ip_address']) assert.ok(source.includes(`'${entity}'`));
+  for (const action of ['networks.create', 'interfaces.create', 'ip_addresses.create']) assert.ok(source.includes(`'${action}'`));
 });
 
 test('alert detail drawer uses an authorized safe API response and accessible dialog', async () => {

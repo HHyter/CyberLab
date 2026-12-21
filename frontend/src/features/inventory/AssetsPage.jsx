@@ -4,6 +4,7 @@ import { errorMessage, isAbortError } from '../../utils/errors.js';
 import { confirmThenRun, runSingleFlight } from '../../utils/actions.js';
 import { Dialog } from '../../components/ui/Dialog.jsx';
 import AssetRegistrationDialog from './AssetRegistrationDialog.jsx';
+import AssetTaxonomyManager from './AssetTaxonomyManager.jsx';
 import VMSelectionDialog from './VMSelectionDialog.jsx';
 import './inventory.css';
 /** @typedef {import('../../types').AssetForm} AssetForm */
@@ -11,11 +12,13 @@ import './inventory.css';
 /** @typedef {import('../../types').VMRecord} VMRecord */
 
 /** @type {AssetForm} */
-const EMPTY_FORM = { name: '', hostname: '', ip_address: '', asset_type: 'server', criticality: 'unknown', description: '' };
+const EMPTY_FORM = { name: '', hostname: '', ip_address: '', asset_type: 'server', criticality: 'unknown', description: '', group_id: null, tag_ids: [] };
 
 /** @param {{permissions: string[], navigate: (path: string) => void}} props */
 export default function AssetsPage({ permissions, navigate }) {
   const [assets, setAssets] = useState(/** @type {AssetRecord[]} */ ([]));
+  const [groups, setGroups] = useState(/** @type {import('../../types').AssetGroupRecord[]} */ ([]));
+  const [tags, setTags] = useState(/** @type {import('../../types').AssetTagRecord[]} */ ([]));
   const [total, setTotal] = useState(0);
   const [vms, setVms] = useState(/** @type {VMRecord[]} */ ([]));
   const [form, setForm] = useState(/** @type {AssetForm} */ (EMPTY_FORM));
@@ -41,13 +44,17 @@ export default function AssetsPage({ permissions, navigate }) {
     if (search) query.set('search', search);
     if (assetType) query.set('asset_type', assetType);
     try {
-      const [assetResult, vmResult] = await Promise.all([
+      const [assetResult, vmResult, groupResult, tagResult] = await Promise.all([
         api(`/api/v1/inventory/assets?${query}`, { signal }),
         api('/api/v1/inventory/vms?page=1&page_size=100&unlinked_only=true', { signal }),
+        api('/api/v1/inventory/asset-groups', { signal }),
+        api('/api/v1/inventory/asset-tags', { signal }),
       ]);
       setAssets(assetResult.items);
       setTotal(assetResult.total);
       setVms(vmResult.items);
+      setGroups(groupResult);
+      setTags(tagResult);
       setError('');
     } catch (reason) {
       if (!isAbortError(reason)) setError(errorMessage(reason, 'Could not load assets.'));
@@ -76,6 +83,8 @@ export default function AssetsPage({ permissions, navigate }) {
       asset_type: asset.asset_type,
       criticality: asset.criticality,
       description: asset.description || '',
+      group_id: asset.group_id,
+      tag_ids: asset.tags.map((tag) => tag.id),
     });
     setEditingId(asset.id);
     setNotice('');
@@ -95,6 +104,8 @@ export default function AssetsPage({ permissions, navigate }) {
       asset_type: form.asset_type,
       criticality: form.criticality,
       description: form.description.trim() || null,
+      group_id: form.group_id,
+      tag_ids: form.tag_ids,
     };
     try {
       await api(editingId ? `/api/v1/inventory/assets/${editingId}` : '/api/v1/inventory/assets', {
@@ -155,6 +166,7 @@ export default function AssetsPage({ permissions, navigate }) {
       <header className="slice-page-heading"><div><p className="slice-eyebrow">MANAGED INVENTORY</p><h1>Assets</h1><p className="slice-muted">Create and maintain asset records. VM links are explicit and one-to-one; hostnames are never matched automatically.</p></div><div className="slice-heading-actions"><span className="slice-count">{total} active assets</span>{canManage && <button className="slice-button" onClick={() => { setChosenVmId(null); setRegisterFromVmOpen(true); }}>Register from VM</button>}</div></header>
       {error && <div className="slice-alert" role="alert">{error}</div>}
       {notice && <div className="slice-success" role="status">{notice}</div>}
+      {canManage && <AssetTaxonomyManager groups={groups} tags={tags} onChanged={() => load()} />}
       {canManage && <section className="slice-panel">
         <div className="slice-panel-heading"><div><h2>{editingId ? 'Edit asset' : 'Register asset'}</h2><p>At least one hostname or IP address is required. IPv4 and IPv6 are accepted.</p></div>{editingId && <button className="slice-button" type="button" onClick={resetForm}>Cancel</button>}</div>
         <form className="slice-form" onSubmit={submit}>
@@ -164,6 +176,8 @@ export default function AssetsPage({ permissions, navigate }) {
           <label>Type<select value={form.asset_type} onChange={(event) => setForm({ ...form, asset_type: /** @type {import('../../types').AssetType} */ (event.target.value) })}>{['server', 'workstation', 'network_device', 'security_appliance', 'other'].map((value) => <option key={value}>{value}</option>)}</select></label>
           <label>Criticality<select value={form.criticality} onChange={(event) => setForm({ ...form, criticality: /** @type {import('../../types').Criticality} */ (event.target.value) })}>{['unknown', 'low', 'medium', 'high', 'critical'].map((value) => <option key={value}>{value}</option>)}</select></label>
           <label>Description<input maxLength={4000} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} /></label>
+          <label>Group<select value={form.group_id == null ? '' : String(form.group_id)} onChange={(event) => setForm({ ...form, group_id: event.target.value ? Number(event.target.value) : null })}><option value="">No group</option>{groups.map((group) => <option key={group.id} value={String(group.id)}>{group.name}</option>)}</select></label>
+          <label>Tags<select multiple size={Math.min(5, Math.max(2, tags.length))} value={form.tag_ids.map(String)} onChange={(event) => setForm({ ...form, tag_ids: Array.from(event.currentTarget.selectedOptions, (option) => Number(option.value)) })}>{tags.map((tag) => <option key={tag.id} value={String(tag.id)}>{tag.name}</option>)}</select></label>
           <button className="slice-primary" disabled={busy === 'save'}>{busy === 'save' ? 'Saving…' : editingId ? 'Save changes' : 'Create asset'}</button>
         </form>
       </section>}
@@ -174,11 +188,11 @@ export default function AssetsPage({ permissions, navigate }) {
           <label className="slice-filter">Type<select value={assetType} onChange={(event) => { setPage(1); setAssetType(event.target.value); }}><option value="">All types</option>{['server', 'workstation', 'network_device', 'security_appliance', 'other'].map((value) => <option key={value}>{value}</option>)}</select></label>
           <button className="slice-button" type="submit">Apply filters</button>
         </form>
-        {loading && !assets.length ? <div className="slice-state" role="status">Loading assets…</div> : assets.length === 0 ? <div className="slice-state">No persisted assets found.</div> : <div className="slice-table-wrap"><table className="slice-table"><thead><tr><th>Name</th><th>Hostname / address</th><th>Type</th><th>Criticality</th><th>VM association</th><th>Actions</th></tr></thead><tbody>{assets.map((asset) => { const linkedVm = asset.linked_vm; return (
+        {loading && !assets.length ? <div className="slice-state" role="status">Loading assets…</div> : assets.length === 0 ? <div className="slice-state">No persisted assets found.</div> : <div className="slice-table-wrap"><table className="slice-table"><thead><tr><th>Name</th><th>Hostname / address</th><th>Type</th><th>Criticality</th><th>Group / tags</th><th>VM association</th><th>Actions</th></tr></thead><tbody>{assets.map((asset) => { const linkedVm = asset.linked_vm; return (
           <tr key={asset.id}>
             <td><strong>{asset.name}</strong>{asset.description && <small className="slice-subline">{asset.description}</small>}</td>
             <td>{asset.hostname || '—'}<small className="slice-subline">{asset.ip_address || 'No IP address'}</small></td>
-            <td>{asset.asset_type}</td><td>{asset.criticality}</td>
+            <td>{asset.asset_type}</td><td>{asset.criticality}</td><td>{asset.group?.name || 'No group'}<small className="slice-subline">{asset.tags.length ? asset.tags.map((tag) => tag.name).join(', ') : 'No tags'}</small></td>
             <td>{linkedVm ? <><button className="slice-link" onClick={() => navigate(`/vms/${linkedVm.id}`)}>{linkedVm.display_name || linkedVm.name}</button><small className="slice-subline">{linkedVm.provider} · {linkedVm.observed_status}{linkedVm.stale ? ' · stale' : ''}</small><small className="slice-subline">Observed {linkedVm.observed_at ? new Date(linkedVm.observed_at).toLocaleString() : 'never'}</small></> : 'Unlinked'}</td>
             <td><div className="slice-row-actions"><button className="slice-link" onClick={() => navigate(`/assets/${asset.id}`)}>Details</button>{canManage && <><button className="slice-link" onClick={() => beginEdit(asset)}>Edit</button>{!asset.linked_vm_id && <button className="slice-link" onClick={() => setAssetToLink(asset)}>Link VM</button>}<button className="slice-link danger" disabled={busy === `archive:${asset.id}`} onClick={() => archive(asset)}>Archive</button></>}</div></td>
           </tr>

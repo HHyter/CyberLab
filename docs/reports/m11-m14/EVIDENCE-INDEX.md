@@ -1,6 +1,6 @@
 # Evidence index — M11–M14
 
-All local paths are relative to `D:\CyberLab`. Paths in `logs/` are ignored by Git and are not in the repository diff. Fixture/test evidence is explicitly not live security evidence.
+All paths are relative to the repository root. Files in the local `logs/` directory are ignored by Git and are not part of the source diff. Fixture/test evidence is explicitly not live security evidence.
 
 | Evidence ID | Ticket/test | UTC | Environment | Artifact / evidence | Integrity/check |
 |---|---|---|---|---|---|

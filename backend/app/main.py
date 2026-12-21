@@ -34,9 +34,12 @@ def create_app(database_initializer: Callable[[], None] | None = None) -> FastAP
             raise RuntimeError("CYBERLAB_JOB_WORKER_ENABLED must be true or false.")
         interval_value = os.environ.get("CYBERLAB_INVENTORY_SYNC_SECONDS", "").strip()
         security_worker_enabled = os.environ.get("CYBERLAB_SECURITY_COLLECTOR_ENABLED", "false").strip().casefold()
+        metrics_worker_enabled = os.environ.get("CYBERLAB_RESOURCE_METRICS_ENABLED", "false").strip().casefold()
         if security_worker_enabled not in {"true", "false"}:
             raise RuntimeError("CYBERLAB_SECURITY_COLLECTOR_ENABLED must be true or false.")
-        if worker_enabled == "true" or interval_value or security_worker_enabled == "true":
+        if metrics_worker_enabled not in {"true", "false"}:
+            raise RuntimeError("CYBERLAB_RESOURCE_METRICS_ENABLED must be true or false.")
+        if worker_enabled == "true" or interval_value or security_worker_enabled == "true" or metrics_worker_enabled == "true":
             from .database.engine import get_session_factory
 
             session_factory = get_session_factory()
@@ -69,6 +72,16 @@ def create_app(database_initializer: Callable[[], None] | None = None) -> FastAP
                     )
                 collector = SecurityCollectorWorker(session_factory)
                 background.append(asyncio.create_task(collector.serve(stop), name="cyberlab-security-collector"))
+            if metrics_worker_enabled == "true":
+                from .workers.resource_metrics import ResourceMetricsWorker
+
+                metrics_interval_value = os.environ.get("CYBERLAB_RESOURCE_METRICS_SECONDS", "300").strip()
+                try:
+                    metrics_interval_seconds = int(metrics_interval_value)
+                except ValueError as exc:
+                    raise RuntimeError("CYBERLAB_RESOURCE_METRICS_SECONDS must be an integer.") from exc
+                metrics_worker = ResourceMetricsWorker(session_factory, interval_seconds=metrics_interval_seconds)
+                background.append(asyncio.create_task(metrics_worker.serve(stop), name="cyberlab-resource-metrics"))
         try:
             yield
         finally:

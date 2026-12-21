@@ -183,7 +183,7 @@ def test_disposable_postgres_dump_restore_preserves_data_and_starts_api() -> Non
                 text("SELECT count(*) FROM pg_constraint WHERE connamespace=CAST(:schema AS regnamespace) AND contype='c'"),
                 {"schema": target_schema},
             )
-        assert revision == "20261219_02"
+        assert revision == "20261221_03"
         assert restored_assets == 1 and restored_admins == 1 and check_constraints > 0
 
         @event.listens_for(runtime_engine, "connect")

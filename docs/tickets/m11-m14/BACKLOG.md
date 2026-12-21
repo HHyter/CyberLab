@@ -39,4 +39,4 @@
 | [M14-004](../M14/M14-004.md) | Internship report and demo script | P0 | M13-008, M14-001 | Isolated software | IMPLEMENTED | NOT RUN | PENDING |
 | [M14-005](../M14/M14-005.md) | Production synchronization and acceptance plan | P0 | M14-002, M14-003, M13-006 | Isolated software | VERIFIED | NOT RUN | PENDING |
 | [M14-006](../M14/M14-006.md) | Final release candidate review and sign-off packet | P0 | M14-001, M14-002, M14-003, M14-004, M14-005 | Isolated software | VERIFIED | NOT RUN | PENDING |
-| [M14-007](../M14/M14-007.md) | Live delivery, verification and project closure | P0 | M14-006, M13-007, M11-010 | Live/owner only; finalization blocked until approved | BLOCKED | BLOCKED | PENDING |
+| [M14-007](../M14/M14-007.md) | Live delivery, verification and project closure | P0 | M14-006, M13-007, M11-010 | Live/owner only; finalization blocked until approved | VERIFIED | BLOCKED | PENDING |

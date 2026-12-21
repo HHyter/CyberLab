@@ -41,6 +41,7 @@ from ...schemas.security import (
 )
 from ...services import security as service
 from ...services.auth import permission_codes
+from ...services.security_source import security_source_snapshot
 from .dependencies import AuthAPIError, AuthContext, get_auth_context, request_id, require_csrf, require_permission
 
 router = APIRouter(tags=["security"])
@@ -116,33 +117,18 @@ def get_security_status(
     _: AuthContext = Depends(require_permission("security:summary:read")),
     db: Session = Depends(get_session),
 ) -> SecuritySourceStatusRead:
-    try:
-        settings = WazuhSettings.from_env()
-        config_status = settings.status
-        config_error = settings.error_code
-        manager_key = settings.manager_key
-    except WazuhConfigurationError:
-        config_status = "degraded"
-        config_error = "invalid_configuration"
-        manager_key = "local-manager"
-    alert_count, agent_count, checkpoint, last_alert_at = repository.source_counts(db, manager_key)
-    if config_status == "not_configured":
-        source_status = "not_configured"
-    elif checkpoint is None:
-        source_status = "configured_unverified"
-    else:
-        source_status = checkpoint.source_status
+    snapshot = security_source_snapshot(db)
     return SecuritySourceStatusRead(
-        manager_key=manager_key,
-        configuration_status=config_status,  # type: ignore[arg-type]
-        source_status=source_status,  # type: ignore[arg-type]
-        last_observed_at=checkpoint.updated_at if checkpoint else None,
-        last_alert_at=last_alert_at,
-        error_code=config_error or (checkpoint.error_code if checkpoint else None),
-        gap_detected=checkpoint.gap_detected if checkpoint else False,
-        initial_history_skipped=checkpoint.initial_history_skipped if checkpoint else False,
-        alert_count=alert_count,
-        agent_count=agent_count,
+        manager_key=snapshot.manager_key,
+        configuration_status=snapshot.configuration_status,
+        source_status=snapshot.source_status,
+        last_observed_at=snapshot.last_observed_at,
+        last_alert_at=snapshot.last_alert_at,
+        error_code=snapshot.error_code,
+        gap_detected=snapshot.gap_detected,
+        initial_history_skipped=snapshot.initial_history_skipped,
+        alert_count=snapshot.alert_count,
+        agent_count=snapshot.agent_count,
     )
 
 
