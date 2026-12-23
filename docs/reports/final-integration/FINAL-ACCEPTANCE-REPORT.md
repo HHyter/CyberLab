@@ -1,6 +1,6 @@
 # Báo cáo nghiệm thu cuối M00–M14
 
-**Ngày:** 2026-12-23 19:50 UTC
+**Ngày:** 2026-12-23 19:54 UTC
 **Khuyến nghị:** **NOT READY**
 **Owner acceptance:** M03 và M04–M06 giữ `ACCEPTED`; M07–M10 và M11–M14 vẫn `PENDING`. Báo cáo này không tự nghiệm thu milestone.
 
@@ -13,6 +13,12 @@
 - **Git — PASS:** branch `feature/final-live-integration` was clean and remote-synchronized at `939be02373bcdd73dcd0124778c49c16325213fb`; the reviewed changes were secret-scanned and no merge occurred.
 - **Remaining acceptance:** Browser Admin/Dashboard/keyboard evidence is dated 19:22 UTC and predates the cursor helper; it does not exercise that helper. Narrator spoken output and app-mediated lifecycle on an owner-selected safe VM remain NOT RUN. The genuine event chain through PostgreSQL, Dashboard, Notification, Incident, Audit and CSV remains NOT RUN. M07–M14 remain unaccepted.
 - **Recommendation:** **NOT READY**.
+
+## Regression bảo vệ baseline — 2026-12-23 19:54 UTC
+
+- Initial cursor SFTP inspection now fails closed if file size, modification time or first-line generation changes during inspection, preventing a rotate-between-stat-and-hash race from producing an unsafe EOF offset.
+- The new fake-SFTP rotation regression passes. Parser/SFTP suite: **33/33 PASS**; PostgreSQL Collector/security suite: **32/32 PASS**; targeted Ruff and Mypy: **PASS**.
+- This software fix does not authorize a live cursor write or mount start. Production source visibility, genuine event-chain evidence, Narrator, live VM lifecycle and owner acceptance remain open; recommendation stays **NOT READY**.
 
 ## Cập nhật mới nhất — 2026-12-23 17:33 UTC
 

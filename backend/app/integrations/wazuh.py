@@ -351,9 +351,20 @@ class WazuhSFTPAlertSource:
                     raise
                 current_generation = _file_generation(sftp, settings.alerts_file, current_attr)
                 if source_generation is None:
+                    confirmed_attr = _regular_file(sftp.lstat(settings.alerts_file))
+                    if (
+                        confirmed_attr.st_size != current_attr.st_size
+                        or (
+                            current_attr.st_mtime is not None
+                            and confirmed_attr.st_mtime is not None
+                            and confirmed_attr.st_mtime != current_attr.st_mtime
+                        )
+                        or _file_generation(sftp, settings.alerts_file, confirmed_attr) != current_generation
+                    ):
+                        raise WazuhSourceError("The Wazuh alert source changed during initial cursor inspection.")
                     return SourceRead(
-                        b"", current_generation, current_attr.st_size, current_attr.st_size,
-                        initial_history_skipped=current_attr.st_size > 0,
+                        b"", current_generation, confirmed_attr.st_size, confirmed_attr.st_size,
+                        initial_history_skipped=confirmed_attr.st_size > 0,
                     )
 
                 selected_path = settings.alerts_file

@@ -20,6 +20,12 @@
 - **PASS — Git checkpoint:** branch `feature/final-live-integration` is clean and remote-synchronized at `939be02373bcdd73dcd0124778c49c16325213fb`. The cursor guard and reports were reviewed and secret-scanned; no merge occurred.
 - **NOT RUN/BLOCKED:** no cursor apply, SFTP mount start, production event ingestion, downstream Dashboard/Notification/Incident/Audit/CSV event assertion, Narrator speech, or live VM lifecycle was performed. M07–M14 remain NOT READY and not owner-accepted.
 
+### Fail-closed source identity check — 2026-12-23 19:54 UTC
+
+- Initial cursor inspection now rechecks alert file size, mtime, and first-line generation; if those values change during inspection, the SFTP source raises an error instead of recording a potentially stale EOF baseline.
+- **PASS:** fake-SFTP rotation regression; parser/SFTP suite **33/33**; PostgreSQL Collector/security suite **32/32**; targeted Ruff and Mypy. No live DB write or source mount occurred.
+- The pending owner approval and live event, Narrator and safe VM lifecycle acceptance remain outstanding. Overall status remains **NOT READY**.
+
 ### Xác minh UFW hiệu lực và reachability — 2026-12-23 16:15 UTC
 
 - **PASS — cấu hình inbound do owner cung cấp:** UFW `active`, mặc định `deny (incoming)`, `allow (outgoing)`, routed forwarding disabled. Bốn rule chỉ cho phép nguồn host-only `<WINDOWS_HOST_ONLY_IP>` vào `<WAZUH_MANAGER_HOST_ONLY_IP>` trên `ens193`: TCP/22, 55000, 1514 và 1515.

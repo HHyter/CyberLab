@@ -1,3 +1,9 @@
+## SFTP initial-cursor race guard — 2026-12-23 19:54 UTC
+
+- Hardened initial history-skip metadata collection: it rechecks file size, mtime and first-line generation after the first identity read and fails closed if the source changed during inspection.
+- Added a fake-SFTP rotation regression. Parser/SFTP tests passed **33/33**; M07 PostgreSQL security/Collector tests passed **32/32**; targeted Ruff and Mypy passed.
+- No live SFTP mount, production cursor apply or database write occurred. Owner approval to skip the existing alert history is still pending.
+
 ## Guarded Wazuh cursor preflight — 2026-12-23 19:35 UTC
 
 - Added an explicit one-time cursor baseline tool; default mode is read-only and `--apply` is separately gated. It refuses if the exact production checkpoint has drift, if alerts/quarantine exist, or while the Collector advisory lock is held.

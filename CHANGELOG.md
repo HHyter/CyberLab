@@ -1,3 +1,8 @@
+## SFTP cursor rotation guard — 2026-12-23
+
+- Initial cursor preflight now rejects a source whose size, mtime or first-line generation changes during inspection.
+- Added a fake-SFTP rotation regression. Parser/SFTP 33/33, PostgreSQL Collector/security 32/32, Ruff and Mypy passed. No live source or production data was changed.
+
 ## Guarded Wazuh cursor preflight — 2026-12-23
 
 - Added a guarded one-time initial cursor baseline tool. It defaults to read-only and requires explicit `--apply`, exact target/sentinel/empty-data checks, pinned SFTP metadata and an idle Collector lock.

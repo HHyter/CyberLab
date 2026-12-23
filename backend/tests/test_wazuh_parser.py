@@ -443,6 +443,60 @@ def test_sftp_source_requires_pinned_host_key_and_performs_only_bounded_reads(
     assert not any(name in {"put", "remove", "rename", "exec-command"} for name, _value in calls)
 
 
+def test_sftp_initial_cursor_inspection_rejects_file_rotation_during_identity_read(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import io
+    import stat
+
+    import paramiko
+
+    known_hosts = tmp_path / "known-hosts.pem"
+    known_hosts.write_text("isolated fixture", encoding="utf-8")
+    settings = _manager_settings(known_hosts)
+    original_payload = b'{"id":"original-log-generation"}\n'
+    rotated_payload = b'{"id":"rotated-log-generation-with-different-size"}\n'
+
+    class RotatingSFTP:
+        def __init__(self) -> None:
+            self.lstat_calls = 0
+
+        def lstat(self, _path: str):
+            self.lstat_calls += 1
+            payload = original_payload if self.lstat_calls == 1 else rotated_payload
+            attrs = paramiko.SFTPAttributes()
+            attrs.st_mode = stat.S_IFREG | 0o640
+            attrs.st_size = len(payload)
+            attrs.st_mtime = self.lstat_calls
+            return attrs
+
+        def open(self, _path: str, _mode: str):
+            return io.BytesIO(original_payload)
+
+        def close(self) -> None:
+            return None
+
+    class FakeSSHClient:
+        def load_host_keys(self, _path: str) -> None:
+            return None
+
+        def set_missing_host_key_policy(self, policy) -> None:
+            assert isinstance(policy, paramiko.RejectPolicy)
+
+        def connect(self, **_kwargs) -> None:
+            return None
+
+        def open_sftp(self):
+            return RotatingSFTP()
+
+        def close(self) -> None:
+            return None
+
+    monkeypatch.setattr("app.integrations.wazuh.paramiko.SSHClient", FakeSSHClient)
+    with pytest.raises(WazuhSourceError, match="changed during initial cursor inspection"):
+        WazuhSFTPAlertSource(settings).read(None, 0)
+
+
 def test_sftp_source_fails_closed_on_unknown_host_key(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     import paramiko
 
