@@ -8,7 +8,7 @@
 ## Git checkpoint and runtime recheck — 2026-12-23 19:43 UTC
 
 - Reviewed, secret-scanned and pushed the 11-path cursor guard/test/evidence update as `c3f42e9baa52e9aae23a5399d022067828067c4b` to `origin/feature/final-live-integration`; remote hash matches and working tree is clean.
-- Loopback listeners for production API `8000`, UAT API `8014` and UAT UI `5177` remain present. Backend process executable/command line is unavailable to the current non-elevated process, so no Collector restart or stop was attempted.
+- Follow-up at 19:46 UTC: production API `8000` and UAT API `8014` `/api/v1/health` both returned HTTP 200; UAT UI `5177/` returned HTTP 200. Backend process executable/command line is unavailable to the current non-elevated process, so no Collector restart or stop was attempted.
 - Production cursor baseline is still unapplied. The owner approval and elevated process-identity check remain outstanding; no production records were added.
 
 ## Wazuh SFTP source and UAT continuation — 2026-12-23 19:22 UTC
