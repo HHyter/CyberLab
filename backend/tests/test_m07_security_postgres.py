@@ -82,6 +82,28 @@ if TEST_URL.username == MIGRATION_URL.username:
     pytest.fail("M07 tests require separate runtime and migration database roles.")
 
 
+@pytest.fixture(autouse=True)
+def isolate_external_wazuh_configuration(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep PostgreSQL API tests independent from the operator's live .env."""
+    for name in (
+        "WAZUH_MANAGER_KEY",
+        "WAZUH_VERSION_LINE",
+        "WAZUH_API_URL",
+        "WAZUH_API_USER",
+        "WAZUH_API_PASSWORD",
+        "WAZUH_API_CA_BUNDLE",
+        "WAZUH_SSH_HOST",
+        "WAZUH_SSH_PORT",
+        "WAZUH_SSH_USER",
+        "WAZUH_SSH_KEY_FILE",
+        "WAZUH_SSH_KNOWN_HOSTS",
+        "WAZUH_ALERTS_FILE",
+        "WAZUH_POLL_SECONDS",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("CYBERLAB_SECURITY_COLLECTOR_ENABLED", "false")
+
+
 @dataclass
 class M07Environment:
     client: TestClient

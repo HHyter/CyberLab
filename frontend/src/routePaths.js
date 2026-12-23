@@ -5,6 +5,12 @@ export function resolveAppPath(pathname, allowedPaths) {
 }
 
 /** @param {string} pathname @param {Set<string>} allowedPaths */
+export function resolvePostLoginPath(pathname, allowedPaths) {
+  const safePath = resolveAppPath(pathname, allowedPaths);
+  return safePath === '/login' ? '/dashboard' : safePath;
+}
+
+/** @param {string} pathname @param {Set<string>} allowedPaths */
 export function isKnownAppPath(pathname, allowedPaths) {
   return pathname === '/login'
     || allowedPaths.has(pathname)

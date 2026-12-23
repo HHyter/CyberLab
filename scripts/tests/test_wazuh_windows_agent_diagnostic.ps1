@@ -1,0 +1,36 @@
+$ErrorActionPreference = 'Stop'
+
+$scriptsRoot = Split-Path -Parent $PSScriptRoot
+$diagnosticPath = Join-Path $scriptsRoot 'diagnose-wazuh-windows-agent.ps1'
+$source = [System.IO.File]::ReadAllText($diagnosticPath)
+$tokens = $null
+$parseErrors = $null
+$ast = [System.Management.Automation.Language.Parser]::ParseInput($source, [ref]$tokens, [ref]$parseErrors)
+if ($parseErrors.Count -gt 0) {
+    throw 'FAIL: the read-only diagnostic script does not parse.'
+}
+
+$commands = @($ast.FindAll({ param($node) $node -is [System.Management.Automation.Language.CommandAst] }, $true) |
+    ForEach-Object { $_.GetCommandName() } | Where-Object { $_ })
+$mutatingCommands = @(
+    'Add-Content', 'Copy-Item', 'Move-Item', 'New-Item', 'Out-File', 'Remove-Item',
+    'Restart-Service', 'Set-Content', 'Set-Service', 'Start-Process', 'Start-Service',
+    'Stop-Service', 'Invoke-RestMethod', 'Invoke-WebRequest', 'msiexec.exe'
+)
+$foundMutations = @($commands | Where-Object { $_ -in $mutatingCommands })
+if ($foundMutations.Count -gt 0) {
+    throw "FAIL: the diagnostic script contains a prohibited mutation command: $($foundMutations -join ', ')."
+}
+if ($source -notmatch 'Get-CyberLabWazuhAgentLogSummary' -or
+    $source -notmatch 'ApprovedScopeMatch' -or
+    $source -notmatch 'Administrator_required') {
+    throw 'FAIL: the diagnostic script is missing safe log summarization, approved-scope validation, or its elevation guard.'
+}
+if ($source -notmatch 'AgentServiceStatus' -or
+    $source -notmatch 'StateFilePresent' -or
+    $source -notmatch 'ClientKeysLength' -or
+    $source -notmatch 'AgentVersion') {
+    throw 'FAIL: the diagnostic does not report the non-secret service/install metadata needed for recovery review.'
+}
+
+Write-Output 'PASS: Windows Agent diagnostic parses, summarizes logs, validates the approved config scope, requires Administrator, and contains no service/file/network mutation command.'

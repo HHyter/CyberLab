@@ -73,6 +73,15 @@ test('expired protected sessions notify the app shell to return to login', async
   assert.deepEqual(events, ['cyberlab:unauthorized']);
 });
 
+test('session probes can handle stale 401 responses without expiring a newer login', async () => {
+  const events = [];
+  globalThis.window = { dispatchEvent: (event) => events.push(event.type) };
+  globalThis.fetch = async () => new Response(JSON.stringify({ code: 'unauthorized' }), { status: 401 });
+
+  await assert.rejects(api('/api/v1/auth/me', { notifyOnUnauthorized: false }));
+  assert.deepEqual(events, []);
+});
+
 test('API client normalizes authorization, not-found, validation and server errors', async () => {
   for (const status of [403, 404, 422, 500]) {
     globalThis.fetch = async () => new Response(JSON.stringify({ code: `code-${status}`, message: `safe-${status}` }), { status });

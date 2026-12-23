@@ -1,5 +1,11 @@
 # M07 — Wazuh Deployment: kết quả kỹ thuật
 
+## Package-integrity supplement — 2026-12-21 13:14 UTC
+
+- Đã tải Wazuh Manager và Agent 4.14.11 Ubuntu amd64 vào `%TEMP%` để kiểm tra. SHA-512 của cả hai artifact khớp sidecar chính thức; file kích thước 642,427,378 và 13,673,850 byte. Đây là **PASS cho checksum match**, không chứng minh chữ ký GPG độc lập.
+- `gpg`/`gpgv` không cài trên host; package signature **NOT RUN**. Không cài Wazuh hoặc verifier. Các file `.deb` công khai vẫn ở `%TEMP%`, không trong repository.
+- Các đoạn lịch sử ghi “chưa tải package” vẫn đúng tại thời điểm ghi nhưng được supersede cho bước checksum; Manager live health, guest suitability, topology no-Filebeat, GPG verification và owner acceptance vẫn **BLOCKED/PENDING**.
+
 **Software gate:** VERIFIED cho read-only adapter, configuration, API contract và isolated tests; quyết định phát hành Wazuh để triển khai còn BLOCKED vì chưa xác nhận vòng đời hỗ trợ và target.
 **Live gate:** BLOCKED.
 **Owner:** PENDING — không tự đánh dấu nghiệm thu.
@@ -48,10 +54,88 @@ Official sources: [5.0.0 release notes](https://documentation.wazuh.com/current/
 - **PASS:** application’s public health check and existing regression remain operational.
 - **PASS — DOCUMENT REVIEW ONLY:** Official docs confirm a separate Manager package, a disable-able Indexer connector and locally written JSON alerts. The Wazuh Server guide describes Manager + Filebeat; no-Filebeat service health is unverified and must not be marked supported yet. The no-Indexer config is documented; the full Manager-only runtime is not proven by this document review. See TV-19/TV-19A.
 - **BLOCKED:** Manager installation/live health/API verification. One scoped Ubuntu read-only start/soft-stop completed, but console authentication was unavailable and no guest OS/resource/route evidence was obtained. Wazuh is not installed; package/service approval remains pending. Latest post-stop host sample at 22:58:45 UTC showed 6.88 GiB free RAM and 7.7% brief CPU mean; this does not establish guest or Manager capacity. Configured guest resources below the all-in-one baseline do not prove whether Manager-only will or will not fit.
-- **BLOCKED:** 4.14.11 is pinned as a candidate package/version/source, but maintenance duration and a tested lower Manager-only sizing floor are not stated in the official sources reviewed. The guest OS/architecture, current headroom under representative load, isolation and package-signature verification remain open. No package was downloaded or installed.
+- **BLOCKED:** 4.14.11 is pinned as a candidate package/version/source, but maintenance duration and a tested lower Manager-only sizing floor are not stated in the official sources reviewed. Guest OS/architecture, current headroom under representative load, isolation and GPG package-signature verification remain open. Manager/Agent package SHA-512 comparisons now PASS (see 2026-12-21 13:14 supplement). No package was installed.
 - **BLOCKED:** `M07-006` dry-run installation validation because no target or installation plan/script has been selected. No package install was run.
 - **Owner decision:** the light-footprint preference is captured as Manager-only 4.14.11 with Indexer connector disabled and no Indexer/Dashboard/Filebeat. One diagnostic guest start/soft-stop for read-only inspection was separately approved and completed; this does not approve a repeat start, package/service/network changes, agent enrollment or event generation. Defer deployment until a compatible guest, actual capacity/network review, package verification and exact scoped approvals are recorded. See [approval bundle](../../tickets/m07-m10/OWNER-APPROVAL.md) and [blockers](BLOCKERS.md).
 
 ## Decision
 
 Software integration is ready for source-level review. M07 is **NOT READY for owner acceptance** until the live Manager gate is approved and verified. No Indexer, Manager, exporter, guest software, firewall, VM configuration or database was changed; the one approved diagnostic guest start/soft-stop is recorded in TV-40.
+
+## Dedicated Manager guest update — 2026-12-21 16:20 UTC
+
+- Later evidence supersedes the earlier statements that GPG/package verification was NOT RUN and that guest OS facts were unknown: Wazuh 4.14.11-1 Manager/Agent package verification is PASS under the official key, and the owner-visible console shows Ubuntu Server 24.04.5 LTS x86_64 booted to a logged-in shell.
+- Host-side read-only checks confirm TCP/22 reachability over NAT and VMX topology NAT + VMnet1 with no bridged NIC. WSL OpenSSH's ED25519 key matches the public key shown by cloud-init in the owner console and is pinned in a user-local file outside Git. Client-key setup/authenticated SSH remain NOT RUN. Guest RAM, exact `/` and `/var/ossec` free bytes, VMnet1 interface/address, routes, listeners and isolation are not yet verified.
+- Latest host RAM sample is about 2.71 GiB free. No Wazuh package/service, firewall, database or existing VM was changed. Guest root summary reports 27.86 GB versus 60 GiB virtual disk capacity; exact partition/free space must be inspected before Manager first start.
+- M07 remains **NOT READY**. Manager-only no-Indexer runtime, API/SFTP least privilege, Collector, genuine FIM event chain, rollback and owner acceptance remain unverified. Wazuh Agent 4.14.11 conflicts with Manager 4.14.11 and requires a separately selected supported guest.
+
+## Current checkpoint — 2026-12-22 03:05 UTC
+
+- **PASS (local):** Wazuh bootstrap regression 20/20, PowerShell syntax, Bash syntax and no-apply provisioning preflight.
+- The local management SSH private key now has only current-account/SYSTEM allow entries; the provisioner’s ACL helper has been executed against that exact dedicated key and verified. This is host key-file security evidence, not guest authentication.
+- **PASS (guest facts only):** Ubuntu Server 24.04.5 amd64, 2 vCPU/3.8 GiB, 55 GiB root with 48,322,830,336 bytes free, NAT + VMnet1, no bridge. NAT egress remains; full egress isolation is not claimed.
+- **BLOCKED:** host-only SSH/22 is reachable, but the pinned-key-only login failed. No guest credentials from chat were replayed and no interactive password login or sudo operation was attempted.
+- **NOT RUN:** Manager service, SFTP jail/mount, Collector API identity/live RBAC checks, Agent, genuine alert, PostgreSQL event ingestion, notification/incident/audit/CSV chain, live VM lifecycle and final owner acceptance.
+- M07 remains **NOT READY**. No database, guest service/firewall, network, other VM or Git history was changed in this checkpoint.
+
+## Current live acceptance status — 2026-12-22 04:42 UTC
+
+- **PASS:** Wazuh Manager 4.14.11 is running behind the verified TLS gateway. API returned internal manager agent `000:active`. Host-key-pinned SFTP returned metadata only and skipped old alert history. These are source-connectivity checks, not event-ingestion acceptance.
+- **PASS:** production database head check is read-only at `20261221_03`; Wazuh/backend tests 58/58 and local Wazuh policy/helper tests 28/28 passed.
+- **BLOCKED:** no external endpoint Agent is installed; Windows elevation is unavailable and guest 1514/1515 remain closed. No FIM event or real alert reached PostgreSQL. Collector stays disabled to preserve production data until one-event ingestion is explicitly approved.
+- **NOT RUN:** full genuine event chain and owner acceptance. M07 remains **NOT READY**; no M15 work.
+
+### Current guest facts — 2026-12-22 04:49 UTC
+
+- Strict pinned key-only SSH passed. Guest has 3.20 GB available RAM and 46.48 GB free on `/`/`/var/ossec`; Manager and gateway units are active.
+- Listener review shows 1514 host-only, 55000 host-only, 55001 loopback and no 1515. Latest UFW read requires sudo authentication and is NOT RUN; no firewall change was made.
+
+## Genuine isolated FIM and Manager verification — 2026-12-22 05:44 UTC
+
+- **PASS:** Manager 4.14.11-1 is active on Ubuntu Server 24.04.5. Read-only guest sample: 3,244,658,688 bytes available RAM, 46,479,396,864 bytes free on root/`/var/ossec`; Manager unit cgroup memory was 251,367,424 bytes in one light-load sample. TCP/1514 and gateway/55000 bind only to VMnet1; raw API/55001 is loopback-only; 1515 is absent. These are observed bindings, not a peak-load test.
+- **PASS — one genuine event in isolated UAT:** FIM observed a benign test-file create under `/var/tmp/cyberlab-fim-uat`; Wazuh alert 562/rule 554/level 5 was read by the host-initiated Collector and persisted only in `cyberlab_test` schema `m12_test_164f760d21a644baa506437ee4b6ab8a`. The schema stayed at `20261221_03`; runtime role was non-superuser.
+- **PASS — downstream API evidence:** alert detail, Dashboard, linked incident 1, notification, `security.incident.auto_create` audit and both CSV exports returned expected content. The test policy was disabled afterward. A year-9999 `lastKeepAlive` sentinel from Manager agent `000` had previously caused detail endpoints to return 503; `_parse_timestamp` now maps it to unknown and catches timestamp conversion overflow. Regression: **59 passed**, one existing Starlette/httpx deprecation warning; Ruff PASS.
+- **PASS — rollback:** temporary FIM file removed, original Manager config hash restored byte-for-byte to `79e438c1d0cc6ffbfcb6e35ee83bb2d79d0e9428ff55fddcd2bc2e5a20141988`, temporary backup removed after verification, Manager active after restart. Current-source UAT ports 8012/5175 were stopped. Production and older UAT services remain untouched.
+- **BLOCKED:** M08 external Agent remains uninstalled because Windows elevation is unavailable; 1514 is filtered and 1515 absent. M08-006 is not met by built-in manager agent `000`.
+- **BLOCKED:** production Collector ingestion remains off; no UAT/fixture rows were copied to `cyberlab`. Owner acceptance remains pending.
+
+### Runtime source reload follow-up — 2026-12-22 05:58 UTC
+
+- **PASS:** the approved project scripts restarted production UI/API from current local source. Startup database/least-privilege guard and health/OpenAPI checks passed; production remains at `20261221_03`, Collector disabled, loopback-only.
+- This deploys the sentinel timestamp recovery to the current process but does not close the separate Windows Agent, production event, real VM lifecycle, or owner acceptance gates.
+## Runtime follow-up — 2026-12-22 15:27 UTC
+
+- **PASS — Manager runtime:** `wazuh-manager 4.14.11-1` và API gateway active trên VM riêng; `/var/ossec` còn khoảng 46.4 GB trống. Manager 1514 host-only bind, API gateway 55000 host-only, internal API 55001 loopback.
+- **BLOCKED — endpoint Agent:** host Windows VMnet1 là source trên host-only network; Windows PowerShell không elevated, chưa cài Agent. Manager 1514 chưa reachable từ host; enrollment 1515 chưa listen. Guest sudo cần owner nhập mật khẩu/duyệt thao tác. Package Agent MSI có Authenticode hợp lệ; chưa cài.
+- **NOT RUN:** production ingest, owner acceptance, live VM lifecycle và Narrator speech. Manager acceptance không đồng nghĩa M07–M14 được owner nghiệm thu.
+
+### Current acceptance evidence — 2026-12-23 04:54 UTC
+
+- **PASS:** Manager 4.14.11-1 and API gateway active; strict pinned SSH, guest identity/resources and host-only versus NAT TCP probes reverified. Exact current UFW policy remains NOT RUN because noninteractive guest sudo requires authentication.
+- **PASS — local recovery regression:** the Agent retry guard handles a previously applied approved-scope config while rejecting unrecognized drift; failed connection output is bounded/redacted. PowerShell test and syntax checks pass.
+- **FAIL — external Agent runtime:** `WazuhSvc=Stopped`; no state file or client key. The protected Windows log/config could not be read by the current process. Stop root cause remains unknown, so no endpoint heartbeat is claimed.
+- **NOT RUN:** genuine production FIM event, production Collector/database chain, real VM lifecycle, spoken Narrator acceptance and owner sign-off. M07 is **NOT READY**; M03–M06 remain accepted.
+
+## Windows Agent connected — 2026-12-23 09:54 UTC
+
+- **PASS:** the owner-run elevated wrapper at 09:28 UTC reports Wazuh Agent 4.14.11-1, WazuhSvc Running/Automatic and connection `connected`. The independent read-only Manager API verification at 09:54 UTC reports Manager 4.14.11, two agents and `<registered-windows-agent>=active`.
+- **PASS — approved collection scope:** only the FIM test directory is monitored. Windows Event Logs, Syscollector, SCA, rootcheck and Active Response are disabled. No FIM event was generated during installation or this verification.
+- **BLOCKED:** production Collector and event-to-incident acceptance remain gated. Current production `cyberlab` has no initial Manager checkpoint or security policy; creating the proposed minimum-level-5 policy would apply to every alert at level 5 or higher. The production write/worker/event approval is still pending.
+- **NOT RUN:** Narrator speech, live VM lifecycle through CyberLab, and owner acceptance. M07 remains **NOT READY**.
+
+## Current live-state supplement — 2026-12-23 10:07 UTC
+
+- **PASS — deployed Manager/Agent connectivity:** Wazuh Manager 4.14.11-1 and external Windows Agent 4.14.11-1 are active. Owner wrapper reports `connected`; independent CA-verified API reports `<registered-windows-agent>=active`.
+- **PASS — scope containment:** FIM only under the approved test directory; Windows Event Logs, Syscollector, SCA, rootcheck and Active Response disabled. No FIM event or production record was created.
+- **BLOCKED — Collector evidence:** production Collector remains disabled; a genuine production event/policy needs scoped owner approval. Narrator, live VM lifecycle and overall M07–M14 owner acceptance are not run/pending. This supplement does not mark M07 accepted.
+
+## Production/current-source refresh — 2026-12-23 10:35 UTC
+
+- **PASS — Manager and external Agent:** Manager 4.14.11-1 and Windows Agent 4.14.11-1 are running; the owner wrapper reports `connected`, and the CA-verified Manager API confirms `<registered-windows-agent>=active`.
+- **PASS — source/runtime readiness:** production UI/API are running from current workspace source on loopback `5173/8000`; health, Swagger and 78-path OpenAPI pass. Production database is at `20261221_03`; workers (VM jobs, inventory sync, metrics and Collector) were disabled for this session. No migration or application-data write occurred.
+- **NOT RUN/BLOCKED:** no genuine production event was generated or ingested; the production Collector and policy remain disabled pending owner approval. Exact guest UFW state is not verified; no complete guest isolation claim. Real VM lifecycle and Narrator remain NOT RUN. M07 is not owner-accepted.
+
+## Live API gateway route guard — 2026-12-23 10:55 UTC
+
+- **PASS:** CA-verified TLS gateway returned 403 for forbidden `GET /agents/001/key` and 405 for `POST /agents`, using only a syntactically valid dummy bearer token. No key/body was printed and neither request was proxied as an application write.
+- This supplements the allowed Manager/Agent read checks; it does not enable Collector or prove the genuine event chain. M07 remains not owner-accepted.

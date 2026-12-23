@@ -55,3 +55,37 @@ No real alert/incident was created, no SQLite file was imported, no VM power sta
 ## Final integration recovery — 2026-12-21
 
 - **Pre-migration backup snapshot wrapper:** The first attempt used the application SQLAlchemy engine; its connect hook ran setup queries before `SET TRANSACTION`, so PostgreSQL rejected the late read-only snapshot mode. No dump remained and the database was unchanged. Switched to direct Psycopg, set `REPEATABLE READ READ ONLY` before queries, exported a snapshot and passed the same snapshot to `pg_dump`. Final archive passed `pg_restore --list` (320 entries), data-only stream validation to `NUL`, SHA-256 and restricted-ACL checks. It records 32 tables/125 rows at revision `20261219_02`; no restore or migration ran.
+
+## Final live integration continuation — 2026-12-23 16:31 UTC
+
+- Owner supplied the requested privileged-but-read-only UFW status; no firewall configuration changed. It confirms inbound host-only rules for ports 22/55000/1514/1515 and routed traffic disabled. Outbound NAT remains enabled.
+- Read-only HTTP checks confirmed production loopback 5173/8000 and guarded UAT 5177/8014. UAT is pinned to the isolated cyberlab_test schema at Alembic 20261221_03; no sign-in or write occurred.
+- A compact environment read of the pre-existing 8012 process failed because the diagnostic reader could not access/parse its environment. Its port and paired UI 5175 are listening, so they were not stopped or used. The separately launched 8014/5177 pair has a verified target and remains available.
+- Owner reports only dedicated Wazuh VM running; no RAM sample or VM action was performed. No production Collector, database, application records or Git history were changed.
+
+## Approved migration-credential recovery and Wazuh package-signature audit — 2026-12-23 16:47 UTC
+
+- A read-only check passed SQLAlchemy's postgresql+psycopg URL directly to psycopg.connect. Psycopg rejected the driver-qualified URL before establishing a connection, and its error text included the URL. No query or database write ran. The exposed credential was not in source or Git.
+- The owner explicitly approved rotation. Parsed the SQLAlchemy URL safely, verified the database/role/schema/loopback guard, changed only cyberlab_migrator's password, and updated both migration URLs in ignored backend/.env. New migration logins to cyberlab and cyberlab_test and runtime cyberlab_app logins passed. Production data and schema remained unchanged at 20261221_03. The new credential was never printed.
+- Verified the exact Manager DEB source archive without reinstalling it: pinned SHA-256 matched; gpgv accepted the embedded _gpgbuilder signature with the official Wazuh key fingerprint, and the signed hashes matched all three non-signature archive members. No guest dependency was installed; temporary guest signature materials were removed by the verifier.
+- One host resource sample showed 0.93 GiB free; the only running VM remains dedicated Wazuh VM. No new VM, service restart, network change, production Collector or event was performed.
+
+## Production authorization handoff — 2026-12-23 16:53 UTC
+
+- The approved production Collector restart was rejected before execution by the command execution policy. No environment flag or process changed, and no policy/event data was written.
+- The production policy page resolved to `/login`. No credentials were entered. Admin authentication needs owner takeover; after sign-in, resume only the already-approved policy and one-file event workflow.
+
+## Recovery path for backend restart policy denial — 2026-12-23 17:17 UTC
+
+- Agent-managed `Stop-Process`/`Start-Process` restart was rejected before execution. No workaround was attempted. Prepared `scripts/enable-production-wazuh-collector.ps1` for owner execution instead.
+- Helper syntax and `-WhatIf` passed. Its read-only guard verified the production DB target, and it identified only the tracked CyberLab backend listener; no live mutation occurred. Current Collector flag remains false and production health remains OK.
+- A temporary Python DB-guard source file from the first failed dry run remains in ignored `logs/`; it contains only read-only guard code, no credentials or data. Cleanup through the command tool was also policy-rejected, so it was left untouched. The corrected helper cleans its own temporary file; no temp guard remains in `backend`.
+- After owner runs the reviewed helper successfully, resume policy creation through the authenticated production UI and the single approved FIM marker. Do not repeat the DB/Manager/Agent checks that already passed.
+
+## Production Collector and FIM attempt — 2026-12-23 17:33 UTC
+
+- The guarded owner-run helper was executed: the production Collector flag is true, backend health is 200, and a read-only DB check confirms the expected `cyberlab/public` runtime connection. No foreground/frontend service restart or schema migration occurred in this verification.
+- The owner approved a temporary global rule-level-5 auto-incident policy and one benign FIM marker. The policy was created and then disabled; both policy actions appear in the audit table. Exactly one marker remains in the approved folder.
+- Collector checkpoint and agent status are healthy, but after about eight minutes strict pinned SFTP still finds no `/var/ossec/logs/alerts/alerts.json`; production alert/incident/notification counts remain zero. Do not rerun the event with additional marker files or label the chain PASS.
+- Owner's elevated Windows diagnostic confirms the expected realtime FIM path and healthy Agent. Manager status output confirms core processing daemons; final alert file metadata and `jsonout_output`/`log_format`/`log_alert_level` still need a clean read-only sudo command. Least-privilege Manager API `/manager/status` returns 403; no role privilege was broadened.
+- Temporary policy remains disabled, Collector remains enabled, and the marker is retained. Other open gates are Narrator, exact live VM lifecycle selection, downstream genuine-event validation, and uncommitted Git review.

@@ -11,7 +11,7 @@
 **Baseline trước thay đổi:** `7c9dba72ba2da793c4baa58a03b7adbedb7b030d`
 **Phân loại:** software verification đã chạy; schema migration production đã hoàn tất; live Wazuh integration và owner acceptance vẫn riêng biệt.
 
-> **Cập nhật hiện hành:** các snapshot có thời điểm 2026-12-18 bên dưới là bằng chứng lịch sử. TV-45–TV-49 ghi kết quả mới hơn. TV-47 ghi M07–M10 migration tới `20261218_03`; các migration additive M11/M12 về sau đưa production `cyberlab` tới `20261219_02`. Hai migration mới trong working tree (`20261221_01`/`02`) chưa được áp dụng. Wazuh guest/source chưa có quyền truy cập cần thiết; không có alert giả hoặc record security nào được ghi.
+> **Cập nhật hiện hành 2026-12-21 13:18 UTC:** các dòng TV-01–TV-50 lịch sử được giữ theo thời điểm thực thi. Read-only `backend\.venv\Scripts\python.exe -B -m app.tools.db_migrate --verify-head` xác nhận production `cyberlab` ở supported Alembic head `20261221_03`, không chạy migration. UI, Health API và OpenAPI trả 200; OpenAPI có 78 paths, listener loopback-only (TV-52). Wazuh Manager/Agent 4.14.11 package SHA-512 so với sidecars PASS (TV-51); GPG signature NOT RUN vì thiếu `gpg`/`gpgv`. Guest facts, Wazuh live health, collector trust và genuine event vẫn BLOCKED/NOT RUN; không có alert giả hoặc production record mới.
 
 ## Tổng hợp
 
@@ -26,6 +26,8 @@
 | ID | Phạm vi | Lệnh / thao tác | Kết quả thực tế | Trạng thái |
 |---|---|---|---|---|
 | TV-50 | Host resources and hypervisor state before next live gate | Read-only CIM RAM/CPU/disk; VMware `vmrun -T ws list`; VirtualBox `VBoxManage list runningvms`; Windows Wazuh service query. | At 2026-12-20 21:15:41 UTC: RAM free 5.68/15.19 GiB; CPU samples 11%, 9%, 22% (mean 14%); D: free 127.63 GiB; VMware and VirtualBox each report zero running VMs; Wazuh service count 0. No VM, service, database, network, package or Git state changed. Guest remains off because free RAM is below the 6 GiB preflight. | PASS — READ ONLY; GUEST START DEFERRED |
+| TV-51 | Official Wazuh 4.14.11 Ubuntu amd64 package SHA-512 | HTTPS download to `%TEMP%`; `Get-FileHash -Algorithm SHA512`; compare against official Manager/Agent `.sha512` sidecars. Manager package 642,427,378 bytes, Agent 13,673,850 bytes. | Both actual package hashes matched their official sidecars. Manager transfer reset at 584,991,892 bytes; confirmed HTTP byte-range support and resumed to full size. No package executed/installed. Host lacks `gpg`/`gpgv`, so embedded GPG signature verification was NOT RUN. Artifacts remain in `%TEMP%`, outside repository. | PASS — CHECKSUM MATCH; SIGNATURE NOT RUN |
+| TV-52 | Production loopback availability and API surface | Read-only GET UI, `/api/v1/health`, `/openapi.json`; `Get-NetTCPConnection` listeners on ports 5173/8000. | At 2026-12-21 13:07 UTC: all GETs HTTP 200; OpenAPI 78 paths; both listeners bind only `127.0.0.1`. This does not prove database connectivity or Wazuh operation. No write/migration. | PASS — LOOPBACK SMOKE |
 | TV-01 | Backend unit + PostgreSQL integration + RBAC + migration regressions | `cd backend; $env:PYTHONDONTWRITEBYTECODE='1'; .\.venv\Scripts\python.exe -m pytest -q` | Latest rerun at 22:39:11 UTC after preflight measured 6.99 GiB free RAM and 2.4% mean CPU; exit 0 in 34.97 s, 144 passed, 13 subtests passed, 1 Starlette/httpx deprecation warning. Tests enforce `cyberlab_test` and loopback/non-superuser roles; each workflow uses an isolated schema. No `cyberlab` migration/write. | PASS |
 | TV-01a | API latency sample | `pytest -q -s tests\test_m07_security_postgres.py::test_security_alert_list_api_latency_sample_is_below_roadmap_goal` | 30 isolated `GET /api/v1/security/alerts` requests through FastAPI TestClient + local PostgreSQL test schema; p50 21.11 ms, p95 35.18 ms, max 149.20 ms; exit 0. Not a live Wazuh/SFTP or ingest-lag measurement. | PASS — ISOLATED |
 | TV-01b | Incident persistence across app recreation | `pytest -q tests\test_m07_security_postgres.py::test_agent_asset_and_incident_api_workflow_has_rbac_audit_and_validation` | Targeted test passed (1 passed): a new FastAPI application and TestClient reauthenticated the isolated analyst against the same disposable PostgreSQL schema and read back metadata, status, assignment, alert link, and comment. No application database write. | PASS — ISOLATED |
@@ -74,7 +76,7 @@
 | TV-43 | Final host state after all diagnostics | Read-only VMware/VBox running-list queries, VBox Kali machine state, CIM RAM, PostgreSQL/VBoxSDS service status and app-port listener query. | VMware running list 0; VirtualBox running list 0; Kali VMState=saved; 7.22 GiB free RAM; PostgreSQL and VBoxSDS Running; no Wazuh Windows service; app ports 8000/5173 closed. No new state change. | PASS — FINAL STATE |
 | TV-44 | Current read-only hypervisor/service recheck and ticket evidence reconciliation | `VBoxManage --version`, `showvminfo --machinereadable`, `list runningvms`, VMware `vmrun -T ws list`, loopback listener/service/RAM query; no start/stop command. | VBoxManage 7.2.20r175154, showvminfo and inventory commands exit 0; Kali VMState=saved (state timestamp 23:17:42 UTC); both providers report zero running VMs. RAM 7.18 GiB; PostgreSQL 18 Running on `127.0.0.1`/`::1`; app ports 8000/5173 closed; Wazuh absent. VBoxSDS appeared Stopped in the initial sample and Running (Manual) in the final sample after the CLI reads; no explicit service control or VM power command was issued. M09-010 and M10-003 software tests already have PASS evidence, so their ticket headers were reconciled to VERIFIED; live/owner gates unchanged. | PASS — READ ONLY / DOCUMENTATION RECONCILIATION |
 | TV-45 | M07–M10 test migration and backend regression before application migration | From `backend`: `.venv\Scripts\python.exe -B -m app.tools.db_migrate --target test`; then sequential full `pytest -q` with RAM/CPU preflight. | Test migration reached `20261218_03` in a temporary schema inside `cyberlab_test`; full suite `144 passed, 1 warning, 13 subtests passed` in 34.56 s, exit 0. No schema/data in `cyberlab` touched by these test commands. | PASS |
-| TV-46 | Fresh pre-migration backup and archive validation | `pg_dump --format=custom` using local `cyberlab_migrator`; output placed outside repo in ACL-restricted `%LOCALAPPDATA%\CyberLab\backups`; then `pg_restore --list`. | Backup `cyberlab_pre_m07_m10_20261219T041945Z.dump`, 59,813 bytes; `pg_restore --list` returned 149 entries; SHA-256 `21845cd661467ddcda97bf96baa0d4018ec5aac0df69943e7b3eb84149aaaf1e`. Directory ACL grants only HUNGPHAM\Admin, SYSTEM and Administrators. Credential was passed only in child process environment and never printed. | PASS |
+| TV-46 | Fresh pre-migration backup and archive validation | `pg_dump --format=custom` using local `cyberlab_migrator`; output placed outside repo in ACL-restricted `%LOCALAPPDATA%\CyberLab\backups`; then `pg_restore --list`. | Backup `cyberlab_pre_m07_m10_20261219T041945Z.dump`, 59,813 bytes; `pg_restore --list` returned 149 entries; SHA-256 `21845cd661467ddcda97bf96baa0d4018ec5aac0df69943e7b3eb84149aaaf1e`. Directory ACL grants only <WINDOWS_ACCOUNT>, SYSTEM and Administrators. Credential was passed only in child process environment and never printed. | PASS |
 | TV-47 | Apply M07–M10 additive migrations to existing application database | `.venv\Scripts\python.exe -B -m app.tools.db_migrate --target app`; owner instruction on 2026-12-19 authorized resolution of blocked in-scope work. | Upgraded `cyberlab` from `20261218_01` through `20261218_02` to `20261218_03`; exit 0. Read-only post-check: original 16 table row counts exactly match pre-migration baseline (users 3, sessions 4, audit_logs 27, VMs 4, jobs 2, others as recorded in verification); all 10 new M07–M10 tables are empty. Eight runtime privilege groups pass, including append-only history/comments, immutable raw alert evidence and no runtime DDL/ownership/inherited grants. No SQLite import or alert/incident/policy row inserted. | PASS — SCHEMA MIGRATION / ROW PRESERVATION |
 | TV-48 | Application migration idempotency and live head verification | Re-ran `.venv\Scripts\python.exe -B -m app.tools.db_migrate --target app`, then `--verify-head`. | Repeated migration completed at head with no revision upgrade; read-only verifier reports supported Alembic head `20261218_03`; both exit 0. | PASS |
 | TV-49 | Local application launch and authenticated-route boundary smoke | `powershell -ExecutionPolicy Bypass -File .\scripts\start.ps1`; GET UI, Swagger, Health and unauthenticated protected APIs. | Startup exit 0. UI `http://127.0.0.1:5173/`, Swagger `http://127.0.0.1:8000/docs`, Health `http://127.0.0.1:8000/api/v1/health` return 200/`ok`. `/api/v1/security/agents`, `/api/v1/security/alerts`, `/api/v1/incidents`, `/api/v1/policies` return 401 without session. No data mutation. Backend/frontend left running for owner UAT. | PASS — LOCAL SMOKE; AUTHENTICATED UAT NOT RUN |
@@ -91,12 +93,92 @@
 | TV-B03 | Ingest alert thật vào ứng dụng | BLOCKED: chưa có CA/host key/reader credential hoặc source file; collector vẫn disabled mặc định. | Cấu hình secret cục bộ sau khi được duyệt; chạy một poll giới hạn, đối chiếu một alert nguồn thật, checkpoint, dedup và resume sau restart. |
 | TV-B04 | Migrate M07–M10 lên `cyberlab` và thử nghiệm CRUD thật | Migration portion PASS at TV-46/47/48: `cyberlab` is at `20261218_03`, old row counts preserved, new tables empty and grants verified. Real CRUD portion BLOCKED: no authenticated Admin/analyst session was available and there is no genuine alert/source; no policy/incident/alert row was created. | After guest/source access, owner signs in locally; exercise only a genuine source-backed workflow. Do not seed an incident or alert to make this gate pass. |
 | TV-B05 | Browser owner UAT cho dữ liệu alert/incident/policy thật | NOT RUN. App now starts successfully; UI/Swagger/Health return 200 and unauthenticated endpoints return 401. No authenticated session was used in this run, and production tables are empty with no Wazuh source. | Owner signs in at `http://127.0.0.1:5173` locally to review actual empty states now. Complete data workflow only after TV-B01–03 produces one genuine alert; follow `OWNER-UAT.md`. |
-| TV-B06 | Screen-reader thực tế | NOT RUN. Đã khởi chạy `C:\Windows\System32\Narrator.exe`; Windows liệt kê tiến trình Narrator và cửa sổ ứng dụng, nhưng CUA trả `Accessibility state unavailable for window 2099906`. Thử ghi âm hệ thống để xác nhận lời đọc bị từ chối với `Computer audio recording requires a model that supports audio input`. Vì vậy không có bằng chứng lời nói hoặc xác nhận Narrator đọc đúng; không đánh đồng accessibility tree/keyboard với screen-reader. Trang login ẩn danh chỉ được đọc qua cây trợ năng, không nhập thông tin, gửi auth hay ghi DB. Sau phép thử, `Ctrl+Windows+Enter` đóng Narrator và tiến trình không còn xuất hiện khi xác minh bằng PowerShell. | Điều kiện còn thiếu: phiên công cụ hỗ trợ audio input hoặc owner kiểm tra trực tiếp Narrator trên desktop. Thực hiện login page trước, sau đó (khi live schema/UAT sẵn sàng) agent, alert, incident, policy, dialog, loading/error; ghi lại thứ tự focus, tên/role/state được đọc và kết quả. Cần người dùng thực hiện hoặc cung cấp phiên kiểm tra có hỗ trợ âm thanh; không có thay đổi mã nào có thể khắc phục giới hạn công cụ này. |
+| TV-B06 | Screen-reader thực tế | NOT RUN. Đã khởi chạy `[đường dẫn cục bộ đã lược khỏi bản public]`; Windows liệt kê tiến trình Narrator và cửa sổ ứng dụng, nhưng CUA trả `Accessibility state unavailable for window 2099906`. Thử ghi âm hệ thống để xác nhận lời đọc bị từ chối với `Computer audio recording requires a model that supports audio input`. Vì vậy không có bằng chứng lời nói hoặc xác nhận Narrator đọc đúng; không đánh đồng accessibility tree/keyboard với screen-reader. Trang login ẩn danh chỉ được đọc qua cây trợ năng, không nhập thông tin, gửi auth hay ghi DB. Sau phép thử, `Ctrl+Windows+Enter` đóng Narrator và tiến trình không còn xuất hiện khi xác minh bằng PowerShell. | Điều kiện còn thiếu: phiên công cụ hỗ trợ audio input hoặc owner kiểm tra trực tiếp Narrator trên desktop. Thực hiện login page trước, sau đó (khi live schema/UAT sẵn sàng) agent, alert, incident, policy, dialog, loading/error; ghi lại thứ tự focus, tên/role/state được đọc và kết quả. Cần người dùng thực hiện hoặc cung cấp phiên kiểm tra có hỗ trợ âm thanh; không có thay đổi mã nào có thể khắc phục giới hạn công cụ này. |
 | TV-B07 | Commit/push | NOT RUN. The later owner approval covers 17 files, 2 commits and push to `feature/m07-wazuh`; the present 71-path working tree is on `feature/final-live-integration`, so the authorization does not cover current files or branch. | Review and present the exact current path set, commit plan, branch and push target for approval before any staging or Git write. Preserve ancestry; no merge, force-push or history rewrite. |
 | TV-B08 | CyberLab VM Start button against a real VirtualBox guest | BLOCKED: the authenticated CyberLab job/API path requires a local authenticated session and changes a real VM plus job/audit records. Kali is saved, not powered off; no action was run during this continuation. | No credential was available to the unattended session. Local owner signs in and runs an explicitly chosen lifecycle acceptance action from the UI; verify job/audit/provider state and shut down gracefully from the guest. Preserve Kali's saved state until selected. |
+
+## Wazuh bootstrap regression — 2026-12-22 03:05 UTC
+
+| Case | Command/verification | Actual | Status |
+|---|---|---|---|
+| WZ-BT-01 | `backend\\.venv\\Scripts\\python.exe -B -m unittest discover -s scripts\\tests -v` | 20 tests, all `ok`; exit 0 | PASS |
+| WZ-BT-02 | PowerShell parser AST and extracted `Protect-PrivateKeyAcl` helper against the dedicated local key | No parse errors; helper applied and verified protected DACL for current account/SYSTEM only | PASS |
+| WZ-BT-03 | `wsl.exe --exec bash -n /mnt/d/CyberLab/scripts/wazuh-manager-first-boot.sh` | Exit 0 | PASS |
+| WZ-BT-04 | `provision-wazuh-manager.ps1` without `-Apply`, using verified guest/interface values | Local package, host-key and adapter preflight passed; no SSH connection or guest command is issued by this mode | PASS |
+| WZ-LV-01 | Host TCP read-only probes to guest 22 and 55000 | 22 reachable; 55000 closed | PARTIAL (reachability only) |
+| WZ-LV-02 | Pinned SSH public-key authentication | Rejected by guest; no credential fallback attempted | BLOCKED |
+| WZ-LV-03 | Manager/SFTP/API/Collector live behavior | No guest mutation was executed | NOT RUN |
+| WZ-LV-04 | Genuine event to PostgreSQL and UI | No Wazuh Manager or Agent is active | NOT RUN |
 
 ## Cảnh báo / lỗi còn biết
 
 - Pytest hiện phát một `StarletteDeprecationWarning`: dùng `httpx` với `starlette.testclient` sẽ bị deprecate; không ảnh hưởng exit code. Đánh giá nâng cấp tương thích dependency ở một ticket riêng, không thay package trong đợt xác minh này.
 - Một lệnh chẩn đoán read-only ban đầu đưa URL SQLAlchemy `postgresql+psycopg://` trực tiếp cho Psycopg; Psycopg yêu cầu scheme `postgresql://`. Đã đổi scheme trong tiến trình kiểm tra, sau đó truy vấn `cyberlab` thành công ở transaction `READ ONLY`. Không in/lưu URL và không có thao tác ghi.
 - Các trạng thái PASS trên PostgreSQL/fake adapters là software evidence; không chứng minh trạng thái nguồn Wazuh hoặc dữ liệu live.
+
+## Wazuh runtime and targeted regression — 2026-12-22 04:42 UTC
+
+| Check | Result | Evidence |
+|---|---|---|
+| PostgreSQL + Wazuh backend regression | PASS | `cd backend; .\.venv\Scripts\python.exe -m pytest tests\test_wazuh_parser.py tests\test_m07_security_postgres.py -q` → 58 passed, one existing Starlette/httpx deprecation warning. Tests guard both DB URLs to `cyberlab_test`, distinct runtime/migration roles, and isolated schemas. |
+| Wazuh provisioning/gateway tests | PASS | `py -3 -B -m unittest discover -s scripts\tests -v` → 28 passed. |
+| Ruff / helper syntax | PASS | Ruff check on changed Wazuh integration/helper/tests; backend venv Python `py_compile` on three helper scripts. |
+| Wazuh API read | PASS | Real CA-verified TLS client accepted Wazuh 4.14.11; only agent `000:active` was reported. |
+| Wazuh SFTP source read | PASS | Host-key-pinned read of generation/metadata only; file size `1,139,429`, `0` payload bytes, initial existing history skipped. |
+| Genuine FIM → production DB → UI chain | BLOCKED | Collector worker remains disabled; no FIM event or DB row was created. Requires scoped live-event/production-ingestion approval and external endpoint gate. |
+
+No fixture was presented as live alert evidence. Production `cyberlab` was verified at Alembic head `20261221_03` with read-only `--verify-head` only.
+
+## Guest live inventory — 2026-12-22 04:49 UTC
+
+| Check | Result | Evidence |
+|---|---|---|
+| Pinned SSH identity | PASS | Key-only authentication with strict alias `cyberlab-wazuh`; no password fallback. |
+| Guest OS/resources/storage | PASS | Ubuntu Server 24.04.5 x86_64; 3,204,030,464 bytes available RAM; root/`/var/ossec` has 46,479,396,864 bytes available. |
+| Manager/gateway units | PASS | `wazuh-manager.service` and `cyberlab-wazuh-api-gateway.service` active. |
+| Component placement | PASS | Manager 4.14.11-1 installed; no separate Agent, Indexer, Dashboard or Filebeat. Built-in agent `000:active`. |
+| Listener binding | PASS | 1514 VMnet1, 55000 VMnet1, 55001 loopback, no 1515 listener. This is not a firewall-policy check. |
+| Current UFW rules | NOT RUN | `sudo -n ufw status verbose` requires guest sudo authentication. Previous privileged policy evidence is retained; no rule was changed. |
+
+## Host-only port probe — 2026-12-22 04:54 UTC
+
+| Port | Result from Windows | Interpretation |
+|---:|---|---|
+| 22 | Reachable | Guest SSH over VMnet1 |
+| 1514 | No response | Agent listener is not reachable through the current firewall baseline |
+| 1515 | No response | No enrollment listener |
+| 55000 | Reachable | Host-only read-only API gateway |
+| 55001 | No response | Raw API remains guest-loopback-only |
+
+Only TCP handshakes were attempted; no API/SSH payload was sent to 1514, 1515 or 55001. FIM config is not readable by the non-privileged SSH account and remains NOT RUN.
+
+## Regression and genuine UAT supplement — 2026-12-22 05:44 UTC
+
+| Case | Command / verification | Actual result | Status |
+|---|---|---|---|
+| WZ-REG-01 | `cd backend; .\.venv\Scripts\python.exe -m pytest tests\test_wazuh_parser.py tests\test_m07_security_postgres.py -q` | **59 passed**, one existing Starlette/httpx deprecation warning, 14.73 s. New regression maps Wazuh manager agent `000` year-9999 `lastKeepAlive` to `None` and keeps normal UTC timestamps. Tests use guarded `cyberlab_test` and isolated schemas. | PASS |
+| WZ-REG-02 | `.\.venv\Scripts\ruff.exe check app\integrations\wazuh.py tests\test_wazuh_parser.py`; `python -m py_compile` for both files | Ruff clean; bytecode compilation exit 0. | PASS |
+| WZ-LIVE-01 | Pinned/TLS-verified Wazuh Manager and read-only SFTP; one FIM event through Collector into isolated schema `m12_test_164f760d21a644baa506437ee4b6ab8a` | Genuine Manager-local benign event 562/rule 554 persisted once. API verifier PASS for Dashboard, alert detail, linked incident, notification, auto-create audit and both CSVs. Policy disabled after verification; production `cyberlab` was not written. | PASS — ISOLATED LIVE UAT |
+| WZ-LIVE-02 | Read-only guest cleanup/restart verification | Original Manager config hash restored; test marker removed; Manager active; 1514 and 55000 on VMnet1, 55001 loopback, no 1515. | PASS |
+| WZ-BLOCK-01 | Windows external Agent | Signature/hash verified; installation needs an elevated Windows Administrator token and narrow guest allowlist/enrollment approval. No installation or enrollment was attempted. | BLOCKED |
+| WZ-BLOCK-02 | Production Collector ingestion | UAT data remains isolated; production Collector was not enabled and `cyberlab` remains at `20261221_03`. Exact production one-event ingest approval is still missing. | BLOCKED |
+| WZ-NOTRUN-01 | Spoken screen reader and real VM lifecycle | No compatible audio capture; no exact VM action/approval. | NOT RUN |
+
+## Wazuh Agent connection and focused regression — 2026-12-23 10:44 UTC
+
+| Check | Command / evidence | Actual result | Status |
+|---|---|---|---|
+| WZ-LIVE-03 | Owner-run `scripts/stage-and-install-wazuh-windows-agent.ps1`; independent current-source `WazuhManagerAPI.list_agents()` with configured CA verification | Agent `<registered-windows-agent>` 4.14.11-1, WazuhSvc Running/connected, Manager v4.14.11; independent Manager API returned 2 agents and target status active. FIM scope remains the approved test directory. MSI not rerun; no test event. | PASS |
+| WZ-REG-03 | `cd backend; .\\.venv\\Scripts\\python.exe -m pytest tests\\test_wazuh_parser.py -q` | 32 passed. | PASS |
+| WZ-REG-04 | `python -m pytest scripts\\tests\\test_wazuh_manager_enrollment.py scripts\\tests\\test_wazuh_manager_configure.py scripts\\tests\\test_wazuh_api_readonly_gateway.py scripts\\tests\\test_provision_wazuh_api_collector.py scripts\\tests\\test_configure_local_wazuh_env.py -q` from repo root | 40 passed, 23 subtests passed. | PASS |
+| WZ-REG-05 | `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\\tests\\test_wazuh_windows_agent_config.ps1` and `...test_wazuh_windows_agent_diagnostic.ps1` | Both scripts passed; config test uses a unique temporary directory and removes it. | PASS |
+| WZ-LIVE-04 | Production Collector and database check | Collector remains disabled; no production policy, checkpoint, alert, incident, notification, audit row or CSV was created. | NOT RUN — owner approval required |
+
+## Live Wazuh gateway security check — 2026-12-23 10:55 UTC
+
+| Check | Request | Actual result | Status |
+|---|---|---|---|
+| WZ-LIVE-05 | TLS-verified GET `/agents/001/key` with a syntactically valid dummy bearer | HTTP 403; forbidden route was not proxied. No key or body was printed. | PASS |
+| WZ-LIVE-06 | TLS-verified POST `/agents` with no body | HTTP 405; write method was refused by the gateway. | PASS |
+
+These live checks validate only gateway route/method guards; they do not change Wazuh, CyberLab DB or Collector state.

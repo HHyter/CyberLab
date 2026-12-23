@@ -1,10 +1,16 @@
 # Browser UAT — tiến độ và evidence
 
-**Cập nhật:** 2026-12-20 16:52 UTC
+**Cập nhật:** 2026-12-23 15:45 UTC
 
-**Trạng thái:** IN PROGRESS; chưa phải nghiệm thu owner.
+**Trạng thái:** IN PROGRESS; chưa phải nghiệm thu owner. Current-source isolated UAT UI/API at `127.0.0.1:5175/8012` return HTTP 200; the UAT database target/schema remains `cyberlab_test` / `m12_test_164f760d21a644baa506437ee4b6ab8a` at revision `20261221_03`, with workers/Collector disabled. Existing role, dialog, CSV, simulation, keyboard and responsive PASS evidence is retained without repetition. Actual Narrator speech remains NOT RUN.
 
-**Git baseline:** `2b0de0152915dfd28a9f9b8ce2286cf71a2812d9` trên `feature/m07-wazuh`.
+**Current integration baseline:** `bcc9ca135613831267b81edbfb3e8b52105a03aa` trên `feature/final-live-integration`. Historical browser entries below retain their own recorded targets and dates; they are not silently attributed to a different source build.
+
+**Runtime refresh — 2026-12-23 15:45 UTC:** production API/UI `8000/5173` and isolated UAT API/UI `8012/5175` return HTTP 200 and bind loopback only. The UAT pair is the currently available manual Browser UAT target. Browser actions were not repeated in this refresh. Owner's Narrator listening and focus-return observation remain the only human-only accessibility evidence; report actual spoken output before marking it PASS.
+
+**Computer Use check — 2026-12-23 15:53 UTC:** app enumeration found Chrome open on a page unrelated to CyberLab. No window activation, navigation, typing, login or app mutation was attempted. The frontend has no Playwright/Cypress E2E dependency or browser-test files; no package was installed. Previously recorded Browser PASS evidence remains in force; actual Narrator speech still needs owner listening.
+
+**Read-only refresh — 2026-12-23 08:37 UTC:** direct test-URL guard confirms current UAT database `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, roles `cyberlab_app`/`cyberlab_migrator` (both non-superuser), and four existing users. A temporary in-app tab reached `/login`; no credentials or login form were submitted. Existing PASS browser assertions were not repeated. Narrator speech remains NOT RUN and requires human listening or compatible audio capture. Older UAT table rows below retain their dated historical schema and counts.
 
 ## Môi trường cô lập
 
@@ -108,7 +114,7 @@ Owner đã mở Chrome Incognito riêng tại cổng `5174` và tự đăng nh�
 
 ## Thao tác UAT còn cần người dùng
 
-1. **Screen reader (NOT RUN):** Thiếu audio-input tương thích cho automation: lần gọi `cua.computer.start_audio_recording({max_duration_ms:8000})` bị từ chối vì model hiện tại không hỗ trợ audio input; Narrator window cũng không cung cấp accessibility state. Frontend hiện không có axe-core/Playwright/Cypress để tạo automated accessibility scan; không được suy diễn PASS từ unit tests hoặc AX tree. Cần owner nghe trực tiếp hoặc môi trường có audio-input. Procedure: trên UAT `http://127.0.0.1:5174/users`, bật Narrator, mở Notifications, xác nhận lời đọc accessible name, `Live updates connected`, `No notifications yet`; Tab rồi Escape và xác nhận focus về Notifications. Ghi chính xác kết quả; không chia sẻ password/cookie. Không còn bước keyboard-route nào cần người dùng thực hiện.
+1. **Screen reader (NOT RUN):** Thiếu audio-input tương thích cho automation: lần gọi `cua.computer.start_audio_recording({max_duration_ms:8000})` bị từ chối vì model hiện tại không hỗ trợ audio input; Narrator window cũng không cung cấp accessibility state. Frontend hiện không có axe-core/Playwright/Cypress để tạo automated accessibility scan; không được suy diễn PASS từ unit tests hoặc AX tree. Cần owner nghe trực tiếp hoặc môi trường có audio-input. Procedure: trên UAT `http://127.0.0.1:5176/users`, bật Narrator, mở Notifications, xác nhận lời đọc accessible name, `Live updates connected`, `No notifications yet`; Tab rồi Escape và xác nhận focus về Notifications. Ghi chính xác kết quả; không chia sẻ password/cookie. Không còn bước keyboard-route nào cần người dùng thực hiện.
 
 ## Current-source continuation attempt — 2026-12-20 20:47 UTC
 
@@ -127,3 +133,123 @@ Owner đã mở Chrome Incognito riêng tại cổng `5174` và tự đăng nh�
 
 - `list_apps()` returned one Chrome window. `sky.activate_window()` returned `failed to activate captured window`; after refreshing app/window selection, the same error repeated.
 - Per Computer Use recovery guidance, stopped after the single refresh/retry. No browser navigation, click, typing, login or application request was sent. Current-source Operator/Viewer assertions remain NOT RUN. This evidence does not prove the desktop is locked; activation failed.
+
+## Current-source UAT rerun and authentication regression — 2026-12-21 12:27 UTC
+
+- The active UAT instance used current source at Alembic head `20261221_03`, a dedicated disposable schema in `cyberlab_test`, and loopback API/UI ports `8012/5175`. Worker, provider inventory sync, host metrics sampler, and Wazuh collector were disabled. No request targeted production `cyberlab`.
+- Current-source role assertions from this UAT run: Admin user/role navigation and protected views; Analyst/Operator/Viewer menu and protected-route behavior; denied `GET /api/v1/users` for non-admin roles; Reports CSV download; metadata-only simulation; session persistence and logout; notification empty state. Existing 390px responsive and 16-route keyboard evidence remains recorded above. Spoken screen-reader output is still NOT RUN.
+- **Regression found:** on the isolated browser, a successful `POST /api/v1/auth/login` and authenticated `GET /api/v1/auth/me` left the UI at `/login`; revisiting `/login` then redirected to Dashboard. No production account/session was used.
+- **Fix:** `frontend/src/App.jsx` now uses an auth-generation guard so a stale initial session request, previous login, or expiry cannot overwrite a newer login. `frontend/src/services/api.js` lets the session probe handle its own `401` without dispatching the global session-expired event; this preserves global expiry behavior for ordinary protected requests. Added a regression test for a session-probe `401`.
+- **Browser verification after fix:** Admin signed out and signed in again in the isolated UAT browser. The URL moved directly to `/dashboard`, and the Dashboard heading/summary rendered without manually refreshing or revisiting `/login`. Backend access log showed the login and subsequent session profile requests returned 200.
+- **Automated checks after fix:** `npm test` 61/61 PASS; `npm run lint` PASS; `npm run typecheck` PASS across the full JSX/JavaScript source; `npm run build` PASS (1,619 modules). No dependency or lockfile changes.
+- Stopped only task-owned UAT processes on ports `8012/5175` after browser verification. The isolated test schema remains in `cyberlab_test`; no fixture or UAT record was copied to production. Production services on `8000/5173` were left running.
+
+## Acceptance evidence recheck — 2026-12-22 04:42 UTC
+
+- No browser workflows were repeated because the latest current-source run already has PASS evidence for the role matrix, login/logout/session, safeguards, CSV, notifications, metadata-only simulations, keyboard/focus and responsive 390px coverage.
+- Frontend regression evidence remains 61/61 tests, lint, full JSX/JavaScript typecheck and build PASS from the latest recorded run. This checkpoint reran backend Wazuh/DB tests only; it did not run a new browser session.
+- **NOT RUN:** spoken screen-reader output. AX snapshots and keyboard focus tests do not verify speech, and the available computer-use session has no compatible audio input. A human listening check is still required for that assertion.
+- No test or fixture data was copied into production. No Wazuh alert/notification was fabricated.
+
+## Live Wazuh event API integration supplement — 2026-12-22 05:44 UTC
+
+- This supplement is API evidence, not a new browser session. The current-source API was temporarily started on loopback 8012 with a schema guard for `cyberlab_test`; matching Vite UI on 5175 was stopped after verification. Existing browser PASS coverage above was not repeated.
+- With the Collector enabled, a genuine Manager-local FIM event (alert 562/rule 554) was confirmed through Dashboard API, alert detail, incident linkage, notification, audit and CSV endpoints. All checks PASS. Data stayed in the isolated test schema.
+- The backend detail regression caused by agent `000` year-9999 timestamp is fixed; targeted suite 59/59 PASS with one pre-existing deprecation warning. Actual browser screen-reader speech remains NOT RUN.
+- Test policy disabled, temporary file removed, Manager configuration restored, UAT processes stopped. Production database and existing production UI/API processes were not changed.
+
+## Current-source browser target recheck — 2026-12-22 06:31 UTC
+
+- Computer Use `sky.list_apps()` and `sky.list_windows()` returned VMware Workstation and File Explorer, with no browser window available. Current-source UAT ports 5175/8012 are not listening; production 5173/8000 and older UAT 5174/8011 remain active on loopback.
+- I did not launch Chrome with the owner profile, restore saved tabs/cookies, log in, or send UI input. The current-source role/session/CSV/simulation run from 2026-12-21 at 8012/5175 remains evidence for those assertions; this check did not repeat it or resolve the remaining M12-012 assertions. Spoken screen-reader acceptance remains **NOT RUN** until an isolated browser target plus suitable audio input or an owner listening check is available.
+## Current-source UAT — 2026-12-22 15:27 UTC
+
+- Target cô lập: frontend `127.0.0.1:5175`, backend `127.0.0.1:8012`; health, OpenAPI và UI trả HTTP 200. Startup guard xác nhận PostgreSQL database `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, Alembic `20261221_03`; collector disabled. Không ghi vào `cyberlab`.
+- **PASS — Admin:** login thành công và vào Dashboard; Users/Roles hiển thị theo quyền.
+- **PASS — Analyst:** login; Users API/direct Roles bị từ chối đúng RBAC; nav giới hạn; Reports mở được và chỉ có Assets CSV.
+- **PASS — Operator:** login; nav giới hạn và Reports/Assets CSV khả dụng theo vai trò.
+- **PASS — Viewer:** login; protected denial ở Reports/Users; dashboard, notification empty state và session persistence qua reload.
+- Lỗi phát hiện: sau login 200, profile 200 nhưng app điều hướng về `/login` vì route được xem là hợp lệ. Đã thêm `resolvePostLoginPath()` để route login về Dashboard và giữ protected deep link hợp lệ; đồng thời ngăn stale 401 probe kết thúc phiên mới. Targeted evidence: 62/62 frontend tests, lint, typecheck, build PASS; backend parser regression 30 PASS.
+- **NOT RUN:** xác nhận Narrator nói ra nội dung bằng tai người dùng. AX tree/keyboard không thay thế kiểm tra speech. Owner có thể kiểm tra trên trang Dashboard đang mở: bật Narrator, focus nút Notifications, mở panel, xác nhận tên nút, “Live updates connected” và “No notifications yet”; Tab qua các control, nhấn Escape và xác nhận focus trở lại nút mở panel.
+- **BLOCKED:** production Wazuh event chain (Collector disabled và chưa có phê duyệt ghi event live). Không tạo fixture/giả alert và không sao chép dữ liệu UAT sang production.
+
+## Notification center keyboard/focus review — 2026-12-22 16:54 UTC
+
+- **Target:** current-source UAT Dashboard at `127.0.0.1:5175`; this remains the isolated `cyberlab_test` UAT process/schema recorded above, not production `cyberlab`.
+- **PASS:** notification trigger exposed the accessible name `Notifications, 1 unread`; opening the panel showed `Live updates connected`, a labelled severity combobox, labelled Sound checkbox, Close and Mark all as read controls, and one existing UAT alert. Unread count stayed at 1; no read/clear action was activated.
+- **PASS:** keyboard traversal reached Close notifications, Minimum severity, Sound, Mark all as read and the alert row in DOM order. Escape closed the panel and returned focus to the Notifications trigger.
+- **NOT RUN:** actual Narrator speech remains unverified. Narrator was launched, but Computer Use audio capture returned `Computer audio recording requires a model that supports audio input`; an accessibility tree cannot establish spoken output. Owner listening is still required for this final assertion.
+
+## Current-source dashboard and UAT target recheck — 2026-12-22 17:15 UTC
+
+- Opened the isolated current-source dashboard at `http://127.0.0.1:5175/dashboard` in a temporary in-app browser tab. The Dashboard loaded under the existing UAT Admin session; no form or state-changing control was used.
+- **PASS — database target and role separation:** a read-only connection check confirmed loopback PostgreSQL database `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, Alembic revision `20261221_03`, non-superuser runtime role and a separate migration role. Runtime-role access to `alembic_version` was denied as intended; the revision was read through the migration role. No data was written.
+- **PASS — current-source dashboard render:** persisted UAT summary and navigation rendered; browser console had zero errors/warnings. UAT records displayed here are not production or live-event evidence. Notification/unread or other application state was not modified.
+- Narrator speech remains **NOT RUN**; no audio recording or human listening evidence was obtained in this check.
+
+
+## Current-source availability check — 2026-12-22 17:47 UTC
+
+The current-source UI responds at `http://127.0.0.1:5175/` (HTTP 200); its API at `http://127.0.0.1:8012/api/v1/health` returns HTTP 200 and OpenAPI has 78 paths. Both listeners bind to `127.0.0.1`. A separate read-only DB guard verified the current UAT schema and revision `20261221_03`; no browser action or database write occurred in this refresh. Existing alert records/checkpoint are historical test state and are not counted as a new live event. Actual Narrator speech remains NOT RUN.
+
+## Current-source Admin smoke and 390px layout — 2026-12-23 05:22 UTC
+
+- The guarded current-source UAT startup passed for `cyberlab_test` schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, Alembic `20261221_03`, Collector disabled and VM-job worker off. UI/API were available on `127.0.0.1:5175` / `127.0.0.1:8012`.
+- Admin login reached `/dashboard`; the dashboard and navigation rendered. At viewport width 390 CSS px, document width was 375 px and horizontal scroll was absent. Sign out returned to `/login`.
+- This is a narrow current-source smoke check, not a rerun of prior role, CRUD, CSV, dialog, or notification assertions. Existing alert and incident rows shown by the UAT database are not evidence of a new production event. Narrator spoken output remains NOT RUN.
+
+## Current-source UAT schema correction and browser lock — 2026-12-23 06:05 UTC
+
+- A read-only inspection of the previously running API process environment showed that `8012` used `cyberlab_test` but had no PostgreSQL `search_path` override; an authenticated connection therefore selected `public`. That pair was disqualified for further UAT writes, and its exact project Uvicorn/Vite processes were stopped. Ports `8012/5175` are closed.
+- A guarded replacement is running on loopback API/UI `8013/5176`. Pre-start checks verified `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, Alembic `20261221_03`, distinct non-superuser runtime/migration roles and runtime table access with that schema selected. The live API process environment was checked: database target and `PGOPTIONS` match; job, Wazuh Collector and resource metrics workers are disabled. UI root and proxied health return 200; OpenAPI has 78 paths.
+- Computer Use captured the Windows lock screen asking for the owner PIN. No PIN was entered and no browser input was sent. **BLOCKED:** interactive Browser UAT must wait until the owner unlocks Windows. Use `http://127.0.0.1:5176/` after unlock; do not use the retired `5175/8012` pair.
+- No UAT login, session, event, or application record was written in this check. Narrator speech remains NOT RUN.
+
+## UAT availability and locked desktop refresh — 2026-12-23 06:17 UTC
+
+- Read-only checks reconfirmed UAT API `8013` health `ok`, UI `5176` HTTP 200, OpenAPI 78 paths; `8012/5175` remain closed.
+- Computer Use re-observed Chrome with the Windows PIN lock screen in front. No click, typing, login, or session change was made. Browser acceptance still needs the owner to unlock the desktop.
+- Windows `WazuhSvc` and `VMAuthdService` remain Stopped; `vmrun list` returns zero VMs. No owner-run elevated diagnostic or VM helper output has arrived.
+
+## Browser automation retry — 2026-12-23 06:21 UTC
+
+- The isolated UAT endpoints remain available: `http://127.0.0.1:5176/` and `http://127.0.0.1:8013/api/v1/health` both returned HTTP 200.
+- Computer Use enumerated one Chrome window, but activation failed twice with `failed to activate captured window`. The documented retry limit was reached, so no click, keystroke, login, or other browser action was attempted. No Browser Use connector or installed Playwright/Puppeteer package is available in this workspace.
+- Interactive assertions and Narrator speech remain **NOT RUN**. The frontend has no Playwright/Puppeteer dependency and no Browser Use connector is exposed. Owner can continue UAT manually at `http://127.0.0.1:5176/`; the current pair was previously verified against the isolated `cyberlab_test` schema, and the old `5175/8012` pair must not be used.
+
+## Current UAT target guard and browser state — 2026-12-23 06:43 UTC
+
+- **PASS — current process target evidence (read-only):** backend listener `127.0.0.1:8013` is the project virtualenv Uvicorn process. Its parent launch command checks the test URL host/database (`127.0.0.1` / `cyberlab_test`), sets `PGOPTIONS` to schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, disables job/Collector/metrics workers and binds loopback. A direct SQL read-only query returned `database=cyberlab_test`, the expected schema and runtime role `cyberlab_app`; UI/API returned 200. No database write occurred.
+- **BLOCKED — browser control:** fresh Chrome observation showed `chrome://profile-picker/`, not the CyberLab page. Guest Mode click failed with exact error `failed to activate captured window`; after fresh app/window enumeration and re-observation, one retry failed with the same error. The chooser remained unchanged. No credentials or application form were entered. Stop further Computer Use attempts until a usable browser window is available.
+- Prior recorded UAT assertions remain as dated evidence; they were not repeated. Narrator speech remains **NOT RUN**.
+
+## Computer Use refresh — 2026-12-23 09:46 UTC
+
+- `list_apps` exposed Edge only; its selected window title showed an open PDF, and the Edge window was minimized. `get_window_state` reported `window is minimized`; activation failed with `failed to activate captured window` both before and after refreshing the returned window handle. No browser navigation, click, typing, login, or app-state mutation occurred.
+- Stop further automation attempts under the documented retry limit. Existing Browser UAT PASS evidence was not repeated or invalidated. Narrator speech remains **NOT RUN** and requires the owner to listen for the accessible page/dialog announcement.
+
+## Current-source isolated smoke — 2026-12-23 (recorded 10:07 UTC)
+
+- **PASS — target guard:** the temporary current-source API/UI pair was started with the test database guard: `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, distinct non-superuser runtime/migration roles, Collector/jobs disabled and loopback listeners. No production connection or write was used.
+- **PASS — browser smoke:** Admin sign-in reached `/dashboard`, the persisted test-schema dashboard rendered, and Sign out returned to `/login`. This was a smoke check only; it does not repeat the earlier role matrix, dialog, CSV, keyboard/focus or 390px assertions.
+- Existing dashboard rows belonged to the isolated UAT schema and are not genuine Wazuh alerts. No new alert, incident, notification or production data was created. Temporary UI/API ports 5175/8012 were stopped and verified closed; the owner UAT pair 5176/8013 was left running.
+- **NOT RUN — Narrator:** actual spoken announcement was not captured. Owner must enable Narrator and listen to the Notifications control/status on `http://127.0.0.1:5176/users`, then report the exact announcement and Escape focus-return result.
+
+## Read-only availability refresh — 2026-12-23 10:24 UTC
+
+- Current-source UAT loopback UI `http://127.0.0.1:5176/` and API health `http://127.0.0.1:8013/api/v1/health` returned HTTP 200. The existing guarded UAT process remains separate from production; this availability request did not authenticate, submit forms, or write data.
+- No role, CRUD, CSV, simulation, dialog, keyboard, focus, or responsive assertion was repeated. Their earlier dated results remain the evidence. Narrator speech remains **NOT RUN** and needs an owner listening check.
+- Production Wazuh Agent heartbeat is independently confirmed, but there is still no genuine production FIM event; UAT data cannot substitute for that live evidence.
+
+## Final isolated target refresh — 2026-12-23 16:31 UTC
+
+- **PASS:** current-source UAT UI http://127.0.0.1:5177/ and API health http://127.0.0.1:8014/api/v1/health return HTTP 200. A read-only launch guard identifies cyberlab_test, schema m12_test_164f760d21a644baa506437ee4b6ab8a, revision 20261221_03; Collector/jobs/metrics are disabled in the process environment.
+- The IAB is prepared at http://127.0.0.1:5177/login; no credentials were entered and no new session or data write occurred. Earlier role, CSV, dialog, keyboard/focus and responsive PASS results were not repeated.
+- **NOT RUN — Narrator:** owner must sign in using a known isolated UAT account, enable Narrator, open Notifications, listen for its accessible name/status and verify focus return after closing the dialog. Actual spoken output is an owner observation.
+- Production Wazuh event ingestion and application records remain untouched; isolated UAT records are not evidence of a genuine security event. The separately observed pair 5175/8012 was not used because its database target is unverified.
+
+## Availability and evidence refresh — 2026-12-23 16:51 UTC
+
+- **PASS — availability only:** production UI/API on `127.0.0.1:5173/8000` and guarded isolated UAT UI/API on `127.0.0.1:5177/8014` returned HTTP 200. The UAT target guard had already established `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`; no login, form submission, or test data write was made in this refresh.
+- Previously recorded role, dialog, keyboard/focus, CSV, simulation and responsive results were not repeated. **NOT RUN — Narrator:** owner must hear the Notifications accessible name/status and confirm focus returns after closing the dialog. Do not mark speech as passed from DOM inspection alone.
+- Genuine production Wazuh event flow remains untested: read-only Manager API inventory reports two active agents, while pinned SFTP metadata reports `alerts.json` absent. Collector remains disabled; isolated UAT rows are not a substitute.

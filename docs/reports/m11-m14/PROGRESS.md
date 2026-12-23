@@ -62,3 +62,48 @@ Git checkpoint review packet: [`GIT-CHECKPOINT.md`](../m07-m10/GIT-CHECKPOINT.md
 Remaining BLOCKED rows require actual guest access/Wazuh provenance, owner-operated browser/screen-reader review or owner acceptance. `NOT RUN` is reserved for checks that truly were not executed; no code acceptance assertion remains NOT RUN. Fixture latency does not satisfy live alert timing. See [BLOCKERS](BLOCKERS.md), [OWNER-UAT](OWNER-UAT.md), and [OWNER-APPROVAL](OWNER-APPROVAL.md).
 
 M03–M06 remain accepted. M07–M10 and M11–M14 remain unaccepted. No M15 work started.
+
+## Live integration checkpoint — 2026-12-22 17:05 UTC
+
+- Production `cyberlab.public` is verified at `20261221_03`; no DB write or migration occurred. Current UAT `5175/8012` is HTTP 200 and production `5173/8000` is not listening. Production Collector remains disabled.
+- Wazuh Manager 4.14.11-1 and gateway are active on Ubuntu 24.04.5. Host-only 1514/1515 pass, guest-NAT probes fail, and NAT egress remains. Guest has about 3.1 GiB available and 46.5 GB free on `/var/ossec`; host RAM available is 3.28 GiB.
+- Windows Agent route issue is fixed and targeted checks pass; MSI was not invoked by the failed attempt and WazuhSvc remains absent. Owner rerun from elevated PowerShell is still required.
+- Notification keyboard/focus UAT PASS. Actual Narrator speech remains NOT RUN because system-audio capture is unavailable to this model session. Production event and VM lifecycle were not performed.
+- Branch/head unchanged; 54 candidate paths, zero staged. No publication or owner acceptance is claimed.
+
+## Live integration checkpoint — 2026-12-22 17:16 UTC
+
+- **PASS — isolated UAT:** read-only role-separated checks confirm `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, loopback binding and non-superuser runtime. Runtime denial on Alembic metadata is expected least privilege. Current-source Dashboard rendered with no browser console errors/warnings; no UI data changed.
+- **PASS — Agent prerequisites:** staged public CA matches pin and CA constraints; 4.14.11-1 MSI Authenticode/SHA-512 pass. `WazuhSvc` and install directory remain absent. Elevated install command in `OWNER-UAT.md` will reuse the staged public CA.
+- Windows Agent install/heartbeat still needs owner Administrator execution. Production ingest, Narrator speech, a named real VM lifecycle action and owner acceptance remain open.
+
+## Windows Agent recovery — 2026-12-22 17:30 UTC
+
+- The owner ran the approved MSI. The MSI log confirms Wazuh Agent 4.14.11 installation success (exit 0). Post-install script failed on an invalid assumption about separate daemon executables; Windows package inventory confirms only the `wazuh-agent.exe` service binary.
+- Read-only state: `WazuhSvc` is Stopped; `client.keys` is empty. No service heartbeat or FIM event is claimed. Direct reading of protected `ossec.conf` was denied to the non-elevated assistant process.
+- Updated guarded recovery reuses the verified install and refuses config drift or an enrolled client. Targeted regression and PowerShell parsing pass. Elevated recovery run remains necessary to verify the config baseline, apply the narrow scope, start the service and confirm heartbeat.
+
+
+## Runtime and source evidence refresh — 2026-12-22 17:47 UTC
+
+Current-source UAT remains available only on loopback `5175/8012`: UI and `/api/v1/health` return 200, OpenAPI has 78 paths. A fresh read-only transaction confirms `cyberlab_test/m12_test_164f760d21a644baa506437ee4b6ab8a` at revision `20261221_03` with distinct non-superuser runtime/migration roles. The runtime is correctly denied access to `alembic_version`. The schema contains historical alert records and an old healthy checkpoint, but current SFTP reports an empty alert directory; this is not fresh event evidence. Production services remain stopped because `.env` enables job and metrics workers. Windows Agent recovery, fresh production event, approved live VM action, Narrator speech and owner acceptance remain open.
+
+## Continuation checkpoint — 2026-12-23 05:42 UTC
+
+- Guarded no-action preflight rechecked the exact approved `dedicated Wazuh VM` VM and sampled 6.43/6.43/6.45 GiB host-available RAM. The helper made no change; VMAuthdService is Stopped and VMware reports zero running guests. VM startup still requires elevated Windows execution.
+- Current isolated UAT health on loopback port 8012 returned HTTP 200; ports 8000 and 8011 are not listening. This does not establish production service parity or repeat the database target guard.
+- Wazuh parser regression: 30 passed. Targeted frontend API/route regression: 13 passed. No live Agent start, config edit, production write, FIM event, VM lifecycle operation or Git action occurred.
+- Owner ACL output confirms SYSTEM and BUILTIN\Administrators Full Control on the Agent config. ACL is not the remaining explanation for `(1226)`; live XML hash/parse and filtered Agent logs still require the elevated read-only diagnostic. Agent heartbeat, genuine production ingestion, live lifecycle, spoken Narrator and final owner acceptance remain open.
+
+## UAT target correction and lock-screen gate — 2026-12-23 06:05 UTC
+
+- Read-only inspection found the prior `8012` API process used `cyberlab_test/public` rather than the named disposable schema. Its task-owned UAT listeners `8012/5175` were stopped after confirming their project command identities; both ports now refuse connections.
+- New loopback UAT API/UI `8013/5176` have an explicit `PGOPTIONS` search path to `m12_test_164f760d21a644baa506437ee4b6ab8a` at revision `20261221_03`. The live backend environment confirms test DB target, schema selection and disabled job/Collector/metrics workers. HTTP UI/proxy health return 200; OpenAPI exposes 78 paths.
+- Computer Use found Windows locked at the owner PIN screen. No input was sent. Interactive acceptance remains blocked until unlock; no login or DB/application write occurred.
+
+## Production Wazuh event attempt — 2026-12-23 17:33 UTC
+
+- **PASS:** owner-authorized guarded helper enabled the production read-only Collector; backend health and the healthy PostgreSQL checkpoint pass. The DB remains on revision `20261221_03`; no migration ran.
+- **PASS:** one global level-5 auto-incident policy was created, audited, then disabled. One benign FIM marker was created and retained. Windows Agent service/enrollment/FIM config and required standalone Manager daemons were verified by owner-run diagnostics.
+- **FAIL:** the genuine marker did not produce a Manager `alerts.json` source record after about eight minutes; production alert, incident and notification counts remain zero.
+- **NOT RUN:** downstream dashboard/notification/incident/CSV acceptance, Narrator listening, and a real app-mediated VM lifecycle action. No synthetic event or Git publication occurred.

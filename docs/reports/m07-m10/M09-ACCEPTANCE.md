@@ -26,3 +26,10 @@
 **BLOCKED:** no verified Wazuh Manager, API CA/credentials, SSH host key/reader, alerts file or approved database-write scope. No alert record was written to `cyberlab`; no fake alert was used to claim real detection. Live replay/restart/rotation evidence, Manager/SFTP latency and real-source ingest-lag sample are unavailable until approved source/data exists.
 
 **Recommendation:** software acceptance is ready for review; M09 is not ready for live or owner acceptance.
+
+## Current live source status — 2026-12-23 10:35 UTC
+
+- **PASS:** API CA verification and pinned SSH/SFTP source access are established; Manager 4.14.11-1 and the separately enrolled Windows Agent 4.14.11-1 are active. Manager API independently reports `<registered-windows-agent>=active`.
+- **PASS — production source safety:** production `cyberlab` is at `20261221_03`, has zero `local-manager` checkpoints, and the Collector remains disabled. Current production UI/API are available on loopback with job, inventory, metrics and Collector workers disabled. No application row or event was written.
+- **BLOCKED:** M09-011's real production ingestion is still pending the one-event owner gate; the existing genuine event evidence was isolated in `cyberlab_test` and came from built-in Manager agent `000`, not the newly connected Windows Agent. Do not count it as production evidence.
+- No source payload or credentials were emitted. M09 remains not ready for live/owner acceptance.

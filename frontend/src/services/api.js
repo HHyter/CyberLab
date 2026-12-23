@@ -26,11 +26,12 @@ export function setCsrfToken(value) {
  * timeout. Mutations are never retried automatically.
  * @template T
  * @param {string} path
- * @param {RequestInit & {timeoutMs?: number}} [options]
+ * @param {RequestInit & {timeoutMs?: number, notifyOnUnauthorized?: boolean}} [options]
  * @returns {Promise<T | null>}
  */
 export async function api(path, options = {}) {
   const method = (options.method || 'GET').toUpperCase();
+  const notifyOnUnauthorized = options.notifyOnUnauthorized !== false;
   const headers = new Headers(options.headers);
   if (options.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method) && csrfToken && path !== '/api/v1/auth/login') {
@@ -51,7 +52,7 @@ export async function api(path, options = {}) {
     timedOut = true;
     controller.abort();
   }, timeoutMs);
-  const { timeoutMs: _timeoutMs, signal: _signal, ...fetchOptions } = options;
+  const { timeoutMs: _timeoutMs, signal: _signal, notifyOnUnauthorized: _notifyOnUnauthorized, ...fetchOptions } = options;
 
   /** @type {Response} */
   let response;
@@ -92,7 +93,7 @@ export async function api(path, options = {}) {
       status: response.status,
       code: typeof errorBody.code === 'string' ? errorBody.code : undefined,
     });
-    if (response.status === 401 && path !== '/api/v1/auth/login' && typeof window !== 'undefined') {
+    if (response.status === 401 && path !== '/api/v1/auth/login' && notifyOnUnauthorized && typeof window !== 'undefined') {
       window.dispatchEvent(new Event('cyberlab:unauthorized'));
     }
     throw error;

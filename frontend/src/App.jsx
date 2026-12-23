@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { api, setCsrfToken } from './services/api.js';
 import { ApiError } from './services/api.js';
-import { isKnownAppPath, resolveAppPath } from './routePaths.js';
+import { resolveAppPath, resolvePostLoginPath } from './routePaths.js';
 import { errorMessage } from './utils/errors.js';
 import LoginPage from './features/auth/LoginPage.jsx';
 import OverviewPage from './features/dashboard/OverviewPage.jsx';
@@ -77,6 +77,7 @@ function App() {
   const [mobileNav, setMobileNav] = useState(false);
   const isMobile = useSyncExternalStore(subscribeToMobileNavigation, getMobileNavigationSnapshot, () => false);
   const requestedPathRef = useRef(initialPath);
+  const authGenerationRef = useRef(0);
   const sidebarRef = useRef(/** @type {HTMLElement | null} */ (null));
   const closeNavButtonRef = useRef(/** @type {HTMLButtonElement | null} */ (null));
   const openNavButtonRef = useRef(/** @type {HTMLButtonElement | null} */ (null));
@@ -134,6 +135,7 @@ function App() {
   }, [path]);
 
   const expireSession = useCallback(() => {
+    authGenerationRef.current += 1;
     setCsrfToken('');
     setUser(null);
     setPermissions([]);
@@ -149,10 +151,11 @@ function App() {
 
   useEffect(() => {
     let active = true;
+    const generation = authGenerationRef.current;
     api('/api/v1/health').then(() => { if (active) setApiHealthy(true); }).catch(() => { if (active) setApiHealthy(false); });
-    api('/api/v1/auth/me')
+    api('/api/v1/auth/me', { notifyOnUnauthorized: false })
       .then((result) => {
-        if (!active) return;
+        if (!active || generation !== authGenerationRef.current) return;
         setCsrfToken(result.csrf_token);
         setUser(result.user);
         setPermissions(result.permissions);
@@ -160,7 +163,7 @@ function App() {
         if (window.location.pathname === '/login') navigate('/dashboard', true);
       })
       .catch((reason) => {
-        if (!active) return;
+        if (!active || generation !== authGenerationRef.current) return;
         setAuthState('signed-out');
         if (reason instanceof ApiError && reason.status === 401) {
           if (window.location.pathname !== '/login') {
@@ -182,6 +185,7 @@ function App() {
 
   /** @param {import('./types').LoginCredentials} credentials */
   async function login(credentials) {
+    const generation = ++authGenerationRef.current;
     setLoginBusy(true);
     setLoginError('');
     try {
@@ -189,18 +193,22 @@ function App() {
         method: 'POST',
         body: JSON.stringify(credentials),
       });
+      if (generation !== authGenerationRef.current) return;
       setCsrfToken(result.csrf_token);
-      const profile = await api('/api/v1/auth/me');
+      const profile = await api('/api/v1/auth/me', { notifyOnUnauthorized: false });
+      if (generation !== authGenerationRef.current) return;
       setUser(profile.user);
       setPermissions(profile.permissions);
       setAuthState('signed-in');
-      const nextPath = isKnownAppPath(requestedPathRef.current, ROUTES) ? requestedPathRef.current : '/dashboard';
+      const nextPath = resolvePostLoginPath(requestedPathRef.current, ROUTES);
       navigate(nextPath, true);
     } catch (reason) {
-      setCsrfToken('');
-      setLoginError(errorMessage(reason, 'Sign in failed.'));
+      if (generation === authGenerationRef.current) {
+        setCsrfToken('');
+        setLoginError(errorMessage(reason, 'Sign in failed.'));
+      }
     } finally {
-      setLoginBusy(false);
+      if (generation === authGenerationRef.current) setLoginBusy(false);
     }
   }
 

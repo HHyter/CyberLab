@@ -26,3 +26,9 @@ Full PostgreSQL/backend and frontend results: [TEST-RESULTS.md](TEST-RESULTS.md)
 ## Recommendation
 
 M10 software workflow is ready for source review. M10 and combined M07–M10 are **NOT READY for owner acceptance** until real-source and owner UAT gates are completed. No M11 delivery or service is included.
+
+## Current live policy/event status — 2026-12-23 10:35 UTC
+
+- **PASS — production baseline only:** read-only checks confirm `cyberlab`/`public` at Alembic `20261221_03`, no security policies and no Collector checkpoint. The production UI/API are running from current source with all background workers disabled. No production policy, incident, notification, alert, audit row or migration was written.
+- **BLOCKED — live incident/notification path:** the Windows Agent is active, but no genuine production FIM event exists and Collector remains disabled. The current minimum-rule-level policy applies to every Wazuh alert at or above its threshold; the owner has not approved the level-5 policy and one event yet.
+- Isolated `cyberlab_test` workflow evidence is not production evidence. M10 is not ready for live or owner acceptance.

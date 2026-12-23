@@ -1,8 +1,201 @@
+## Owner VM listing and Wazuh heartbeat revalidated — 2026-12-23 16:06 UTC
+
+- Corroborated the owner-reported running `dedicated Wazuh VM` VM with exact provider inventory and pinned SSH.
+- Reconfirmed Manager 4.14.11 and Windows Agent `active` via the CA-verified API; SFTP metadata still shows no alert file/event.
+- Kept Collector disabled and recorded no database, firewall, network or VM restart action.
+
+## Wazuh guest and Agent live recheck — 2026-12-23 16:00 UTC
+
+- Confirmed the exact dedicated guest is running, pinned SSH succeeds, Wazuh Manager 4.14.11 is active, and the Windows Agent is active via the CA-verified read-only API.
+- Confirmed metadata-only SFTP sees no `alerts.json`; no event was generated and production Collector/database remain untouched.
+- Recorded host-only vs NAT port probes, NAT default route and the unresolved interactive-sudo UFW verification. No RAM measurement was made per owner instruction.
+
+## Wazuh guest state and integration recheck — 2026-12-23 15:53 UTC
+
+- Recorded the latest owner Agent wrapper result and corrected current status: the Agent last reported connected, but its Manager guest is now stopped and no fresh heartbeat can be verified.
+- Verified production and isolated UAT services return HTTP 200 on loopback with background workers/production Collector disabled. No database or alert data was written.
+- Documented that the approved Wazuh VM start requires an elevated PowerShell because `VMAuthdService` is stopped; the non-elevated attempt made no VM changes. Owner instructed skipping RAM measurement.
+- Read-only Browser UAT check found Chrome on a non-CyberLab page; no UI action was sent. No Playwright/Cypress E2E harness is declared; previous PASS evidence and the Narrator NOT RUN status remain unchanged.
+
+## Wazuh endpoint verification — 2026-12-23 09:54 UTC
+
+- Confirmed the owner-run Windows Wazuh Agent 4.14.11-1 is Running and connected; an independent read-only Manager API query reports the endpoint active.
+- Kept the Agent scope restricted to the approved FIM directory and kept the other collection/security modules disabled. No FIM event or production database write was made.
+- Recorded the remaining production event, browser, live VM lifecycle and owner-acceptance gates; production Collector remains disabled pending approval.
+
+## Live integration evidence refresh — 2026-12-23 10:44 UTC
+
+- Confirmed the Windows Wazuh Agent 4.14.11-1 is Running/connected through the owner wrapper and independently through the CA-verified read-only Manager API. The approved FIM-only scope remains intact; no event or MSI reinstall occurred.
+- Re-ran focused Wazuh parser, deployment helper and PowerShell Agent config/diagnostic regressions; all passed.
+- Recorded 2.89 GiB available host RAM and retained the no-new-VM gate. Production Collector, genuine event, Narrator, VM lifecycle and owner acceptance remain open.
+
+## Loopback and alert-source check — 2026-12-23 10:47 UTC
+
+- Rechecked loopback UI/API health for production and UAT (HTTP 200) and production OpenAPI (78 paths).
+- Confirmed the host-key-pinned SFTP source remains empty at 0 bytes; no alert payload or production record was ingested.
+
+## Production database privilege verification — 2026-12-23 10:53 UTC
+
+- Confirmed with guarded read-only transactions that `cyberlab` remains at revision `20261221_03`, with no security policy or local-manager checkpoint.
+- Confirmed the runtime role cannot read Alembic metadata; used the separate migration role for schema verification and made no privilege change.
+
+## Wazuh gateway live ACL verification — 2026-12-23 10:55 UTC
+
+- Verified the CA-protected live gateway denies an agent-key route (403) and refuses POST on the read-only agent route (405); no credential or response payload was exposed.
+
+## Live integration checkpoint — 2026-12-23 06:34 UTC
+
+- Updated the M00–M14 gap register and progress evidence to reflect the current stopped Windows Agent and Wazuh guest states, VMware Authorization Service crash evidence, isolated UAT health, and the owner-provided Agent ACL result.
+- The ACL check did not resolve the native Wazuh `(1226)` error. The next required endpoint check is a sanitized read-only diagnostic from elevated PowerShell; no service start, VM operation, production event, or Git publication is recorded as complete.
+
+## Live integration continuation — 2026-12-23 08:37 UTC
+
+- Fixed the Windows Agent configuration writer to omit the XML declaration rejected by the Wazuh 4.14.11 native parser; config and diagnostic regression tests pass. The installed Agent is still stopped until the owner applies the fix from elevated PowerShell.
+- Reverified Manager and gateway service activity, host-only port reachability, guest NAT limitation, low host RAM, and the isolated `cyberlab_test` UAT target. No production data, VM lifecycle state, Git index or remote history changed.
+
+## Agent state recheck — 2026-12-23 08:42 UTC
+
+- The owner-run wrapper safely refused in-place recovery while `WazuhSvc` was Running. Read-only checks found a state file, but the Manager API still lists only built-in agent `000`; no Windows Agent heartbeat is proven. The next step is a read-only elevated diagnostic, not another wrapper retry.
+- Updated Wazuh release evidence: 4.14.12 is now listed after deployed 4.14.11-1. The selected 4.14.11 installation is unchanged; no patch upgrade occurred.
+
+## UAT target/browser refresh — 2026-12-23 06:43 UTC
+
+- Verified the live UAT process launch guard and directly queried the isolated DB target read-only: `cyberlab_test`, expected schema and runtime role; UI/API return 200, workers are disabled.
+- Recorded the Chrome profile chooser and exact `failed to activate captured window` result on Guest-mode input and one retry after re-observation. No login, form submission or database write occurred.
+
+## Wazuh guest preflight refresh — 2026-12-23 06:45 UTC
+
+- Re-ran the exact-VM guarded preflight without action. It passed with stable 6.85/6.85/6.87 GiB RAM, confirmed zero running VMware guests and left the stopped auth service unchanged. The approved normal helper still requires Administrator elevation.
+
+## Wazuh Manager-only deployment readiness — 2026-12-22 02:25 UTC
+
+- **PASS — local preflight:** the signed Wazuh Manager 4.14.11-1 amd64 package digest, pinned Ubuntu host key, local SSH tools, guest setup scripts and host-only adapter matched the reviewed deployment profile. A pinned key-only SSH attempt was rejected; no authenticated session or guest mutation occurred.
+- **PASS — local tests:** 17 isolated deployment/security tests passed, including a regression for staging cleanup across package-install success/failure. PowerShell parser, Bash syntax and Python compile checks passed. Read-only inspection of the verified DEB postinst confirmed its service group is wazuh; the guest bootstrap now uses that actual package identity.
+- Closed an unnecessary exposure before deployment: initial guest firewall rules now allow only host VMnet1 traffic to SSH/22 and the read-only API gateway/55000. Agent listener/enrollment traffic is not opened until a separate endpoint is selected and verified. Staging files are removed only from the validated task-generated temporary directory.
+- Wazuh 4.14.11 RBAC maps agent-key export to the broad agent:read action. The prepared design confines the Wazuh API to guest loopback and places a TLS gateway on host-only 55000; route policy allows only authentication, manager info and bounded agent-list reads. Agent-key, configuration, write and unrecognized API routes are denied. This is code/test evidence only; the guest gateway is not installed.
+- **BLOCKED — interactive guest credentials:** Manager package installation, service startup, live API negative tests, restricted SFTP, Collector configuration, Agent choice/enrollment and genuine FIM evidence have not run. The owner must enter Ubuntu account/sudo credentials in the PowerShell prompts when available; no password was placed in source or logs.
+- Host snapshot: 2.28/15.19 GiB free RAM, average CPU load 27%, D: 115.3 GiB free; only the dedicated dedicated Wazuh VM VM is running. The owner waived the earlier headroom delay. No other VM, database, process or host network was changed.
+
+## M08 agent placement finding — 2026-12-21 16:08 UTC
+
+- Wazuh 4.14.11 Manager and Agent DEBs are mutually conflicting; Agent must be installed on a separate supported target. The current Manager guest stays Manager-only. No suitable agent target has been selected; inventory names alone are insufficient proof. Keep Metasploitable2 excluded.
+- Future Agent connection requires an approved, verified host-only path and minimum listener/enrollment exposure to the chosen endpoint. No guest firewall, listener, agent, service, VM or database was changed.
+- Installer remains at guest profile handoff. Package-manager dependency resolution and runtime smoke remain NOT RUN.
+## Resource gate update — 2026-12-21 16:06 UTC
+
+- Ubuntu Server installer vẫn chờ owner ở Profile configuration. RAM host ổn định 2.14/2.14/2.14 GiB (mẫu tức thời 2.27 GiB), trên 2 GiB floor nhưng chưa đủ dư địa cho build/install nặng. D: còn 116.39 GiB; VMware `vmem` 4 GiB, VMDK mới khoảng 0.01 GiB.
+- Hoãn Manager/Agent deployment và các workload nặng đến khi có thêm RAM/guest facts. Chỉ VM `dedicated Wazuh VM` đang chạy; không dừng tiến trình owner.
+
+## Ubuntu Server first boot — 2026-12-21 16:20 UTC
+
+- Xác minh owner-visible console: guest đã boot Ubuntu Server 24.04.5 LTS x86_64 tới logged-in shell. Không có desktop GUI theo cấu hình Server; CyberLab là giao diện quản lý.
+- Read-only host checks xác nhận VMnet8 NAT + VMnet1, không bridged, TCP/22 reachable từ host. ED25519 host key do WSL OpenSSH đọc được khớp public key cloud-init hiển thị trong guest console và đã pin vào file local ngoài repo; chưa tạo client key/đăng nhập SSH hay thay đổi firewall.
+- Wazuh 4.14.11 chưa cài. Host RAM còn khoảng 2.71 GiB; hoãn cài đặt. Guest console báo root filesystem 27.86 GB so với virtual disk 60 GiB; cần xác minh exact free space trước Manager first start.
+### Khắc phục PCIe và boot Ubuntu cho VM Wazuh — 2026-12-21 16:04 UTC
+
+- Sửa PCIe root-port/adapter slots trong VMX riêng `dedicated Wazuh VM`. VMware boot thành công ISO Ubuntu Server 24.04.5; settings/runtime log xác nhận 4096 MiB, 2 vCPU, NAT + VMnet1. Không thay đổi VM khác/mạng host.
+- RAM ổn định trước start 4.07/4.06/4.05 GiB; sau start 4.84/4.82/4.67 GiB. Installer đang chờ owner nhập local credentials và xác nhận ổ ảo mới; chưa ghi OS hoặc cài Wazuh.
+- Wazuh Agent 4.14.11 embedded DEB signature và signed member hashes/sizes PASS; package chưa cài.
+- Wazuh live service, SSH pinning, Collector, genuine event, DB writes và owner acceptance vẫn NOT RUN/BLOCKED. Không Git write, merge hoặc M15.
 # Changelog
+
+### Wazuh Manager live recovery — 2026-12-23 08:20 UTC
+
+- Recorded the owner-started dedicated Manager VM and read-only verification of Wazuh 4.14.11-1, active Manager/API gateway, guest capacity, and host-only port reachability. No production data, firewall, Agent service, or Git history was changed in this check.
+
+### Windows Agent XML parser fix — 2026-12-23 08:28 UTC
+
+- Fixed the approved Windows Agent configuration writer to omit an XML declaration rejected by Wazuh's legacy reader. Added a regression for rewriting a declared input file and changed the elevated diagnostic from a brittle fixed hash to validation of the approved config scope. Live application and heartbeat verification are still pending; no package reinstall or FIM event was performed.
+
+### Wazuh integration continuation — 2026-12-21 16:45 UTC
+
+- Recorded the owner direction to continue without waiting for a higher host free-RAM sample. The dedicated Ubuntu Server 24.04.5 guest remains the Manager target; its exact disk/network facts are still pending.
+- Rechecked Manager 4.14.11 package metadata and install scripts. There is no explicit fresh-install service start in its maintainer scripts; defaults enable Indexer/vulnerability and broad agent/enrollment listeners, so the planned install must configure and verify these before first service start.
+- Selected the Windows 11 Pro host as the separate Agent endpoint. Downloaded the official Wazuh Agent 4.14.11-1 MSI outside the repository; Authenticode signature is valid and SHA-512 recorded. No service, firewall, database or VM change occurred.
+
+### Chuẩn bị VM Wazuh riêng — 2026-12-21 15:35 UTC
+
+- Chuẩn bị VM `dedicated Wazuh VM` ngoài repository theo Ubuntu Server 24.04.5, 2 vCPU/4 GiB RAM, growable VMDK 60 GB trên D:, NAT + host-only, không bridge. Không khởi động vì host RAM chưa đạt ngưỡng ổn định 6 GiB.
+- Xác minh chữ ký/checksum ISO Ubuntu, fingerprint và chữ ký Wazuh APT metadata, digest và embedded DEB signature/member hashes của `wazuh-manager=4.14.11-1` (**PASS**). Không cài package, không sửa production DB, VM khác hoặc Git history.
+- Ghi kế hoạch Manager-only không Indexer/Filebeat/Dashboard; runtime smoke, guest install, >=20 GiB trước first Manager start, API/SFTP hardening và Collector integration vẫn **BLOCKED**. Xem `docs/reports/m07-m10/M07-WAZUH-DEDICATED-VM.md`.
+
+### VMware console / verifier check — 2026-12-21 13:53 UTC
+
+- Read-only desktop capture confirms the owner-opened VMware window is present but shows no terminal or guest OS/resource facts. No input or authentication was sent.
+- No GPG verifier exists in PATH/checked standard locations or the project venv. No software was installed; Wazuh package signature remains NOT RUN (published SHA-512 matches remain PASS).
+
+### Runtime and production recheck — 2026-12-21 13:45 UTC
+
+- Reverified PostgreSQL service and production Alembic head with a read-only command: `cyberlab` is at `20261221_03` (**PASS**); no migration or row write occurred.
+- UI/API pairs 5173/8000 and 5174/8011 return HTTP 200. Production OpenAPI has 78 paths; the older UAT backend has 66. All four listeners bind only to `127.0.0.1`; existing processes were left running.
+- Host has 3.78 GiB free RAM. Guest-side Ubuntu facts and SSH host identity remain unverified. No Wazuh/SSH install, VM/network/service/database mutation, or Git write occurred.
+- Final Git hygiene check: branch/HEAD remain `feature/final-live-integration` / `bcc9ca135613831267b81edbfb3e8b52105a03aa`, 19 modified paths and zero staged; diff checks PASS, secret-pattern scan 0 matches. Host policy rejected cleanup of the two exact temporary Wazuh DEBs before execution; they remain outside the repo and no alternate deletion path was used.
+
+### Wazuh trust and package review — 2026-12-21 13:34 UTC
+
+- Reviewed Collector source, Wazuh 4.14 API exposure defaults and DEB metadata. The API must bind to the verified host-only address with matching CA/SAN, and the package's embedded `_gpgbuilder` signature remains unverified despite SHA-512 PASS. Added an explicit least-privilege API/SFTP transport plan; no live service or package was changed.
+
+### Guest reachability — 2026-12-21 13:37 UTC
+
+- Read-only host probes found TCP/22 and 55000 closed. The ignored local backend env file has no Wazuh settings; source default keeps Collector disabled, while process-level override remains unverified. No guest, database, network, service or Git mutation occurred.
+
+### Ubuntu guest resource recheck — 2026-12-21 13:25 UTC
+
+- Verified read-only that the owner-opened VMware guest `Ubuntu 64-bit` is configured with 2 vCPU, 4 GiB, NAT and VMnet1. Host has 3.87 GiB free RAM, 21.67 GiB free on C: and 123.61 GiB free on D:. Local VMX path was omitted from shared documentation. No guest power, network, package, application database or Git state changed; guest-side facts remain pending.
+
+### Git checkpoint audit — 2026-12-21 13:22 UTC
+
+- Rechecked branch ancestry and working tree: local HEAD equals origin feature branch, 19 modified paths, none staged, diff hygiene and secret-pattern scan pass. No Git write performed because the current set is outside the prior reviewed bundle.
+
+### Production schema verification — 2026-12-21 13:18 UTC
+
+- Read-only Alembic `--verify-head` confirmed `cyberlab` is at `20261221_03`; no migration or data write was run.
+
+### Wazuh package integrity check — 2026-12-21 13:14 UTC
+
+- Downloaded only to `%TEMP%` and verified SHA-512 against official sidecars for Ubuntu amd64 Wazuh Manager/Agent 4.14.11 packages (642,427,378 and 13,673,850 bytes). Manager transfer resumed after an HTTP reset. No installation or execution occurred.
+- GPG signature verification remains NOT RUN because `gpg`/`gpgv` are unavailable and no system verifier was installed. Temporary public package files remain outside the repo; cleanup was rejected by host policy.
+
+### Production loopback smoke — 2026-12-21 13:07 UTC
+
+- Verified current UI, Health API and OpenAPI respond 200 on loopback; the API surface contains 78 paths and ports 5173/8000 listen only on `127.0.0.1`. No database or configuration writes were made.
+
+### Guest host reachability recheck — 2026-12-21 13:05 UTC
+
+- Read-only host checks after the owner opened Ubuntu: VMware reports one running guest and provides a guest address, withheld from logs. TCP/22 and TCP/55000 remain closed; 3.95 GiB host RAM is free.
+- No guest authentication, command execution, service/network/VM/database mutation or Git write occurred. Guest facts still require the owner-run read-only console block.
+
+### Wazuh package provenance and UAT regression — 2026-12-21 13:06 UTC
+
+- Confirmed the official Wazuh 4.14.11 Ubuntu amd64 Manager and Agent DEB identifiers and their SHA-512 sidecars. No package was downloaded, so cryptographic verification remains NOT RUN pending guest OS/resource evidence.
+- Re-ran frontend regression after the current login-race fix: 61 tests, typecheck, ESLint and production build (1,619 modules) all passed. The build began with 4.11 GiB host RAM free.
+- No Wazuh/SSH install, guest/network/firewall/VM operation, production data write, or Git stage/commit/push occurred.
 
 Project changes are recorded by milestone. Entries describe committed or locally prepared work only; they do not imply a milestone has been accepted.
 
 ## Unreleased
+
+### Wazuh 4.14 sizing and guest refresh — 2026-12-21 12:41 UTC
+
+- Reconciled the low-resource candidate against the official 4.14 Server, Quickstart, package, Indexer connector and alert-management guides. Manager-only 4.14 has a 2 GiB/2 CPU minimum (4 GiB/8 CPU recommended); it needs 20 GB free on `/var/ossec` before first start. The all-in-one recommendation for 1–25 agents is 8 GiB/4 vCPU/50 GB.
+- Guest metadata (4 GiB/2 vCPU) meets only the Manager-only minimum. The OS and guest free storage/RAM are still unverified; Wazuh 4.14 package hash/signature checks remain NOT RUN. No package, Wazuh service, SSH, firewall, network, database, or real alert was changed.
+- Read-only host snapshot: 4.01 GiB free RAM, one VMware guest running under owner control, zero VirtualBox VMs. Desktop automation failed to activate the VMware window twice and sent no guest input. M07–M14 live acceptance remains pending.
+- Branch remains at baseline `bcc9ca135613831267b81edbfb3e8b52105a03aa`; 12 modified files, zero staged. `git diff --check` PASS and a custom high-confidence secret scan found zero matches. No commit or push.
+- 12:51 UTC follow-up: VMware Tools provided a guest address privately; host TCP/22 and TCP/55000 checks were closed. No login, guest config, firewall, network or service changes occurred.
+
+### Final live integration continuation — 2026-12-21 12:27 UTC
+
+- Fixed a frontend authentication race where an older session check could overwrite a successful login. Session probes now avoid emitting a global expiry event for their own stale `401`; generation checks prevent stale login/session completions from changing current auth state.
+- Current-source browser UAT confirmed Admin lands on Dashboard after sign in. Frontend tests: 61/61 PASS; lint, full JSX/JavaScript typecheck, and production build PASS.
+- Stopped only task-owned isolated UAT processes after verification. No production database, production process, guest power state, network, Wazuh service, or Git history was changed.
+- Wazuh installation, SSH enablement, real event generation, and M07–M14 acceptance remain pending guest facts and scoped approval.
+
+### Live integration refresh — 2026-12-21 11:39 UTC
+
+- Xác minh production `cyberlab` ở Alembic `20261221_03`, 39 bảng cơ sở; bảy relation M04–M14 hiện diện. Có 31 dòng host metrics; sáu bảng inventory mới rỗng, không có fixture/UAT copy.
+- API/UI production trả HTTP 200; OpenAPI có 78 path. API UAT 8011 vẫn là source cũ 66 path nên current-source Browser UAT chưa được xác nhận.
+- Ubuntu guest đang chạy nhưng console khóa PIN; host RAM trống 3.76 GiB, guest TCP/22 đóng. Wazuh chưa cài, không đổi mạng/VM hay tạo alert. 4.14.11 vẫn là candidate; 5.0 không khớp contract no-Indexer.
+- Ghi bằng chứng và trạng thái hiện tại vào live results, gap register và OWNER-UAT; owner acceptance vẫn pending. Không có Git commit/push trong lần cập nhật này.
 
 ### Final integration read-only checkpoint — 2026-12-21 08:05 UTC
 
@@ -223,3 +416,254 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 - Added `docs/development/technical-debt.md` with TD-001–TD-004, verification states, and follow-up milestones M02/M04.
 - Preserved the existing product requirements, API contract, database schema, and observed infrastructure values.
 - No application behavior, dependency, database schema, VM, or network configuration was changed.
+
+## Wazuh Collector SFTP hardening — 2026-12-22 03:05 UTC
+
+- Added a fail-closed SFTP reader setup to the dedicated Manager bootstrap: separate local Ed25519 key, verified SSH host-key pin, host-only source restriction, SFTP-only chroot, read-only alerts bind mount and guest write probe. The Collector's existing `/var/ossec/logs/alerts/alerts.json` contract is retained.
+- Fixed the regression-test assertion to match the executable invocation used by the PowerShell host provisioner. Local Wazuh bootstrap suite: **20/20 PASS**; PowerShell parse, Bash syntax, and no-apply local preflight **PASS**.
+- Tightened the local CyberLab management SSH key DACL to the current Windows account and SYSTEM. The setup helper now uses file-scoped `icacls` and verifies there are no other allow entries; this avoids a `Set-Acl` owner-privilege error.
+- Live Manager/API/SFTP/Collector and genuine alert flow are still **NOT RUN/BLOCKED**. Host-only SSH is reachable but public-key-only authentication failed. No guest credentials were replayed, no package/service/firewall/database/VM changes were run, and no Git write was made.
+
+## Wazuh preflight recovery — 2026-12-22 03:19 UTC
+
+- Fixed Windows PowerShell 5.1 argument handling for local private-key verification with a bounded `ProcessStartInfo` call that preserves `ssh-keygen -P ""` and fails without prompting.
+- Re-ran the no-apply preflight and the Wazuh bootstrap tests (**20/20 PASS**), plus PowerShell, Bash and Python syntax checks.
+- The host-key-pinned SSH key-only probe is still denied by the guest. No live install, service, firewall, DB, VM or Git operation was performed.
+## Wazuh live smoke and regression update — 2026-12-22 04:42 UTC
+
+- Fixed live SFTP source-generation identification to work with OpenSSH SFTP v3, which does not expose inode/device values. Generation now uses a bounded digest of the first complete alert line and stays stable on append; rotation changes the generation. Added regression coverage.
+- Wazuh API TLS now uses a CA-backed TLS context with TLS 1.2 minimum. Added deterministic test isolation from local live Wazuh environment settings.
+- Collector API provisioning now enforces the exact two read-only roles and preserves existing passwords on reruns. Corrected the collector enable flag name and hardened gateway error logging to avoid response-body leakage.
+- Live, read-only smoke passed against Manager 4.14.11 and built-in agent `000:active`; SFTP returned metadata only, skipped existing alert history, and emitted no payload. The collector worker remains disabled; no production rows or FIM event were created.
+- Targeted tests: backend **58 passed**; Wazuh helper suite **28 passed**; Ruff and helper Python compile **PASS**. One existing Starlette/httpx deprecation warning remains.
+- Production DB remains `20261221_03`, verified read-only. No Git stage/commit/push, M15, external Agent install, firewall change, or VM lifecycle action.
+
+## Guest resource and listener verification — 2026-12-22 04:49 UTC
+
+- Strict pinned key-only SSH succeeded. Guest Ubuntu Server 24.04.5 x86_64: 3.20 GB RAM available and 46.48 GB free on root/`/var/ossec`.
+- Manager and `cyberlab-wazuh-api-gateway` systemd units are active. Only Manager 4.14.11-1 is installed among central Wazuh components; no separate Agent, Indexer, Dashboard or Filebeat.
+- Listeners: 1514 VMnet1, 55000 VMnet1, 55001 loopback, 1515 absent. UFW policy was not re-read because noninteractive sudo needs authentication; no firewall changes made.
+
+## Wazuh timestamp recovery and genuine isolated UAT — 2026-12-22 05:44 UTC
+
+- Fixed the Manager API year-9999 `lastKeepAlive` sentinel for built-in agent `000`; the parser now treats it as an unknown timestamp and handles conversion overflow. Added a regression test.
+- **PASS:** Wazuh parser and PostgreSQL regression tests, 59 passed; Ruff and Python compilation passed.
+- **PASS — isolated live UAT:** genuine FIM alert 562/rule 554 traversed Wazuh Manager 4.14.11, Collector, the explicitly isolated `cyberlab_test` schema, and the alert detail, incident, notification, audit and CSV APIs.
+- Restored and hash-verified the original Manager configuration, removed only the known test marker, disabled the UAT policy and stopped temporary current-source services on 8012/5175.
+- Production database remains at `20261221_03` and was not written. Production Collector ingestion, separately enrolled Windows Agent, live VM lifecycle and spoken screen-reader UAT remain blocked/not run as recorded in the acceptance reports. No M15 or Git operation was performed.
+
+## CyberLab controlled runtime source sync — 2026-12-22 05:58 UTC
+
+- Used the previously approved project stop/start scripts to reload the current backend and frontend source. Startup's production database and runtime privilege guard passed; the database remained at Alembic head `20261221_03`.
+- Production and existing UAT UI/API endpoints returned 200 and all listeners remained on loopback. Verified the production Collector flag is false, so no production Wazuh ingestion started.
+- No migration, database write, network change, VM action, commit or push. Runtime now reflects the local working tree; changes remain unstaged and uncommitted pending the applicable Git checkpoint review.
+
+## Existing UAT process cleanup gate — 2026-12-22 06:01 UTC
+
+- Verified old UAT listeners `5174/8011` map to repository-managed frontend/backend PIDs and a recorded backend parent. Attempted to stop only that verified process set; host process-control policy rejected the command before execution.
+- No process was stopped. Production `5173/8000` and `cyberlab_test` were not changed. Current-source temporary ports `5175/8012` remain closed.
+- The older UAT processes remain **BLOCKED for cleanup** pending an owner-run authorized stop or a host execution path that permits these exact process IDs.
+
+## Wazuh upstream release review — 2026-12-22 06:06 UTC
+
+- Reviewed current official Wazuh release, package, and Manager requirement pages. A 4.14.12 release page and package listing are available, while the main 4.x index still ends at 4.14.11; 5.0.0 is the current major. The live 4.14.11-1 build remains the user-selected, signed and tested candidate. Public release documentation does not provide a community EOL date, and paid support is contract-based.
+- No upgrade or migration was run. Wazuh 5.0 changes architecture, needs an Indexer-backed new deployment, and documents an 8 GB/4-core Manager minimum; it cannot replace the current 4 GB/2-core Manager-only candidate without a new topology decision.
+- The exact evidence and sources are recorded in `docs/reports/m07-m10/M07-PROVISIONING-GATE.md`.
+
+## Wazuh live evidence refresh — 2026-12-22 06:18 UTC
+
+- Recorded a fresh pinned-SSH guest inventory and verified active UFW policy plus host-only/NAT reachability in the M07–M14 reports and M08-002 ticket.
+- Clarified that Manager TCP/1514 remains filtered and enrollment TCP/1515 is absent; Windows Agent install still needs elevated PowerShell. No firewall, guest service, database, VM, host-network or Git change was made.
+
+## Browser target availability note — 2026-12-22 06:31 UTC
+
+- Recorded that no browser window is available through Computer Use, so no fresh current-source Browser UAT or screen-reader run occurred. Preserved the previously recorded current-source assertions and clarified the remaining M12-012 scope.
+# Cập nhật 2026-12-22
+
+- Sửa enrollment validator: Wazuh 4.14.11 không hỗ trợ `wazuh-control verify`; operator dùng `wazuh-authd -t` theo tài liệu chính thức, lưu diagnostic trong file root-only và xác thực trước thay đổi firewall/restart. **40/40** script tests PASS.
+- Xác minh lại guest và host ở chế độ chỉ đọc: Manager/API gateway active, port bindings giữ nguyên, enrollment 1515 vắng; host còn 2.96 GiB RAM. Operator đã staging và hash-match, nhưng chưa được chạy thành công; không ghi production DB hoặc đổi VM/firewall.
+- Sửa luồng đăng nhập current-source: `/login` không còn được chọn làm đích sau khi xác thực thành công; tiếp tục giữ deep link hợp lệ. Thêm regression test.
+- Ngăn phản hồi 401 cũ từ session probe làm hết hạn phiên đăng nhập mới; thêm tùy chọn tắt unauthorized notification cho probe và regression test.
+- Siết lỗi provisioner để không đưa response body do API điều khiển vào lỗi hiển thị; thêm hai regression tests chống lộ response text.
+- Xác minh bằng frontend tests (62/62), lint, typecheck, production build, backend Wazuh parser tests (30 pass) và provisioning/security helper suite (30 pass). Cập nhật trạng thái Wazuh/Browser UAT và các cổng live còn chờ.
+## Wazuh endpoint installer preparation — 2026-12-22 16:29 UTC
+
+- Recorded the successful, owner-approved host-only Manager enrollment configuration and verified TCP/1514 and TCP/1515 connectivity only through VMnet1; NAT-side probes remain blocked.
+- Added a reviewed MSI install/configure workflow plus PowerShell regression coverage. It checks package provenance and endpoint route, configures before service start, and limits collection to one dedicated FIM test folder. The script creates that folder only if absent and refuses to proceed if it is nonempty.
+- No MSI install, Agent service, FIM event or production database write has occurred because the current PowerShell token is not elevated.
+
+## CA-pinned Windows Agent gate — 2026-12-22 16:45 UTC
+
+- Manager enrollment now passes on host-only TCP/1514 and TCP/1515; NAT-side probes fail. The Agent flow now pins the self-issued Manager certificate SHA-256 and requires `server_ca_path`/CA constraints before MSI can run.
+- Added a PowerShell staging wrapper that transfers only the public Manager certificate over pinned SSH, then invokes the signed MSI installer from an elevated session. Targeted tests and parser checks pass; the actual Manager certificate CA constraint and Windows Agent heartbeat remain pending owner execution.
+
+## Windows Agent route fix — 2026-12-22 16:54 UTC
+
+- Fixed the elevated installer preflight for Windows `Test-NetConnection -DiagnoseRouting`, whose `SelectedSourceAddress` is returned as a CIM object on this host. It now validates the selected IPv4 on the outgoing VMnet1 interface.
+- Added regression cases for CIM-shaped route values and rejection of another interface. Targeted tests, PowerShell parsing and live read-only route checks pass. The failed first invocation stopped before MSI; no Agent service or heartbeat exists yet.
+
+## Windows Agent install order hardening — 2026-12-22 17:12 UTC
+
+- MSI now runs without Wazuh deployment variables; the installer applies and validates the CA-pinned, single-directory FIM configuration before starting the service.
+- Added regression coverage for the exact MSI argument shape and quoted-path rejection. Targeted route/config tests and four PowerShell parser checks pass; host-only route and port probes pass. Actual MSI/service/enrollment still requires owner execution in elevated PowerShell.
+
+## Wazuh Windows Agent partial-install recovery — 2026-12-22 17:30 UTC
+
+- The owner-approved MSI completed successfully as Wazuh Agent 4.14.11, but the installer then expected Linux per-daemon executables absent from the Windows package. The service remained stopped; no Agent heartbeat or FIM event is claimed.
+- Updated the installer and wrapper to recognize only this exact stopped, un-enrolled 4.14.11 installation when its service image path matches and its current config hash matches the installer-created baseline. It reuses the install without rerunning MSI and rejects running services, other versions/paths, existing client keys, or config drift.
+- Removed the unsupported per-daemon validator assumptions; the workflow validates the exact XML/settings before starting the Windows service and then checks the Agent state/connection.
+- Added recovery-safety regression cases. PowerShell tests and parser pass.
+
+
+## Unreleased — Wazuh live integration recovery
+
+- Fixed Windows Agent partial-install recovery: removed Linux-only per-daemon validator expectations and guarded recovery on exact service path, version, stopped state, enrollment key and installer baseline config.
+- PowerShell recovery regression passed; backend Wazuh parser tests passed (30). Read-only Collector API passed; guest alert directory is currently empty. Collector remains disabled and production was not written.
+
+## Wazuh Agent retry diagnostics — 2026-12-23 04:54 UTC
+
+- Recovery now accepts an already-written Agent config only after the exact approved Manager/enrollment/FIM settings validate; unknown config drift still fails closed. Retry never invokes MSI for the guarded installed package.
+- A stopped-service failure now reports a bounded, redacted Wazuh log summary and exits the wait early when the service is confirmed stopped.
+- Targeted PowerShell regression and parser checks PASS. Live `WazuhSvc` remains Stopped; the current non-elevated process cannot read `ossec.log` or `ossec.conf`. No enrollment key, Agent state file, FIM event or production write exists yet.
+
+### Agent XML-load diagnosis — 2026-12-23 05:03 UTC
+
+- Recorded owner-provided Wazuh error 1226 and confirmed the expected Agent configuration values are visible to elevated PowerShell.
+- Re-ran the targeted Agent configuration/recovery test successfully. Elevated ACL verification confirms SYSTEM Full Control; the native parser rejection remains unresolved. No live event or production write was performed.
+
+### Isolated UAT recheck — 2026-12-23 05:22 UTC
+
+- Current-source UAT Admin login, dashboard render, sign-out and 390px no-overflow check passed against the guarded `cyberlab_test` schema; Collector and worker remained disabled. Historical UAT rows are not live Wazuh evidence.
+- Windows Agent configuration regression passed. SYSTEM Full Control is confirmed, but the native parser error remains unresolved; no Agent restart or reinstall was attempted.
+
+### Expected Agent config fingerprint — 2026-12-23 05:23 UTC
+
+- Generated the reviewed Agent transformation in memory from the MSI baseline and validated its structure/settings: 4,518 bytes, one root, ten top-level sections, UTF-8 without BOM, SHA-256 `1E0B3C675DEE604F99CA2A2ABCAB4B81455B52467E7D6C15A04DCEC025E912DB`. The live protected file has not been read or changed by this process.
+
+### Windows Agent read-only diagnostics — 2026-12-23 05:30 UTC
+
+- Added an Administrator-only diagnostic that summarizes protected config metadata and redacted log messages without mutation. Its static safety test passed; non-elevated execution fails closed with exit 2.
+
+### Wazuh Manager guest start preflight — 2026-12-23 05:37 UTC
+
+- Added an ignored local preflight/start helper for only the registered `dedicated Wazuh VM` VM. Preflight verified 2 vCPU, 4 GiB, NAT+VMnet1, signed VMware binaries and RAM above 6 GiB; no VM/service action occurred.
+- Direct `vmrun` from the medium token failed; `VMAuthdService` is Automatic but stopped. Starting the VM now requires an Administrator PowerShell execution.
+
+### Live integration follow-up — 2026-12-23 05:43 UTC
+
+- Revalidated the no-action VM start gate (6.43/6.43/6.45 GiB available; helper made no change), current UAT health, and targeted backend/frontend regressions (30 and 13 passed).
+- Recorded that owner-provided ACLs grant SYSTEM and BUILTIN\Administrators Full Control; Wazuh Agent error `(1226)` remains unresolved pending the elevated diagnostic. No agent/VM/service, database, Git or production event changed.
+- Updated acceptance evidence: Chrome activation failed twice without browser input; owner Browser UAT evidence was not altered. Final M07–M14 recommendation remains NOT READY.
+
+### PostgreSQL regression — 2026-12-23 05:49 UTC
+
+- Ran the M07 PostgreSQL integration suite against its guarded disposable schema in loopback `cyberlab_test`: **29 passed**, one existing Starlette/httpx deprecation warning. No production database was targeted.
+
+### Wazuh parser contract review — 2026-12-23 05:52 UTC
+
+- Checked the tagged 4.14.11 Windows Agent default configuration and versioned client docs. The planned root/client structure and enrollment CA-path field are documented; actual installed-file/native-parser verification remains open. No live config or service was changed.
+
+### M07–M14 focused regression refresh — 2026-12-23 06:54 UTC
+
+- Re-ran local Wazuh deployment/helper suites (40 Python and 2 PowerShell tests), backend parser tests (30), guarded PostgreSQL M07 integration tests (29), and frontend tests (62); all passed. Frontend ESLint and TypeScript checks also passed. PostgreSQL tests used only disposable schemas in `cyberlab_test`.
+- Secret-pattern scan of 57 changed/added paths and `git diff --check` passed. No Agent service recovery, live configuration edit, production event, VM power action, Git staging, or commit was performed. Live Agent error `(1226)` still needs elevated read-only diagnostics.
+
+### Wazuh live gate update — 2026-12-23 07:42 UTC
+
+- Owner-run Windows diagnostic confirmed the installed Agent config is readable, well-formed XML to .NET, and hash-matches the reviewed config. The native Wazuh `(1226)` log timestamp is close to the diagnostic cycle and is treated as potentially current; Agent remains stopped.
+- Exact dedicated-VM preflight passed with 6.89 GiB RAM samples and made no changes. VMware authd remains stopped/1067. No live service/VM, database, firewall, or Git state was changed.
+
+### Wazuh service recheck — 2026-12-23 07:47 UTC
+
+- Confirmed the Windows Agent service uses the expected executable under LocalSystem and the Agent directory ACL is adequate. Host RAM is 6.82 GiB; UAT remains healthy. VMware authd/Manager guest remain stopped and unreachable, so no Agent start or live event was attempted.
+
+### Post-resume state check — 2026-12-23 07:48 UTC
+
+- Rechecked current RAM, UAT ports, Agent/VMware service states, VM inventory and guest port reachability. Host has 7.03 GiB free and UAT is online; the Wazuh guest and Agent remain stopped. No start, retry, database write or Git operation occurred.
+# 2026-12-23 — Live integration checkpoint
+
+- Recorded the Windows Agent recovery wrapper’s safe refusal while `WazuhSvc` is Running. No configuration or package change was made. The read-only diagnostic requires the owner’s elevated PowerShell because the Codex token failed closed before reading protected files; external Manager enrollment remains unverified.
+
+## 2026-12-23 — Sửa lỗi danh tính TLS của Wazuh Agent
+
+- Chẩn đoán lỗi enrollment là sai danh tính chứng thư Manager: CA pin khớp nhưng CN=Wazuh không SAN không khớp IP Manager cấu hình.
+- Thêm script xoay cert/key Manager có guard, validation, backup chỉ root đọc và rollback; thêm runner SSH đã pin, hỏi sudo guest.
+- Sửa Windows recovery để chỉ chấp nhận Agent chưa enrollment có trạng thái đã kiểm và luôn lấy/pin public cert mới trước atomic replacement.
+- OpenSSL self-test local, Windows Agent recovery/config regression và syntax checks PASS. Live rotation, Agent heartbeat và genuine event còn chờ chủ dự án thực thi/xác minh.
+
+## 2026-12-23 — Xác minh Manager cert live
+
+- Xác minh chỉ đọc cert TLS hiện tại của Manager đã có CN/SAN khớp IP và handshake hostname/IP PASS. Rotation helper fail-closed vì baseline cũ; không có mutation. Windows cert stage cũ, Agent heartbeat vẫn chờ wrapper nâng quyền.
+
+### Regression certificate pin — 2026-12-23 09:27 UTC
+
+- Bổ sung unit regression cho DER pin validation và từ chối chứng thư non-CA; test PowerShell PASS, không ghi cert tạm vào Windows certificate store.
+
+## 2026-12-23 — Windows Wazuh Agent connected
+
+- Owner-run wrapper reused the verified partial MSI installation and validated the new Manager certificate pin. Agent 4.14.11-1 is Running/connected with only the approved FIM directory enabled.
+- Read-only Manager API independently reports `<registered-windows-agent>` active on Wazuh 4.14.11. Strict pinned SFTP authentication also passes; the alerts file does not exist yet because no test FIM event has been created.
+- Production Collector remains disabled and no production event/DB write was made. A separate explicit approval is still required for one genuine benign FIM event and verification of its complete production chain.
+
+## 2026-12-23 — Collector first-alert checkpoint fix
+
+- Updated the SFTP source adapter to represent a not-yet-created Wazuh `alerts.json` as an empty initial checkpoint candidate. When the first genuine file appears, it starts at offset zero without a false gap; an alert source that disappears after checkpointing still fails closed.
+- Added isolated missing-source and empty-file regressions; `tests/test_wazuh_parser.py` passed 32/32. Production Collector stayed disabled; no cursor, alert, database row or event was written.
+- Verified production runtime role grants read-only: Agent sync has only column-level UPDATE, no broad table UPDATE/DELETE; audit is INSERT-only. Related PostgreSQL agent/RBAC workflow passed 1/1 in an isolated test schema.
+
+## 2026-12-23 — Current-source UAT and Wazuh heartbeat refresh
+
+- Read-only Manager API now independently confirms `<registered-windows-agent>=active` on Manager 4.14.11; owner wrapper confirms the 4.14.11-1 Windows Agent connected with the approved FIM-only scope. No FIM event was generated.
+- Current-source Admin login/dashboard/logout smoke passed in the guarded isolated `cyberlab_test` schema; UAT data was not treated as genuine Wazuh evidence. Temporary smoke processes were stopped.
+- Recorded current host/guest resource and topology facts. NAT egress remains, exact guest UFW rules are unverified, and production Collector/event, Narrator, VM lifecycle and owner acceptance remain open. No production DB write, VM power action, migration, upgrade or Git operation occurred.
+
+## Live integration — 2026-12-23
+
+- Verified the Windows Wazuh Agent 4.14.11-1 is connected to Manager 4.14.11 with a CA-verified API check; its only enabled collection scope remains the approved FIM test directory.
+- Rechecked production database target read-only: no Wazuh policy or Collector checkpoint exists and the production Collector remains disabled. No genuine event or production record was created.
+- Recorded remaining approval gates for the global level-5 policy, production event chain, Narrator listening, VM lifecycle and Git checkpoint.
+
+## Production loopback availability — 2026-12-23
+
+- Restored current-source production UI/API on loopback with all background workers disabled for this session. Health, Swagger, OpenAPI and frontend API proxy passed; no migration or production data write occurred.
+
+## Host-only Wazuh firewall and isolated UAT — 2026-12-23
+
+- Recorded owner-provided UFW output: host-only inbound rules are limited to SSH, Wazuh API, agent and enrollment ports from <WINDOWS_HOST_ONLY_IP>; routed traffic is disabled. Guest NAT outbound remains available.
+- Rechecked production and guarded isolated UAT health endpoints (HTTP 200). UAT uses only cyberlab_test schema m12_test_164f760d21a644baa506437ee4b6ab8a at revision 20261221_03; no session or write was performed.
+- Recorded an additional unverified listener pair (5175/8012) without using or stopping it. Narrator, genuine production event ingestion, VM lifecycle and owner acceptance remain incomplete; no Collector or production database change occurred.
+
+## Wazuh live verification and credential remediation — 2026-12-23
+
+- Verified the installed-source Wazuh Manager 4.14.11-1 package SHA-256 and its embedded GPG signature/member hashes against the official Wazuh key. No reinstall or upgrade occurred.
+- Rechecked the active Ubuntu Manager guest and current host/guest resources. UFW host-only inbound restrictions are verified; NAT egress remains enabled. No VM operation occurred.
+- Rotated the approved exposed local migration-role credential and verified new read-only migration connections to production and test databases plus runtime-role connectivity. Production revision/data remain unchanged.
+- Production Collector remains disabled pending exact owner approval for the global level-5 policy and one genuine FIM event. Narrator, VM lifecycle and owner acceptance remain open.
+
+## Wazuh live integration verification — 2026-12-23
+
+- Added read-only evidence for the active Manager API agent inventory and pinned SFTP metadata check; no alert content was read because the source file is not present.
+- Recorded production/UAT endpoint availability, local Git hygiene and the outstanding production-event, Narrator and VM lifecycle acceptance gates. No production ingestion, database mutation, VM power action or Git publication occurred.
+
+## Wazuh approval checkpoint — 2026-12-23
+
+- Owner approved the production Collector and one benign FIM event. The approved backend restart was blocked by execution policy; no config, process, or production data changed. Production Admin sign-in is awaiting manual owner takeover.
+
+## Production Admin UAT access — 2026-12-23
+
+- Verified Admin can open production policy management; no policy change was submitted. Collector restart remains blocked by execution policy, so the production event chain is still pending.
+
+## Guarded Collector restart helper — 2026-12-23
+
+- Added and dry-ran a PowerShell 5.1 helper for the owner to enable the approved production Collector scope after agent-managed process control was rejected. It targets only the verified backend and checks the production DB target before changes.
+- Live restart remains NOT RUN; current state is unchanged. The helper command is recorded in the final integration report.
+
+## Wazuh production event attempt — 2026-12-23
+
+- Activated the production read-only Collector through the guarded helper after owner approval; verified the loopback production DB target, healthy checkpoint, backend health, and two active Manager agents.
+- Created and disabled the approved temporary global level-5 auto-incident policy, with both actions recorded in audit. Created one benign FIM marker in the approved folder and retained it to avoid a delete event.
+- The Manager's `alerts.json` remained absent after about eight minutes; no alert, incident or notification was written. Recorded genuine event acceptance as FAIL/not observed and downstream UI/CSV checks as NOT RUN.
+- Owner diagnostics confirm Windows Agent/FIM configuration and required Manager daemons are active. The remaining read-only Manager alert-file/config output, Narrator test and live VM lifecycle remain open. No Git publication or migration occurred.
+- A 17:40 UTC read-only recheck confirms the absent alert source and unchanged zero alert/incident/notification counts while the healthy Collector checkpoint continues advancing.
+- Recorded owner-provided Agent/Manager diagnostics: Windows Agent and FIM scope are ready, required standalone Manager daemons are running, but the one genuine FIM event still produced no `alerts.json`. The noninteractive read-only Manager config check requires owner sudo; downstream event acceptance remains NOT RUN.
+- Re-ran focused Wazuh/Agent and frontend regressions before Git checkpoint: 40 helper, 32 parser/SFTP, 29 guarded PostgreSQL security/RBAC, 62 frontend tests, lint, typecheck, build, PowerShell regressions and isolated certificate self-test passed. Live genuine FIM event remains unobserved; no production data or VM operation occurred.

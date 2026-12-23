@@ -7,6 +7,7 @@ import ipaddress
 import json
 import os
 import re
+import ssl
 import stat
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -23,6 +24,7 @@ MAX_AGENT_COUNT = MANAGER_API_LIMIT * MAX_AGENT_API_PAGES
 MAX_ALERT_BYTES_PER_READ = 1024 * 1024
 MAX_ALERT_LINE_BYTES = 64 * 1024
 MAX_ROTATED_FILES_TO_SCAN = 128
+_MISSING_ALERT_SOURCE_GENERATION = "sftp-v3:source-not-created"
 _KEY_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
 _SSH_USER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_.-]{0,31}$")
 _DNS_RE = re.compile(r"^(?=.{1,253}$)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)(?:\.(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?))*$")
@@ -172,9 +174,11 @@ class WazuhManagerAPI:
         assert self.settings.api_url and self.settings.api_ca_bundle
         assert self.settings.api_username and self.settings.api_password
         try:
+            tls_context = ssl.create_default_context(cafile=str(self.settings.api_ca_bundle))
+            tls_context.minimum_version = ssl.TLSVersion.TLSv1_2
             with httpx.Client(
                 base_url=self.settings.api_url,
-                verify=str(self.settings.api_ca_bundle),
+                verify=tls_context,
                 timeout=httpx.Timeout(5.0, connect=3.0),
                 follow_redirects=False,
                 limits=httpx.Limits(max_connections=2, max_keepalive_connections=1),
@@ -271,9 +275,14 @@ def _parse_timestamp(value: object) -> datetime | None:
         return None
     try:
         parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
-    except ValueError:
+        # Wazuh's manager pseudo-agent (ID 000) reports year 9999 as a
+        # never-seen sentinel. Python/PostgreSQL drivers cannot safely round
+        # trip that value as an ordinary observation; preserve it as unknown.
+        if parsed.year >= 9999:
+            return None
+        return parsed.replace(tzinfo=UTC) if parsed.tzinfo is None else parsed.astimezone(UTC)
+    except (OverflowError, ValueError):
         return None
-    return parsed.replace(tzinfo=UTC) if parsed.tzinfo is None else parsed.astimezone(UTC)
 
 
 @dataclass(frozen=True, slots=True)
@@ -327,8 +336,19 @@ class WazuhSFTPAlertSource:
             )
             sftp = client.open_sftp()
             try:
-                current_attr = _regular_file(sftp.lstat(settings.alerts_file))
-                current_generation = _file_generation(current_attr)
+                try:
+                    current_attr = _regular_file(sftp.lstat(settings.alerts_file))
+                except FileNotFoundError:
+                    if source_generation in {None, _MISSING_ALERT_SOURCE_GENERATION}:
+                        # Wazuh may not create alerts.json until the first alert.
+                        # Keep an empty checkpoint until it exists so the first
+                        # event is not mistaken for history and silently skipped.
+                        return SourceRead(
+                            b"", _MISSING_ALERT_SOURCE_GENERATION, 0, 0,
+                            initial_history_skipped=False,
+                        )
+                    raise
+                current_generation = _file_generation(sftp, settings.alerts_file, current_attr)
                 if source_generation is None:
                     return SourceRead(
                         b"", current_generation, current_attr.st_size, current_attr.st_size,
@@ -339,7 +359,15 @@ class WazuhSFTPAlertSource:
                 selected_attr = current_attr
                 selected_is_rotated = False
                 gap = False
-                if source_generation != current_generation:
+                if source_generation == _MISSING_ALERT_SOURCE_GENERATION:
+                    # Start at byte zero when the file is first created after
+                    # the Collector recorded that the source did not exist.
+                    byte_offset = 0
+                elif source_generation == "sftp-v3:pending-first-line" and byte_offset == 0:
+                    # Likewise, an existing empty file can acquire its first
+                    # complete alert without a source gap.
+                    byte_offset = 0
+                elif source_generation != current_generation:
                     rotated = _find_generation(sftp, settings.alerts_file, source_generation)
                     if rotated:
                         selected_path, selected_attr = rotated
@@ -358,7 +386,7 @@ class WazuhSFTPAlertSource:
                     data = remote_file.read(remaining) if remaining else b""
                 return SourceRead(
                     data=data,
-                    source_generation=_file_generation(selected_attr),
+                    source_generation=_file_generation(sftp, selected_path, selected_attr),
                     start_offset=byte_offset,
                     file_size=selected_attr.st_size,
                     gap_detected=gap,
@@ -378,12 +406,38 @@ def _regular_file(attributes: paramiko.SFTPAttributes) -> paramiko.SFTPAttribute
     return attributes
 
 
-def _file_generation(attributes: paramiko.SFTPAttributes) -> str:
-    inode = attributes.st_ino
-    device = attributes.st_dev
-    if inode is None or inode <= 0 or device is None:
-        raise WazuhSourceError("The SFTP server does not expose a stable alert-file identity.")
-    return f"{device}:{inode}"
+def _generation_from_prefix(prefix: bytes) -> str:
+    """Identify an append-only JSONL generation using its immutable first record.
+
+    OpenSSH's SFTP v3 server does not expose inode/device fields through
+    Paramiko. The first complete alert line remains stable as Wazuh appends and
+    is different for a normal log rotation (alert timestamps are part of it).
+    An empty or still-partial first line uses a sentinel until the line closes.
+    Only the digest is retained; raw alert text is never logged or persisted as
+    the source identity.
+    """
+    for raw_line in prefix.splitlines(keepends=True):
+        if not raw_line.endswith(b"\n"):
+            break
+        line = raw_line[:-1].removesuffix(b"\r")
+        if line:
+            return f"sftp-v3:first-line-sha256:{hashlib.sha256(line).hexdigest()}"
+    return "sftp-v3:pending-first-line"
+
+
+def _file_generation(
+    sftp: paramiko.SFTPClient,
+    path: str,
+    attributes: paramiko.SFTPAttributes,
+) -> str:
+    if attributes.st_size is None or attributes.st_size < 0:
+        raise WazuhSourceError("The SFTP alert file has an invalid size.")
+    prefix_length = min(attributes.st_size, MAX_ALERT_LINE_BYTES + 1)
+    with sftp.open(path, "rb") as remote_file:
+        prefix = remote_file.read(prefix_length) if prefix_length else b""
+    if not isinstance(prefix, bytes):
+        raise WazuhSourceError("The SFTP server returned invalid file identity data.")
+    return _generation_from_prefix(prefix)
 
 
 def _find_generation(
@@ -404,7 +458,7 @@ def _find_generation(
         candidate = f"{directory}/{entry.filename}"
         try:
             attributes = _regular_file(sftp.lstat(candidate))
-            if _file_generation(attributes) == source_generation:
+            if _file_generation(sftp, candidate, attributes) == source_generation:
                 return candidate, attributes
         except OSError:
             continue

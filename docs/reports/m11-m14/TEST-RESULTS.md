@@ -1,5 +1,14 @@
 # M11–M14 test and verification results
 
+### Windows Agent connected — 2026-12-23 09:54 UTC
+
+| Case | Command / evidence | Actual result | Status |
+|---|---|---|---|
+| WZ-LIVE-06 | Owner-run `stage-and-install-wazuh-windows-agent.ps1` output (09:28 UTC) | Agent 4.14.11-1; WazuhSvc Running; connection `connected`; FIM-only scope; other collection/security modules disabled; no event generated. | PASS |
+| WZ-LIVE-07 | Read-only current-source `WazuhManagerAPI.list_agents()` invocation | Manager 4.14.11; two agents; `<registered-windows-agent>=active`. No credential or response payload was printed. | PASS |
+| WZ-LIVE-08 | Read-only `WazuhSFTPAlertSource.read(None, 0)` using local configured trust/key settings | Read returned zero bytes, `file_size=0`, and no gap; no alert payload or database write. This is an empty-source observation, not a genuine-event result. | PASS — source read only |
+| WZ-BLOCK-03 | Read-only configuration and production policy/checkpoint review | Collector flag false; no initial `local-manager` checkpoint or active security policy. Genuine production event chain was not run; a minimum level 5 policy would apply to every alert at level 5+. | BLOCKED — pending scoped owner approval |
+
 ## Cross-milestone regression supplement — 2026-12-20 21:51 UTC
 
 - Latest complete source run: backend **167 passed + 13 subtests, 0 failed**; frontend **60/60**; strict TypeScript/JSX typecheck, ESLint, Vite production build (1,619 modules), Ruff, MyPy (94 source files), compileall and Alembic drift check PASS. One upstream Starlette/httpx deprecation warning remains.
@@ -12,18 +21,18 @@ Execution date: 2026-12-19 UTC. Commands ran sequentially on the 16 GiB Windows 
 
 | Evidence ID | Ticket / assertion | Environment and command | Expected | Actual / side effects | Status |
 |---|---|---|---|---|---|
-| BE-R2-153 | M11-009, M12-001..010, M13-002..005, M14-002 | Candidate r2 extracted source; `backend\\.venv\\Scripts\\python.exe -m pytest -q` | Full backend suite; both DB URLs must resolve only to loopback `cyberlab_test` with distinct non-superuser runtime/migration roles | Exit 0; 153 passed, 13 subtests passed, one Starlette/httpx deprecation warning, 50.35 s. Env values were loaded without printing from ignored local config; safety assertions confirmed database, host and role separation. Test schemas were cleaned; no production DB target. | PASS |
-| BE-WS-153 | M13-002, M12-002..004 | Workspace after M12 fixes; `backend\\.venv\\Scripts\\python.exe -m pytest -q` | Full isolated PostgreSQL backend regression, including new alert/audit/incident checks | Exit 0; 153 passed, 13 subtests passed, 1 deprecation warning, 48.57 s. Test writes stayed in disposable schemas under `cyberlab_test`. | PASS |
+| BE-R2-153 | M11-009, M12-001..010, M13-002..005, M14-002 | Candidate r2 extracted source; `backend\.venv\Scripts\python.exe -m pytest -q` | Full backend suite; both DB URLs must resolve only to loopback `cyberlab_test` with distinct non-superuser runtime/migration roles | Exit 0; 153 passed, 13 subtests passed, one Starlette/httpx deprecation warning, 50.35 s. Env values were loaded without printing from ignored local config; safety assertions confirmed database, host and role separation. Test schemas were cleaned; no production DB target. | PASS |
+| BE-WS-153 | M13-002, M12-002..004 | Workspace after M12 fixes; `backend\.venv\Scripts\python.exe -m pytest -q` | Full isolated PostgreSQL backend regression, including new alert/audit/incident checks | Exit 0; 153 passed, 13 subtests passed, 1 deprecation warning, 48.57 s. Test writes stayed in disposable schemas under `cyberlab_test`. | PASS |
 | BE-FINAL-R5 | M11-008, M12-003, M13, M14-003 | Extracted r5 `backend`; workspace Python 3.14 venv runs `pytest -q` with DB URLs loaded from ignored config only after verifying both test URLs are loopback `cyberlab_test` and runtime/migration users differ; process `DATABASE_URL`/`MIGRATION_DATABASE_URL` are overridden to test roles | Full PostgreSQL regression against the exact extracted backend source; no application DB target | Exit 0; 153 passed, 13 subtests passed, one upstream deprecation warning, 49.31 s. Test output redacted known passwords before display. | PASS |
 | BE-FINAL-R6 | M11-008, M12-003, M13, M14-003 | Extracted r6 `backend`; ignored test URLs validated as loopback `cyberlab_test`, runtime/migration users differ, process app/migration URLs overridden to test roles | Full PostgreSQL regression includes final URL-fixture cleanup and notification exact-ID endpoint; no application DB target | Exit 0; 153 passed, 13 subtests passed, one upstream deprecation warning, 50.96 s. Output redacted known passwords. | PASS |
-| BE-AUDIT-FILTERS | M12-004-T02 | `pytest tests\\test_m03_postgres_integration.py -q` | Actor/action/entity/result filters; inclusive UTC range; invalid actor, naive and reversed time rejection | Exit 0; 2 passed, 1 upstream warning, 7.59 s; disposable `cyberlab_test` schema only. | PASS |
-| BE-ALERT-DETAIL | M12-002-T02 | `pytest tests\\test_m07_security_postgres.py::test_security_api_enforces_rbac_and_never_returns_raw_evidence -q` | Safe detail response; raw payload/digest omitted; 404 and viewer 403 | Exit 0; 1 passed, 1 upstream warning, 5.41 s; disposable `cyberlab_test` schema only. | PASS |
-| BE-INCIDENT-NAV | M12-003-T02, M11-008-T03 | `pytest tests\\test_m07_security_postgres.py::test_agent_asset_and_incident_api_workflow_has_rbac_audit_and_validation -q` | Incident actor/timezone history, exact alert and incident ID filters, viewer summary-only response, and invalid ID rejection | Exit 0; 1 passed, 1 upstream warning, 8.60 s; disposable `cyberlab_test` schema only. | PASS |
-| BE-TARGET-11 | M13-002 regression after type-only fixes | `pytest tests\\test_bootstrap.py tests\\test_m03_sqlite_importer_postgres.py -q` | Affected test/bootstrap and isolated SQLite import regressions pass | Exit 0; 11 passed, 9 subtests passed, 5.87 s; only the isolated test DB used. | PASS |
-| BE-URL-FIXTURES | M13-004, M14-003 | `pytest tests\\test_m03_security.py -q` after removing password fields from synthetic URL-validation fixtures | Keep loopback/driver/database/query security cases without credential-like literals in source | Exit 0; 10 passed, 4 subtests passed, 1.63 s. | PASS |
+| BE-AUDIT-FILTERS | M12-004-T02 | `pytest tests\test_m03_postgres_integration.py -q` | Actor/action/entity/result filters; inclusive UTC range; invalid actor, naive and reversed time rejection | Exit 0; 2 passed, 1 upstream warning, 7.59 s; disposable `cyberlab_test` schema only. | PASS |
+| BE-ALERT-DETAIL | M12-002-T02 | `pytest tests\test_m07_security_postgres.py::test_security_api_enforces_rbac_and_never_returns_raw_evidence -q` | Safe detail response; raw payload/digest omitted; 404 and viewer 403 | Exit 0; 1 passed, 1 upstream warning, 5.41 s; disposable `cyberlab_test` schema only. | PASS |
+| BE-INCIDENT-NAV | M12-003-T02, M11-008-T03 | `pytest tests\test_m07_security_postgres.py::test_agent_asset_and_incident_api_workflow_has_rbac_audit_and_validation -q` | Incident actor/timezone history, exact alert and incident ID filters, viewer summary-only response, and invalid ID rejection | Exit 0; 1 passed, 1 upstream warning, 8.60 s; disposable `cyberlab_test` schema only. | PASS |
+| BE-TARGET-11 | M13-002 regression after type-only fixes | `pytest tests\test_bootstrap.py tests\test_m03_sqlite_importer_postgres.py -q` | Affected test/bootstrap and isolated SQLite import regressions pass | Exit 0; 11 passed, 9 subtests passed, 5.87 s; only the isolated test DB used. | PASS |
+| BE-URL-FIXTURES | M13-004, M14-003 | `pytest tests\test_m03_security.py -q` after removing password fields from synthetic URL-validation fixtures | Keep loopback/driver/database/query security cases without credential-like literals in source | Exit 0; 10 passed, 4 subtests passed, 1.63 s. | PASS |
 | BE-RUFF | M13-002 | `python -m ruff check app tests migrations` | No lint errors | Exit 0; all checks passed. | PASS |
 | BE-MYPY | M13-002 | `python -m mypy app tests migrations` | Whole backend app/test/migration type check | Exit 0; no issues in 103 source files. | PASS |
-| BE-COMPILE | M13-002 | `PYTHONPYCACHEPREFIX=.cache\\python-bytecode-final; python -m compileall -q app migrations tests` | Compile all Python source without writing into protected source bytecode directories | Exit 0; bytecode went to the external cache path. | PASS |
+| BE-COMPILE | M13-002 | `PYTHONPYCACHEPREFIX=.cache\python-bytecode-final; python -m compileall -q app migrations tests` | Compile all Python source without writing into protected source bytecode directories | Exit 0; bytecode went to the external cache path. | PASS |
 | BE-PIP | M13-002 | `python -m pip check` | No incompatible installed requirements | Exit 0; no broken requirements. | PASS |
 | FE-WORKSPACE | M11-008, M12-002..004, M13-002 | Workspace `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` | Earlier frontend regression after exact notification destinations and query-preserving internal navigation | Node tests 50/50; full JS/JSX typecheck and lint pass. Newer simulation UTC fix is recorded in `FE-SIM-UTC-R10`. | PASS — historical result |
 | FE-SIM-UTC-R10 | M12-008, M12-011, M13-002 | `npm.cmd test --prefix frontend`; `npm.cmd run typecheck --prefix frontend`; `npm.cmd run lint --prefix frontend`; `npm.cmd run build --prefix frontend` | Explicit UTC simulation timestamps and linked-alert match method/reason; unknown values remain unknown; report filter/session-expiry regressions | Full frontend suite 51/51; UTC/invalid timestamp tests pass; typecheck and lint exit 0; Vite build transformed 1,618 modules. | PASS |
@@ -108,3 +117,199 @@ The individual assertion rows are recorded in each ticket under `docs/tickets/M1
 - Full backend test runs each emit one upstream Starlette/httpx TestClient deprecation warning; it does not fail tests. Do not make an unpinned dependency change solely to suppress it.
 - A workspace `npm ci` initially hit Windows `EPERM` because a tracked Vite process held esbuild files. Only the project processes identified by its PID records were stopped; install then passed in workspace and in extracted release candidate.
 - A broader mypy run initially exposed two test annotations/narrowing errors; these were corrected and the full 103-file mypy run plus affected test files passed.
+
+## Current-source browser availability — 2026-12-22 06:31 UTC
+
+| Evidence ID | Ticket | Environment and check | Actual result / side effects | Status |
+|---|---|---|---|---|
+| BROWSER-TARGET-20261222 | M12-012, M14-004 | Computer Use `sky.list_apps()` / `sky.list_windows()`; read-only listener check for 5173/5174/5175/8000/8011/8012 | Computer Use returned only VMware Workstation and File Explorer windows; no browser window. Current-source UAT 5175/8012 are stopped; production 5173/8000 and older UAT 5174/8011 remain loopback listeners. No Chrome profile was opened, no login/input was sent and no application data changed. | BLOCKED |
+
+This does not replace or invalidate earlier browser evidence. No fresh browser run was possible in this check; the previously recorded current-source flows from 2026-12-21 remain valid evidence for those assertions. Actual screen-reader speech remains unverified.
+## Targeted regression after login fix — 2026-12-22 15:27 UTC
+
+| Check | Command/result | Status |
+|---|---|---|
+| Frontend unit/regression suite | `npm.cmd test` — 62/62 pass | PASS |
+| Frontend lint | `npm.cmd run lint` | PASS |
+| Full frontend typecheck | `npm.cmd run typecheck` | PASS |
+| Production build | `npm.cmd run build` | PASS |
+| Wazuh parser regression | `backend\.venv\Scripts\python.exe -m pytest tests/test_wazuh_parser.py -q` from `backend` — 30 pass | PASS |
+| Wazuh provisioning/security helper suite | `backend\.venv\Scripts\python.exe -m unittest discover -s scripts\tests -v` — 30 pass | PASS |
+| Current-source browser roles/session | Admin, Analyst, Operator, Viewer; auth, RBAC, reports/CSV and notification empty state | PASS for recorded assertions |
+| Notification panel keyboard/focus | Accessible names and status; Tab order through close/filter/sound/mark-read/alert; Escape closes and restores trigger focus; unread state unchanged | PASS — current-source UAT, 2026-12-22 16:54 UTC |
+| Narrator actual speech | No supported audio-input path in automation | NOT RUN; owner listening required |
+
+### Owner-provided live event-path diagnostics — 2026-12-23
+
+| Case | Verification | Actual result | Status |
+|---|---|---|---|
+| WZ-LIVE-06 | Owner-run elevated Windows Agent diagnostic and XML FIM entry | Agent 4.14.11, service Running, enrolled key present, XML parse/scope checks PASS, `realtime=yes` on the approved test directory, no recent Agent warnings/errors. | PASS — Agent readiness only |
+| WZ-LIVE-07 | Owner-provided Ubuntu `wazuh-control status` | Core standalone Manager daemons, including remoted, syscheckd, analysisd, logcollector, db, authd and apid, are running; cluster daemon is inactive as expected. | PASS — daemon presence only |
+| WZ-LIVE-08 | Strict pinned SFTP metadata after the sole approved marker; read-only PostgreSQL counts | `alerts.json` remains absent about 15 minutes after the marker; production alerts, incidents and notifications remain zero. No second event was created. | FAIL — genuine event not observed |
+| WZ-LIVE-09 | Read-only Manager alert-file/config inspection | Owner screenshot did not return file metadata or `jsonout_output`/`log_format`/`log_alert_level`. Agent's pinned SSH `sudo -n` check stopped at `sudo: a password is required` before running the diagnostic. | BLOCKED — one owner interactive sudo check required |
+| WZ-LIVE-10 | Dashboard, notification, incident, audit and CSV assertions for this genuine event | No Manager alert exists to trace into CyberLab. No fixture or synthetic record was substituted. | NOT RUN — source event prerequisite failed |
+
+### Wazuh Windows Agent route recovery — 2026-12-22 16:54 UTC
+
+| Check | Command/result | Status |
+|---|---|---|
+| Route source parsing regression | `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/tests/test_wazuh_windows_agent_config.ps1` — CIM-shaped source resolves; other interface and non-VMnet1 reject | PASS |
+| Live host-only route | `Test-NetConnection <WAZUH_MANAGER_HOST_ONLY_IP> -DiagnoseRouting` + local helper; selected source maps to VMnet1 interface 17 | PASS — read-only |
+| Host-only service ports | TCP/1514 and TCP/1515 probes to approved Manager endpoint | PASS |
+| Previous installer attempt | `Get-Service WazuhSvc` — service absent; failure occurred before MSI | PASS — no installation side effect |
+| PowerShell parser and `git diff --check` | Installer, helper, staging wrapper, regression test parse; diff check clean | PASS |
+
+### Windows Agent install sequencing hardening — 2026-12-22 17:12 UTC
+
+| Check | Command/result | Status |
+|---|---|---|
+| MSI install arguments | Targeted config regression verifies MSI receives only `/i`, package path, `/qn`, and verbose log path; no `WAZUH_*` variables; embedded-quote path is rejected | PASS |
+| Configure before service | Source review: MSI returns before `ossec.conf` mutation; service is verified stopped; config is atomically written and checked by Wazuh binaries before explicit `Start-Service` | PASS — sequence review; real endpoint retry not run |
+| Wazuh 4.14 documented order | Official 4.14 Windows guide shows MSI installation followed by separate `Start-Service wazuhsvc` step | PASS — documentation review |
+| Real MSI/service/enrollment | Requires elevated PowerShell on owner host | NOT RUN |
+
+### Read-only current-source UAT guard — 2026-12-22 17:15 UTC
+
+| Check | Command/result | Status |
+|---|---|---|
+| Test database target | Python read-only connection with test runtime and migration roles; verified loopback `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, non-superuser runtime, and separate roles | PASS |
+| Least-privilege boundary | Runtime role denied SELECT on `alembic_version`; migration role read the revision using a read-only transaction | PASS |
+| Current-source dashboard | Browser opened `127.0.0.1:5175/dashboard`; dashboard rendered and browser console reported no errors/warnings; no writes/actions performed | PASS |
+
+### Windows Agent staged artifacts — 2026-12-22 17:16 UTC
+
+| Check | Command/result | Status |
+|---|---|---|
+| Public Manager CA staging | Rechecked local ProgramData certificate; SHA-256 pin, validity and CA constraints match reviewed values | PASS |
+| Wazuh Agent MSI staging | Rechecked staged 4.14.11-1 MSI; Authenticode publisher/signature and expected SHA-512 match | PASS |
+| Install side effects | `Get-Service WazuhSvc` absent; expected Agent directory absent | PASS — MSI not run |
+
+### Windows Agent route retry validation — 2026-12-22 17:22 UTC
+
+| Check | Command/result | Status |
+|---|---|---|
+| Actual Windows route object | Current installer helper received the live `Microsoft.Management.Infrastructure.CimInstance`; resolved `<WINDOWS_HOST_ONLY_IP>` on VMware Network Adapter VMnet1 | PASS — read-only |
+| Manager host-only ports | `Test-NetConnection <WAZUH_MANAGER_HOST_ONLY_IP> -Port 1514/1515` — both reachable | PASS — read-only |
+| Regression | `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/tests/test_wazuh_windows_agent_config.ps1` | PASS |
+| Install side effects | `Get-Service WazuhSvc` absent; the failed attempt did not install MSI | PASS — verified |
+| Real Agent enrollment | Not attempted during this check; requires elevated PowerShell owner execution | NOT RUN |
+
+### Windows Agent partial MSI install recovery — 2026-12-22 17:30 UTC
+
+| Check | Command/result | Status |
+|---|---|---|
+| MSI install | Wazuh verbose MSI log reports product `Wazuh Agent`, version `4.14.11`, installation completed successfully, return code 0 | PASS |
+| Windows package layout | Read-only file inventory shows `wazuh-agent.exe`; the expected per-daemon `wazuh-*.exe` validator files are absent | PASS — actual package evidence |
+| Post-failure safety | `WazuhSvc` is Stopped; `client.keys` length is 0; no Agent heartbeat or FIM event is claimed | PASS — read-only |
+| Config rollback verification | Non-elevated file read is denied; installer-created baseline file exists. Recovery will compare current config hash with that baseline before any write | BLOCKED — privileged read/write required |
+| Recovery implementation | Source now reuses only a stopped 4.14.11 install at the exact service path, with empty keys and baseline config hash; MSI is skipped | PASS — local code review + targeted tests |
+| Recovery regression and parse | `scripts/tests/test_wazuh_windows_agent_config.ps1`; PowerShell parser for 4 changed scripts | PASS |
+| Agent service/Manager heartbeat | Not started yet; needs approved elevated recovery invocation | NOT RUN |
+
+### Wazuh Agent recovery final local check — 2026-12-22 17:33 UTC
+
+| Check | Actual result | Status |
+|---|---|---|
+| Windows Agent state | `WazuhSvc` Stopped; `wazuh-agent.exe` present; `client.keys` length 0; dedicated FIM directory empty | PASS — read-only |
+| Recovery regression | `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/tests/test_wazuh_windows_agent_config.ps1` | PASS |
+| PowerShell parser | 4 scripts parsed with no syntax errors | PASS |
+| Diff check | `git diff --check` completed without whitespace errors (only existing CRLF normalization warnings) | PASS |
+| High-confidence secret-pattern scan | 55 changed paths, no private-key/credential-URL/credential-assignment matches; staged paths 0 | PASS — pattern scan only |
+| Elevated recovery invocation | Tool process is medium integrity; no elevated PowerShell window is exposed to the available computer-use surface and tool escalation is unavailable under current policy | BLOCKED — elevated owner shell is the prerequisite |
+
+### Wazuh 4.14 configuration contract — 2026-12-22 17:34 UTC
+
+| Check | Evidence | Status |
+|---|---|---|
+| CA pin field support | Wazuh 4.14 `client` reference documents `<enrollment><server_ca_path>` and says it verifies the Manager certificate; absolute paths are allowed | PASS |
+| Windows configuration location | Wazuh 4.14 Windows enrollment guide uses `C:\Program Files (x86)\ossec-agent\ossec.conf` | PASS |
+| Validator assumption | Official configuration verification examples use `/var/ossec/bin` daemon executables; live Windows MSI inventory lacks those per-daemon binaries | PASS — docs + host evidence |
+
+
+### Collector and Agent follow-up — 2026-12-22 17:38 UTC
+
+| Check | Command/result | Status |
+|---|---|---|
+| Windows recovery regression | `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/tests/test_wazuh_windows_agent_config.ps1` | PASS |
+| Backend parser regression | `backend\.venv\Scripts\python.exe -m pytest -q tests/test_wazuh_parser.py` — 30 passed | PASS |
+| Manager API read | HTTPS using configured CA and read-only account; one active internal Manager agent; no IDs or credentials emitted | PASS |
+| Pinned SFTP directory | Known-host verified; `/var/ossec/logs/alerts` has zero entries | PASS — transport; no alert available |
+| Production collection | Collector enable flag false; no worker/database operation invoked | NOT RUN — intentionally disabled |
+| Agent recovery | Windows MSI installed, service Stopped; guarded elevated recovery remains pending | BLOCKED — elevated token unavailable to agent |
+
+
+### Current-source UAT runtime and source checkpoint — 2026-12-22 17:47 UTC
+
+| Check | Evidence | Status |
+|---|---|---|
+| UAT UI/API | Loopback `5175/8012`; UI root 200, `/api/v1/health` 200, OpenAPI has 78 paths | PASS |
+| UAT DB guard | `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`; separate non-superuser runtime/migration roles; read-only query | PASS |
+| Least privilege | Runtime role denied `alembic_version`; migration role can read revision in a read-only transaction | PASS |
+| Existing UAT alert state | Historical checkpoint age about 12 hours; 2,408 alert rows already exist; provenance is not re-established in this check | PASS — observed only; not current-event evidence |
+| Current SFTP alert path | Read-only host-key-pinned listing completed and returned zero entries | PASS — transport/path probe only |
+| Current alert ingest | No alert file exists to consume; no DB/worker event run | NOT RUN — source event prerequisite absent |
+| Production runtime | UI/API ports 5173/8000 closed; `.env` enables VM job and metrics workers, so default production startup was not attempted | BLOCKED — unsafe to start default workers without the relevant gate |
+
+
+### Guest access and host capacity — 2026-12-22 17:49 UTC
+
+| Check | Evidence | Status |
+|---|---|---|
+| SSH identity and guest | Strict pinned host-key SSH; Ubuntu 24.04.5, Wazuh 4.14.11-1, Manager/gateway active | PASS |
+| Guest resources | 2 vCPU, ~3.1 GiB available, ~44 GiB root free | PASS |
+| Listener binding / host-only | TCP/1514, 1515, 55000 pass on VMnet1; 1514 binds VMnet1 and 1515 binds wildcard | PASS — observed |
+| NAT-side exposure | TCP/1514, 1515, 55000 probes to `<WAZUH_GUEST_NAT_IP>` fail | PASS — inbound filtered |
+| Host capacity | ~3.55 GiB RAM available, CPU sample 11%, D: ~112 GiB free | PASS — sample only |
+| Extra VM start | Not attempted because available host RAM is below the 4 GiB start gate | NOT RUN — capacity gate |
+
+### UAT schema and live endpoint verification — 2026-12-23 06:05 UTC
+
+| Check | Evidence | Status |
+|---|---|---|
+| Previous UAT process target | Read-only process environment showed `cyberlab_test` with default `public` schema; old project listeners `8012/5175` were stopped and verified closed | PASS — unsafe target removed |
+| Replacement UAT database guard | Test runtime/migration URLs both loopback `cyberlab_test`, distinct non-superusers; exact schema owner/head and runtime access checked | PASS |
+| Replacement UAT process environment | Live API PID environment: `DATABASE_URL` resolves to `cyberlab_test`, `PGOPTIONS` selects `m12_test_164f760d21a644baa506437ee4b6ab8a`; workers false | PASS |
+| Replacement UAT endpoints | UI `5176` HTTP 200, API health through Vite proxy `ok`, OpenAPI 78 paths | PASS |
+| Interactive browser | Screenshot shows Windows PIN lock screen; no input/authentication attempted | BLOCKED — owner must unlock Windows |
+| Narrator spoken output | No human speech observation | NOT RUN |
+
+### Focused regression refresh — 2026-12-23 06:54 UTC
+
+| Case | Command / verification | Actual result | Status |
+|---|---|---|---|
+| WZ-REG-03 | `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/tests/test_wazuh_windows_agent_config.ps1`; same for `test_wazuh_windows_agent_diagnostic.ps1` | Both config-scope/atomic-write and read-only diagnostic safety tests passed. | PASS — 2 tests |
+| WZ-REG-04 | `python -m unittest discover -s scripts/tests -v` | Wazuh env, collector, gateway, Manager provisioning/enrollment tests all passed. | PASS — 40 tests |
+| WZ-REG-05 | From `backend/`: `.venv\Scripts\python.exe -B -m pytest -q tests/test_wazuh_parser.py` | Parser and timestamp regressions passed. An initial invocation from repository root failed collection due to wrong import working directory; corrected invocation passed. | PASS — 30 tests |
+| WZ-REG-06 | From `backend/`: `.venv\Scripts\python.exe -B -m pytest -q tests/test_m07_security_postgres.py --tb=short --maxfail=1` | Tests used disposable PostgreSQL schemas under guarded `cyberlab_test`; one pre-existing Starlette/httpx deprecation warning. | PASS — 29 tests |
+| WZ-REG-07 | `npm.cmd test --prefix frontend`; `npm.cmd run lint --prefix frontend`; `npm.cmd run typecheck --prefix frontend` | 62 tests passed; ESLint and full TypeScript checking exited 0. | PASS |
+| WZ-SEC-01 | Secret-pattern scan over all current changed/added paths; `git diff --check` | 57 paths scanned; no private-key block, credential URL, or credential assignment found; diff check exit 0 with CRLF normalization warnings. | PASS |
+| WZ-LIVE-03 | Run live Agent diagnostic from current Codex token | It fails closed with `DIAGNOSTIC=BLOCKED reason=Administrator_required`, exit 2. Owner ACL evidence is sufficient but does not expose the live XML/log to this token. | BLOCKED — elevated owner execution required |
+
+### Live Agent and Collector readiness — 2026-12-23 09:47 UTC
+
+| Case | Command / verification | Actual result | Status |
+|---|---|---|---|
+| WZ-REG-08 | From `backend/`: `.venv\Scripts\python.exe -B -m pytest tests/test_wazuh_parser.py -q` | Missing/empty source → first real line regression plus existing parser/SFTP tests; 32 passed. | PASS |
+| WZ-REG-09 | `python -m ruff check app/integrations/wazuh.py tests/test_wazuh_parser.py`; targeted PostgreSQL `test_agent_asset_and_incident_api_workflow_has_rbac_audit_and_validation` | Ruff clean; 1 PostgreSQL Agent/RBAC workflow passed in isolated schema (one existing Starlette/httpx warning). | PASS |
+| WZ-LIVE-04 | Owner-run Agent wrapper and current-source read-only Manager API | Windows Agent 4.14.11-1 connected; Manager 4.14.11 reports `<registered-windows-agent>` active. | PASS |
+| WZ-LIVE-05 | Read-only API/SFTP preflight with configured CA and pinned known-hosts | Manager API succeeded; SFTP host-key/auth succeeded. `alerts.json` absent; empty initial source cursor candidate, no payload returned. | PASS — no event created |
+| WZ-SEC-02 | Read-only production DB/privilege query | `cyberlab`/`20261221_03`; no `local-manager` checkpoint and no security policies. Agent sync has scoped column UPDATE only; audit is not UPDATE/DELETE. | PASS — read only |
+| WZ-BLOCK-03 | Production Collector + auto-incident policy | Collector disabled. Rule 554 level 5 needs a policy; min-level 5 would apply to all alerts ≥5, not just the test file. | BLOCKED — owner approval |
+| WZ-UAT-02 | Computer Use state/activation retry in Edge | Window minimized on a user PDF; activation failed twice after refresh. No navigation or input. Narrator spoken output remains unverified. | BLOCKED / NOT RUN |
+| WZ-SEC-03 | Secret-pattern scan and `git diff --check` | 59 candidate files scanned; no high-confidence secret match; diff check passed with CRLF normalization warnings. Zero staged paths. | PASS |
+
+## Current live integration evidence — 2026-12-23 10:07 UTC
+
+| Evidence ID | Acceptance | Environment and command | Expected | Actual / side effects | Status |
+|---|---|---|---|---|---|
+| LIVE-WAZUH-AGENT | Manager/Agent connectivity | Read-only `WazuhManagerAPI.list_agents()` using configured TLS CA; owner-run elevated wrapper output | Manager version and external Agent are active; no credential disclosure | Manager `Wazuh v4.14.11`, total 2 agents; `<registered-windows-agent>=active`. Owner wrapper confirms 4.14.11-1 connected and FIM-only test path. No FIM event or DB write. | PASS |
+| LIVE-BROWSER-SMOKE | Current-source Admin session/dashboard | Guarded `cyberlab_test` schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, Collector/jobs disabled | Login, dashboard render, logout without production target | Passed on temporary loopback 5175/8012 pair; it was stopped after use. Existing UAT rows are not genuine Wazuh evidence. Owner pair 5176/8013 remained healthy. | PASS |
+| LIVE-GUEST-ISOLATION | Guest network boundary | Strict pinned SSH and read-only guest facts | Verify interfaces/routes and firewall before claiming isolation | Ubuntu 24.04.5 and host-only/NAT interfaces recorded; default route uses NAT. Exact UFW rules were not available without interactive sudo. No route/firewall change. | PARTIAL |
+| LIVE-PRODUCTION-EVENT | Genuine end-to-end Wazuh evidence | Pending owner approval for policy/Collector and one event | One genuine event reaches production Dashboard/Notification/Incident/Audit/CSV | Collector disabled; no production policy/checkpoint/event was written. | BLOCKED |
+| LIVE-NARRATOR-VM | Screen reader and real VM lifecycle | Owner listening test and exact VM/action approval required | Verify spoken announcement and an authorized provider lifecycle operation | No live VM state change; no speech PASS claimed. | NOT RUN |
+## Regression recheck — 2026-12-23 18:00 UTC
+
+- **PASS:** PowerShell Windows Agent config and diagnostic regressions; PowerShell parser checks for the changed installer/provisioning/diagnostic wrappers; Bash syntax and isolated certificate self-test; Wazuh provisioning/helper unit suite **40/40**.
+- **PASS:** Backend Wazuh parser/SFTP suite **32/32** and PostgreSQL security/RBAC integration suite **29/29** on the guarded test database. One existing Starlette/httpx deprecation warning was emitted.
+- **PASS:** Frontend tests **62/62**, ESLint, full TypeScript typecheck and Vite production build.
+- These checks do not resolve the live source event gap: Manager `alerts.json` is still absent; Dashboard/Notification/Incident/Audit/CSV checks for a real alert remain **NOT RUN**. No production event or VM action was created during this regression run.
