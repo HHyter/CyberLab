@@ -951,3 +951,8 @@ The release check found Wazuh 4.14.12 released 2026-12-21 and Wazuh 5.0.0 releas
 - Strict pinned SSH remained usable, but a noninteractive `sudo -n` attempt returned `sudo: a password is required` before running the source/chroot/marker diagnostic. No guest data or configuration changed. Interactive owner sudo is still needed for that read-only check.
 - Chrome had no target window; a fresh window showed the Windows lock screen. Browser automation stopped without navigation, authentication or application mutation. Interactive UAT and Narrator speech remain unverified.
 - The Manager alert file/SFTP visibility mismatch and possible byte-zero historical catch-up remain unresolved. No Collector, DB, network, service or VM changes occurred.
+
+## Collector backfill behavior verified from source — 2026-12-23 18:46 UTC
+
+- `WazuhSFTPAlertSource.read()` handles the persisted missing-file sentinel by resetting the first visible source offset to zero. `SecurityCollectorWorker.run_once()` parses that data and `persist_collector_batch()` stores valid alerts and policy effects. The isolated regression `test_sftp_source_waits_for_initial_file_then_reads_first_alert_without_gap` confirms first-file read from zero.
+- This establishes a concrete risk of historical ingestion from the existing 2.64 MB file if SFTP visibility is repaired while the current production cursor is still the sentinel. The approved one-marker attempt does not authorize that broader backfill. No source change or live mutation was made.

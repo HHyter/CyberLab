@@ -468,3 +468,8 @@ Current-source UAT is reachable on loopback `5175/8012`, health is HTTP 200 and 
 - **BLOCKED:** `sudo -n` cannot run the guest read-only source/chroot/marker inspection because interactive sudo authentication is required. No guest mutation occurred.
 - **BLOCKED:** Windows desktop was locked during the fresh Chrome observation. Browser interaction stopped without navigation or login.
 - Genuine alert ingestion remains **FAIL/not verified**; downstream event assertions, Narrator speech and exact app-mediated VM lifecycle remain **NOT RUN**. Final recommendation remains **NOT READY**.
+
+## Collector cursor safety finding — 2026-12-23 18:46 UTC
+
+- Source and regression-test review verifies that the first file appearing after the missing-source sentinel is read starting at byte zero. With the existing Manager file reported as ~2.64 MB, restoring SFTP visibility can ingest historical alert records into production. This confirms the reason the end-to-end event gate remains closed pending a scoped backfill/cursor decision.
+- No production cursor, database, Collector configuration, guest mount or service was changed. The live event is still **FAIL/not verified**, and downstream event-backed assertions remain **NOT RUN**.

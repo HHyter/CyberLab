@@ -173,3 +173,8 @@ Guest/Manager remains available through pinned SSH. Host-only 1514/1515/55000 pa
 - Production/UAT health endpoints and UI roots returned HTTP 200. The correct API health route is `/api/v1/health`.
 - Chrome had no existing target window. A fresh Chrome window showed the locked Windows desktop; computer interaction stopped without navigation or authentication. Browser assertions and Narrator listening remain unverified pending an unlocked desktop and owner UAT session.
 - Do not expose the current alert file to the Collector while its production cursor remains the source-missing sentinel at offset zero; possible historical backfill remains an unresolved write-scope gate.
+
+## Collector backfill behavior confirmed — 2026-12-23 18:46 UTC
+
+- Source review confirms the behavior: when a file appears after `sftp-v3:source-not-created`, `WazuhSFTPAlertSource.read()` sets the read offset to zero; the worker parses and persists those records. The isolated regression `test_sftp_source_waits_for_initial_file_then_reads_first_alert_without_gap` verifies first-file ingestion from offset zero.
+- The risk is code-confirmed, not hypothetical. The current 2.64 MB file must not become visible to the production Collector until owner-approved handling of existing lines/cursor is established. No code, cursor, DB, mount or service was changed during this review.

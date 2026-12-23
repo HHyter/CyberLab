@@ -921,3 +921,9 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [ ] **BLOCKED:** pinned SSH `sudo -n` cannot run the read-only source/chroot/marker check because the guest requires interactive sudo authentication. No privileged command ran.
 - [ ] **BLOCKED:** current Windows desktop is locked, so stop Browser UAT computer interaction until the owner unlocks it. No login or UAT mutation occurred.
 - [ ] Preserve current live-event result as FAIL/not verified and downstream event chain, Narrator speech and owner-selected VM lifecycle as NOT RUN.
+
+### Collector backfill safety review — 2026-12-23 18:46 UTC
+
+- [x] Trace missing-source sentinel through `WazuhSFTPAlertSource.read()`, `SecurityCollectorWorker.run_once()` and the matching regression test. Confirmed first visible source starts at byte zero and is parsed.
+- [ ] **BLOCKED — production source visibility:** decide and approve a bounded cursor/backfill procedure before repairing SFTP visibility; current Manager file contains about 2.64 MB of existing history.
+- [ ] Keep genuine marker ingestion and downstream application assertions open; do not label the event PASS from Manager file existence alone.

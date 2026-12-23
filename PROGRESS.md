@@ -966,3 +966,9 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - **PASS — Git/runtime:** `feature/final-live-integration` is clean and matches origin at `52f6155a3fc7990135bc2b5f8e028f0f0b81f60f`. Production and guarded UAT UI GETs return 200; the actual backend health path `/api/v1/health` returns `{"status":"ok"}` on ports 8000 and 8014. The only running VMware guest remains `CyberLab-Wazuh`.
 - **BLOCKED — guest read-only diagnosis:** strict pinned SSH reached the guest, but `sudo -n` returned `sudo: a password is required` before any diagnostic command ran. No guest state changed. The existing owner command in `OWNER-UAT.md` still needs an interactive Ubuntu sudo prompt to inspect the source/chroot mount and marker boolean.
 - **BLOCKED — further Browser UAT:** Chrome had no existing target window. A fresh window showed the Windows lock screen; computer use stopped without navigating or authenticating. No new browser assertions were run. Narrator, alert-backed downstream assertions and app-mediated lifecycle remain open.
+
+### Collector initial-cursor code review — 2026-12-23 18:46 UTC
+
+- **PASS — root cause evidence:** `WazuhSFTPAlertSource.read()` resets the byte offset to zero when a file first appears after the `sftp-v3:source-not-created` sentinel. `SecurityCollectorWorker.run_once()` then parses the returned bytes and persists records. `test_sftp_source_waits_for_initial_file_then_reads_first_alert_without_gap` verifies this behavior.
+- This confirms that exposing the current ~2.64 MB Manager file to the running Collector would read historical lines from byte zero, not only the approved marker. No source code, cursor, Collector, production database, guest mount, or policy was changed.
+- Require a reviewed bounded cursor/backfill decision before making the SFTP file visible. Current guest diagnostic and interactive Browser UAT remain blocked by owner-only sudo and the locked desktop respectively.

@@ -681,3 +681,7 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 ### 2026-12-23 18:41 UTC — access and health refresh
 
 - Reverified clean pushed branch and production/UAT health at the documented API route. Tried the guest diagnostic over pinned SSH with noninteractive sudo; sudo required interactive authentication, so the diagnostic did not run. Browser UAT stopped at the locked Windows desktop. No live infrastructure or application data changed.
+
+### 2026-12-23 18:46 UTC — Collector backfill safety review
+
+- Traced the missing-source checkpoint through the SFTP reader and worker. Confirmed by source and isolated regression test that a first visible alert file is read from byte zero. Kept SFTP visibility gated because the existing Manager file has historical records; no live state or source code was changed.
