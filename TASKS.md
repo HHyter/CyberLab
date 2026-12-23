@@ -906,3 +906,11 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [ ] Narrator spoken-output UAT and safe owner-selected app-mediated VM lifecycle remain NOT RUN. Final M07–M14 status remains NOT READY.
 - [x] Record owner-supplied Windows Agent and Manager daemon evidence without promoting it to an end-to-end alert PASS; preserve the failed genuine-event result and unresolved SFTP visibility check.
 - [x] Final focused regression recheck at 18:00 UTC: 40 Wazuh helper tests, 32 parser/SFTP tests, 29 guarded PostgreSQL security/RBAC tests, Windows PowerShell regressions/parser, Bash isolated cert self-test, and frontend 62 tests/lint/typecheck/build all PASS; event-chain acceptance remains open.
+
+### Live integration revalidation — 2026-12-23 18:32 UTC
+
+- [x] Recheck exact VM list, pinned SSH guest identity, host/guest resources, interfaces/routes/listeners, host-only and NAT port probes, DB target/revision/head, Manager API, active Agents and local service health. No VM, network or database mutation occurred.
+- [x] Confirm current Wazuh state: Manager 4.14.11, two active agents, production Collector enabled, one disabled policy, and production Alembic `20261221_03`.
+- [ ] **FAIL/not verified:** Manager file exists in guest-root view but pinned SFTP cannot see it; production Wazuh alert count is 0.
+- [ ] **BLOCKED:** owner read-only mount/chroot/permission/approved-marker check. Production cursor is at missing-source sentinel and byte zero; review potential historical catch-up before any mount visibility change.
+- [ ] **NOT RUN:** alert-backed Dashboard/Notification/Incident/Audit/CSV acceptance, Narrator spoken output and app-mediated lifecycle of an exact owner-selected VM. Keep M03–M06 accepted; do not open M15.

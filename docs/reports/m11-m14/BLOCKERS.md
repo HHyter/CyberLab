@@ -158,3 +158,11 @@ Guest/Manager remains available through pinned SSH. Host-only 1514/1515/55000 pa
 - **FAIL/not observed:** strict SFTP still reports `alerts.json` absent; production has no event alert, incident or notification. Downstream event acceptance is **NOT RUN**.
 - Owner diagnostics confirmed Agent/FIM configuration and core standalone Manager daemons. The remaining read-only `alerts.json` metadata and `jsonout_output`/`log_format`/`log_alert_level` output needs one clean sudo command. API `/manager/status` remains denied under the least-privilege API identity; do not broaden it.
 - Narrator speech and selected live VM lifecycle remain NOT RUN. No migration, network/VM change, Git publication, or M07–M14 acceptance occurred.
+
+## Revalidated current blockers — 2026-12-23 18:32 UTC
+
+- **PASS:** pinned SSH, Ubuntu guest identity, production DB/revision guard, local Alembic head, Manager API and both active Wazuh agents. Host-only TCP 22/1514/1515/55000 succeeds; same-port NAT probes fail. The guest NAT default route and outbound allow remain, so egress isolation is not claimed.
+- **FAIL/not verified:** the SFTP account still cannot see the Manager alert file; production Wazuh alert count remains zero. Manager JSON output is enabled and owner-reported root metadata shows the file exists.
+- **BLOCKED on owner read-only guest output:** compare `/var/ossec/logs/alerts` and its chroot mount metadata, mount options and SFTP user permissions, and report whether the exact approved marker filename appears without printing alert payloads. The command is in `OWNER-UAT.md`.
+- **Additional live write gate:** production cursor is `sftp-v3:source-not-created` at offset/file-size 0 while root reports an existing 2.64 MB file. Restoring visibility can cause historical catch-up. Do not modify mount, cursor, Collector or policy until a bounded ingest plan is approved.
+- **NOT RUN:** event-backed Dashboard/Notification/Incident/Audit/CSV checks, Narrator speech and app-mediated lifecycle on a specifically owner-selected VM. No M15 or merge.

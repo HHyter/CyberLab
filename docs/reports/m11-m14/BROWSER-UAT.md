@@ -259,3 +259,8 @@ The current-source UI responds at `http://127.0.0.1:5175/` (HTTP 200); its API a
 - Production UI/API at `127.0.0.1:5173/8000` and guarded isolated UAT UI/API at `127.0.0.1:5177/8014` each returned HTTP 200. All four listeners bind only to `127.0.0.1`; no UAT login, form submission, or database write occurred in this check.
 - Computer Use selected the unique Chrome window, but activation failed with `failed to activate captured window`. A fresh window enumeration and one retry returned the same error; no navigation, click, typing, or login was attempted. Stop further automation attempts until the browser window is usable. Previously recorded Browser UAT PASS assertions are unchanged.
 - Narrator spoken output remains **NOT RUN** and requires owner listening. Production genuine event evidence remains **FAIL/not verified**: the Manager root view now shows alert files, but the pinned SFTP reader still sees an empty source and production has 0 Wazuh alerts. Do not count UAT records as live-event evidence.
+
+## Loopback health recheck — 2026-12-23 18:32 UTC
+
+- Production UI/API (`127.0.0.1:5173/8000`) and guarded current-source UAT UI/API (`127.0.0.1:5177/8014`) all returned HTTP 200. The UAT launch guard remains associated with `cyberlab_test`; no login or data mutation was performed. Production/UAT listeners are loopback-only.
+- No browser automation was attempted again after the prior activation failure. Existing dated role, dialog, CSV, simulation, keyboard and responsive assertions were not repeated. Narrator remains **NOT RUN** pending an owner listening check.

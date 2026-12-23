@@ -455,3 +455,9 @@ Current-source UAT is reachable on loopback `5175/8012`, health is HTTP 200 and 
 - **Next diagnosis:** inspect the actual alert directory against the SFTP chroot bind mount and SFTP user's read permission using the pending owner-run read-only command. No mount/ACL/service changes or second FIM event are authorized by this evidence.
 - Production/UAT loopback health GETs pass, but Chrome activation failed twice and no Browser UAT action occurred. Prior dated browser results remain. Narrator speech and exact app-mediated VM lifecycle remain NOT RUN.
 - The latest source checkpoint is commit `96a369e72ff64e73a7beffaaac36c32b80b0bc39` on `feature/final-live-integration`; this does not represent owner acceptance. Final recommendation remains **NOT READY**.
+
+## Revalidated live acceptance gates — 2026-12-23 18:32 UTC
+
+- Production Alembic remains `20261221_03`; the sole local head is also `20261221_03`. The production DB target guard passed on `cyberlab/public` with loopback connections. No migration or production-row write was performed during this verification.
+- Guest/Manager/Agent runtime checks pass, but genuine alert ingestion remains **FAIL/not verified**: the restricted SFTP reader cannot see the guest-root alert file, the production Wazuh alert count is zero, and the Manager output `alerts.json` exists according to owner metadata. The Collector cursor still has its missing-source sentinel at byte zero, so a path repair could backfill existing history. No mount, cursor, policy, or event change was made.
+- **NOT RUN:** event-backed Dashboard, Notification, Incident, Audit and CSV assertions; Narrator spoken output; exact owner-selected app-mediated VM lifecycle. M03–M06 remain accepted; M07–M14 remains **NOT READY**.

@@ -672,3 +672,8 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 
 - Recorded owner-provided Manager output: JSON alerts enabled at rule level 3 and both alert files exist in the guest-root view.
 - Kept the live event result **FAIL/not verified**: the pinned Collector SFTP path remains empty and production contains zero Wazuh alerts. Added the exact read-only source/chroot/mount/permission check to the owner UAT handoff. No live configuration or data was changed.
+
+### 2026-12-23 18:32 UTC — full read-only integration refresh
+
+- Verified current host, running Wazuh VM, pinned SSH, guest resources/routes/listeners, host-only/NAT probes, Wazuh API agents, production revision/head and app health.
+- Found the production Collector cursor at the missing-source sentinel while the guest-root view reports a 2.64 MB alert file. Documented the possible historical catch-up before any mount repair. No migration, production write, service change, VM operation or second FIM event occurred.
