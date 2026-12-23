@@ -4,7 +4,7 @@
 
 **Trạng thái:** IN PROGRESS; chưa phải nghiệm thu owner. Current-source isolated UAT UI/API at `127.0.0.1:5177/8014` return HTTP 200; the UAT database target/schema is `cyberlab_test` / `m12_test_164f760d21a644baa506437ee4b6ab8a` at revision `20261221_03`, with workers/Collector disabled. Existing role, dialog, CSV, simulation, keyboard and responsive PASS evidence is retained without repetition. A current-source Admin login/Dashboard and keyboard navigation to the Roles matrix also passed. Actual Narrator speech remains NOT RUN.
 
-**Current integration baseline:** `c3f42e9baa52e9aae23a5399d022067828067c4b` trên `feature/final-live-integration`. Historical browser entries below retain their own recorded targets and dates; they are not silently attributed to a different source build.
+**Browser evidence baseline:** `9031407914011fc5c2974cdd8ecc6d4caa5536a1` on `feature/final-live-integration` at 19:22 UTC. **Latest repository checkpoint:** `8407fec932ce0c1bb947293d30b3ae5e4214eafd`; the cursor helper was added after this browser smoke and was not exercised by it. Historical browser entries below retain their recorded targets and dates.
 
 ## Current-source Admin and keyboard smoke — 2026-12-23 19:22 UTC
 
