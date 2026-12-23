@@ -3,6 +3,7 @@
 - Added a guarded one-time initial cursor baseline tool. It defaults to read-only and requires explicit `--apply`, exact target/sentinel/empty-data checks, pinned SFTP metadata and an idle Collector lock.
 - Added PostgreSQL regression coverage for history-skip guard and lock behavior; 32 M07 security/collector tests, Ruff and Mypy passed.
 - Live preflight remains blocked while SFTP is intentionally unmounted; no production cursor/data mutation occurred.
+- Reviewed and pushed as `c3f42e9baa52e9aae23a5399d022067828067c4b` on `feature/final-live-integration`; no merge or production event was performed.
 
 ## Wazuh SFTP source and UAT continuation — 2026-12-23
 

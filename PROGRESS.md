@@ -5,6 +5,12 @@
 - Live read-only preflight is **BLOCKED** because the SFTP alert path is deliberately unmounted. `--apply` was not run; production counts and offset remain unchanged.
 - Next live gate: owner approval for skipping current Manager history and emitting one new benign marker after a guarded baseline. Narrator, real app-mediated VM lifecycle and final owner acceptance remain open.
 
+## Git checkpoint and runtime recheck — 2026-12-23 19:43 UTC
+
+- Reviewed, secret-scanned and pushed the 11-path cursor guard/test/evidence update as `c3f42e9baa52e9aae23a5399d022067828067c4b` to `origin/feature/final-live-integration`; remote hash matches and working tree is clean.
+- Loopback listeners for production API `8000`, UAT API `8014` and UAT UI `5177` remain present. Backend process executable/command line is unavailable to the current non-elevated process, so no Collector restart or stop was attempted.
+- Production cursor baseline is still unapplied. The owner approval and elevated process-identity check remain outstanding; no production records were added.
+
 ## Wazuh SFTP source and UAT continuation — 2026-12-23 19:22 UTC
 
 - Applied and read-only verified the scoped Wazuh alert bind-mount ordering fix over strict pinned SSH. Unit verification passed; auto-activation is disabled and no mount was started.
