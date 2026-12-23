@@ -546,3 +546,17 @@ sudo /bin/bash -c '/var/ossec/bin/wazuh-control status; echo --- ALERT FILES ---
 ```
 
 - **Decision after output:** if JSON alert output is disabled, assess the smallest scoped config correction and restart only `wazuh-manager` after owner approval; if enabled, inspect Manager/Agent logs and FIM timing before requesting another event. The already-approved single marker has been consumed as the event attempt; a second genuine filesystem change needs separate owner approval.
+
+## Owner-provided Manager output and current SFTP discrepancy — 2026-12-23 18:17 UTC
+
+- The guest-root read-only command returned `jsonout_output=yes` and `log_alert_level=3`; both `alerts.json` and `alerts.log` exist. The single approved marker has not yet been identified in either source; no second filesystem change was made.
+- The production app's pinned SFTP adapter still observes a missing/empty source, while the guarded DB checkpoint for manager key `cyberlab-wazuh` is healthy at offset/file-size 0. Production alert count is 0. This makes the restricted SFTP view/mount the current diagnostic focus; the Manager JSON writer is enabled.
+- Next read-only check: compare the real alert file with the chroot bind-mount path, show mount options, and test read permission as the restricted SFTP user. Do not change systemd mount, ACL, firewall, policy, or service until that evidence has been reviewed and a scoped change is authorized.
+
+Run this **read-only** block once at the Ubuntu guest shell. At the sudo password prompt, type the Ubuntu password and press Enter; do not paste the command at the password prompt. It prints metadata and permissions only, not alert contents or credentials:
+
+```bash
+sudo /bin/bash -c 'echo --- SFTP ID ---; id cyberlab-wazuh-sftp; echo --- SOURCE AND CHROOT METADATA ---; stat -Lc "dev=%d inode=%i mode=%a owner=%U group=%G size=%s path=%n" /var/ossec/logs/alerts /var/ossec/logs/alerts/alerts.json /var/lib/cyberlab-wazuh-sftp/var/ossec/logs/alerts /var/lib/cyberlab-wazuh-sftp/var/ossec/logs/alerts/alerts.json 2>&1; echo --- MOUNT ---; findmnt -T /var/lib/cyberlab-wazuh-sftp/var/ossec/logs/alerts -o TARGET,SOURCE,FSTYPE,OPTIONS; echo --- MOUNTPOINT ---; mountpoint -q /var/lib/cyberlab-wazuh-sftp/var/ossec/logs/alerts; printf "mountpoint_exit=%s\\n" "$?"; echo --- SFTP USER PERMISSION ---; runuser -u cyberlab-wazuh-sftp -- test -x /var/lib/cyberlab-wazuh-sftp/var/ossec/logs/alerts; printf "directory_traverse_exit=%s\\n" "$?"; runuser -u cyberlab-wazuh-sftp -- test -r /var/lib/cyberlab-wazuh-sftp/var/ossec/logs/alerts/alerts.json; printf "alert_file_read_exit=%s\\n" "$?"'
+```
+
+Interpretation: mountpoint exit `0` means the expected bind mount is present; source and chroot file device/inode should match for a bind view; permission-test exit `0` means the restricted SFTP identity can traverse/read. A non-zero result is diagnostic evidence only; do not repair live state until reviewed and separately scoped.

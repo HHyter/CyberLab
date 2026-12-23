@@ -447,3 +447,11 @@ Current-source UAT is reachable on loopback `5175/8012`, health is HTTP 200 and 
 - **PASS:** Frontend 62 tests, lint, full typecheck and production build.
 - Source preflight confirms the feature branch still points to its expected remote checkpoint and has no rewrite. `main` is one commit ahead of the common ancestor; no merge is included. The source checkpoint will be published only to the feature branch after staged-diff and secret review.
 - The genuine FIM event remains **FAIL/not observed** and all event-backed application assertions remain **NOT RUN**. M07–M14 remains **NOT READY FOR OWNER ACCEPTANCE**.
+
+## Alert writer and Collector source recheck — 2026-12-23 18:17 UTC
+
+- Owner's Manager output confirms JSON alert writing is enabled (`jsonout_output=yes`) with minimum logged rule level 3. Root metadata shows `alerts.json` and `alerts.log` are present; the matching marker has not yet been verified.
+- The restricted pinned SFTP adapter still sees the source as missing/zero bytes. Read-only production DB checks confirm revision `20261221_03`, 0 Wazuh alerts, one healthy `cyberlab-wazuh` checkpoint at offset/file-size 0, one disabled temporary policy, and 32 audit rows. No DB write was made.
+- **Next diagnosis:** inspect the actual alert directory against the SFTP chroot bind mount and SFTP user's read permission using the pending owner-run read-only command. No mount/ACL/service changes or second FIM event are authorized by this evidence.
+- Production/UAT loopback health GETs pass, but Chrome activation failed twice and no Browser UAT action occurred. Prior dated browser results remain. Narrator speech and exact app-mediated VM lifecycle remain NOT RUN.
+- The latest source checkpoint is commit `96a369e72ff64e73a7beffaaac36c32b80b0bc39` on `feature/final-live-integration`; this does not represent owner acceptance. Final recommendation remains **NOT READY**.

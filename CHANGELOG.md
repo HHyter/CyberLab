@@ -667,3 +667,8 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 - A 17:40 UTC read-only recheck confirms the absent alert source and unchanged zero alert/incident/notification counts while the healthy Collector checkpoint continues advancing.
 - Recorded owner-provided Agent/Manager diagnostics: Windows Agent and FIM scope are ready, required standalone Manager daemons are running, but the one genuine FIM event still produced no `alerts.json`. The noninteractive read-only Manager config check requires owner sudo; downstream event acceptance remains NOT RUN.
 - Re-ran focused Wazuh/Agent and frontend regressions before Git checkpoint: 40 helper, 32 parser/SFTP, 29 guarded PostgreSQL security/RBAC, 62 frontend tests, lint, typecheck, build, PowerShell regressions and isolated certificate self-test passed. Live genuine FIM event remains unobserved; no production data or VM operation occurred.
+
+### 2026-12-23 18:20 UTC — Wazuh live-source diagnostic
+
+- Recorded owner-provided Manager output: JSON alerts enabled at rule level 3 and both alert files exist in the guest-root view.
+- Kept the live event result **FAIL/not verified**: the pinned Collector SFTP path remains empty and production contains zero Wazuh alerts. Added the exact read-only source/chroot/mount/permission check to the owner UAT handoff. No live configuration or data was changed.
