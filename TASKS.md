@@ -927,3 +927,11 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [x] Trace missing-source sentinel through `WazuhSFTPAlertSource.read()`, `SecurityCollectorWorker.run_once()` and the matching regression test. Confirmed first visible source starts at byte zero and is parsed.
 - [ ] **BLOCKED — production source visibility:** decide and approve a bounded cursor/backfill procedure before repairing SFTP visibility; current Manager file contains about 2.64 MB of existing history.
 - [ ] Keep genuine marker ingestion and downstream application assertions open; do not label the event PASS from Manager file existence alone.
+
+### SFTP mount ordering correction — 2026-12-23 19:00 UTC
+
+- [x] Confirm the owner-provided Manager output: JSON alert output enabled at level 3; `alerts.json` and `alerts.log` exist in the guest-root view.
+- [x] Use strict pinned SSH read-only checks to confirm the mount unit is inactive/enabled, the SFTP target is unmounted with no alert file, and the current-boot journal records an ordering cycle with `local-fs.target`.
+- [x] Implement a corrected mount unit template and fail-closed repair helper; validate focused tests, Bash syntax, PowerShell parser and diff whitespace.
+- [ ] **BLOCKED — owner interactive sudo:** run `prepare-wazuh-sftp-mount-ordering.ps1`; it backs up/corrects the inactive unit, disables auto-start and reloads systemd but does not mount it.
+- [ ] **BLOCKED — bounded production cursor plan:** do not expose the existing file while the cursor remains at byte zero; historical alert lines may be ingested. Genuine event remains FAIL/not verified; downstream assertions remain NOT RUN.

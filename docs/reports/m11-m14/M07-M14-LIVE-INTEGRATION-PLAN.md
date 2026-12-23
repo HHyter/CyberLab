@@ -190,3 +190,9 @@ The Windows Wazuh Agent is now independently verified active on Manager 4.14.11.
 
 - Code-path review confirmed that a source appearing after the persisted `source-not-created` sentinel is read from offset zero and parsed by the live Collector. This matches the isolated first-file regression test. The guest-root alert file is approximately 2.64 MB, so making it visible can ingest existing history.
 - Do not repair or expose the SFTP mount until the historical-line handling and cursor start point have a bounded, explicitly approved procedure. No operational change was made.
+
+### SFTP ordering root cause — 2026-12-23 19:00 UTC
+
+- Owner output confirms Manager JSON output and guest-root alert files. A pinned read-only check confirms the SFTP bind unit is inactive but enabled, its target is an unmounted directory, and the current-boot systemd journal records an ordering cycle with `local-fs.target`.
+- A guarded repair script is prepared and locally validated. It backs up and corrects only the known mount unit, disables automatic activation, runs `systemd-analyze verify`, and daemon-reloads. It does not mount the source or restart Manager/Collector. Owner must run it because sudo is interactive.
+- The first visible source would still start at byte zero. Do not start the mount until the production cursor/history handling is separately bounded; no second marker is approved or needed for diagnosis.

@@ -293,9 +293,11 @@ done
 cat > "$SFTP_MOUNT_UNIT_PATH" <<EOF
 [Unit]
 Description=Read-only Wazuh alerts directory for CyberLab SFTP
+DefaultDependencies=no
 Requires=wazuh-manager.service
-After=wazuh-manager.service
-Before=ssh.service
+After=local-fs.target wazuh-manager.service
+Before=umount.target ssh.service
+Conflicts=umount.target
 
 [Mount]
 What=/var/ossec/logs/alerts

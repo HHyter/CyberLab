@@ -972,3 +972,10 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - **PASS — root cause evidence:** `WazuhSFTPAlertSource.read()` resets the byte offset to zero when a file first appears after the `sftp-v3:source-not-created` sentinel. `SecurityCollectorWorker.run_once()` then parses the returned bytes and persists records. `test_sftp_source_waits_for_initial_file_then_reads_first_alert_without_gap` verifies this behavior.
 - This confirms that exposing the current ~2.64 MB Manager file to the running Collector would read historical lines from byte zero, not only the approved marker. No source code, cursor, Collector, production database, guest mount, or policy was changed.
 - Require a reviewed bounded cursor/backfill decision before making the SFTP file visible. Current guest diagnostic and interactive Browser UAT remain blocked by owner-only sudo and the locked desktop respectively.
+
+### 2026-12-23 19:00 UTC — SFTP mount ordering diagnosis
+
+- Owner-provided Manager output confirms `jsonout_output=yes`, `log_alert_level=3`, both guest-root alert files and active standalone Manager processing daemons. The approved marker is not proven present.
+- Strict pinned SSH confirms Manager active, the expected mount unit inactive but enabled, the SFTP target unmounted/no alert file, and a current-boot systemd ordering cycle with `local-fs.target`.
+- Corrected the bootstrap mount template and added a guarded repair helper. Verification: focused unittest suite **19 PASS**, Bash syntax **PASS**, Windows PowerShell parser **PASS**, guest `systemd-analyze verify` on an isolated temporary candidate **PASS** (temporary directory cleanup confirmed), and diff whitespace **PASS**. The helper is not applied; it requires interactive Ubuntu sudo and does not start/expose the mount.
+- Production cursor remains `sftp-v3:source-not-created` at byte zero, so possible historical catch-up remains a gate. No DB/cursor, service, mount, network, VM or new marker change occurred. Genuine event remains **FAIL/not verified**; downstream alert-backed checks remain **NOT RUN**. Browser UAT/Narrator/lifecycle remain open; no M15.

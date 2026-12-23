@@ -560,3 +560,21 @@ sudo /bin/bash -c 'echo --- SFTP ID ---; id cyberlab-wazuh-sftp; echo --- SOURCE
 ```
 
 Interpretation: mountpoint exit `0` means the expected bind mount is present; source and chroot file device/inode should match for a bind view; permission-test exit `0` means the restricted SFTP identity can traverse/read. The final check reports only whether the approved marker filename appears in the JSON and prints no alert payload. A non-zero result is diagnostic evidence only; do not repair live state until reviewed and separately scoped. The production cursor is at `sftp-v3:source-not-created`, offset/file-size zero, while the root view reports an existing 2.64 MB file. Restoring visibility could make the live Collector read historical lines from byte zero; do not expose the mount until that catch-up and database-write scope are reviewed and approved.
+
+## SFTP mount ordering diagnosis — 2026-12-23 19:00 UTC
+
+- **PASS — Manager output:** owner-provided read-only output confirms the standalone Manager daemons are active, `jsonout_output=yes`, `log_alert_level=3`, and both guest-root alert files exist. The file sizes reported were 2,641,640 bytes for `alerts.json` and 1,338,766 bytes for `alerts.log`. This does not prove the approved marker is present.
+- **PASS — pinned read-only mount check:** Manager is active; the expected SFTP mount unit is inactive but enabled; its target is an ordinary directory on the guest root filesystem, not a mounted bind view, and the target has no `alerts.json`.
+- **Root cause:** current-boot journal records a systemd ordering cycle between the mount unit and `local-fs.target`. The installed unit has default mount dependencies plus `After=wazuh-manager.service`, which can place the manager-dependent mount on the wrong side of `local-fs.target`.
+- Added a guarded repair helper and corrected first-boot template. The helper requires the unit to match the known baseline, Manager to be active and mount inactive; it creates a root-only backup, validates the corrected unit, disables automatic activation, reloads systemd, and does **not** start or expose the mount. Local focused tests (19), Bash syntax, Windows PowerShell parsing, and guest `systemd-analyze verify` on a temporary candidate pass; the temporary directory was removed. The helper has not been applied to the guest.
+- **Owner action:** in Windows PowerShell, run the command below. It uses strict pinned SSH and asks for Ubuntu sudo interactively; enter the password only at that prompt. It will not start the mount, restart Manager, change the Collector, or write the database.
+
+```powershell
+$projectRoot = (Resolve-Path 'PATH_TO_CYBERLAB').Path
+Set-Location $projectRoot
+& .\scripts\prepare-wazuh-sftp-mount-ordering.ps1 -ManagerAddress 'VERIFIED_HOST_ONLY_IP' -GuestUser 'GUEST_SSH_USER'
+```
+
+Replace the three quoted placeholders with the local repository path and already verified guest values before running.
+
+- **Still gated:** after preparation, do not start/expose the mount while production cursor `sftp-v3:source-not-created` remains at byte zero. The existing 2.64 MB file can be read as history. A bounded, reviewed cursor/backfill step is required before the sole existing marker can be ingested. Genuine event remains **FAIL/not verified**; downstream event assertions remain **NOT RUN**.

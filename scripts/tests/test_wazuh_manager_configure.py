@@ -7,6 +7,8 @@ SCRIPT = Path(__file__).resolve().parents[1] / "wazuh-manager-configure.py"
 BOOTSTRAP = Path(__file__).resolve().parents[1] / "wazuh-manager-first-boot.sh"
 PROVISION = Path(__file__).resolve().parents[1] / "provision-wazuh-manager.ps1"
 CA_REPAIR = Path(__file__).resolve().parents[1] / "repair-wazuh-manager-ca.sh"
+MOUNT_REPAIR = Path(__file__).resolve().parents[1] / "repair-wazuh-sftp-mount-ordering.sh"
+MOUNT_REPAIR_WRAPPER = Path(__file__).resolve().parents[1] / "prepare-wazuh-sftp-mount-ordering.ps1"
 SPEC = importlib.util.spec_from_file_location("wazuh_manager_configure", SCRIPT)
 assert SPEC is not None and SPEC.loader is not None
 MODULE = importlib.util.module_from_spec(SPEC)
@@ -141,6 +143,55 @@ class WazuhManagerConfigTests(unittest.TestCase):
             with self.subTest(required=required):
                 self.assertIn(required, bootstrap)
         self.assertNotIn('chmod 0600 \"$SFTP_AUTH_FILE\"', bootstrap)
+
+    def test_sftp_mount_avoids_local_fs_ordering_cycle(self) -> None:
+        bootstrap = BOOTSTRAP.read_text(encoding="utf-8")
+        unit_start = bootstrap.index('cat > "$SFTP_MOUNT_UNIT_PATH" <<EOF')
+        unit_end = bootstrap.index("\nEOF", unit_start)
+        mount_unit = bootstrap[unit_start:unit_end]
+        for required in (
+            "DefaultDependencies=no",
+            "Requires=wazuh-manager.service",
+            "After=local-fs.target wazuh-manager.service",
+            "Before=umount.target ssh.service",
+            "Conflicts=umount.target",
+            "Options=bind,ro",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, mount_unit)
+        self.assertNotIn("Before=local-fs.target", mount_unit)
+
+    def test_live_sftp_mount_repair_is_backed_up_and_never_starts_mount(self) -> None:
+        repair = MOUNT_REPAIR.read_text(encoding="utf-8")
+        for required in (
+            'mountpoint -q "$SFTP_ALERTS_TARGET"',
+            "systemctl is-active --quiet wazuh-manager.service",
+            "systemd-analyze verify",
+            'cp -p -- "$SFTP_MOUNT_UNIT_PATH" "$BACKUP_FILE"',
+            "DefaultDependencies=no",
+            "After=local-fs.target wazuh-manager.service",
+            "systemctl disable",
+            "systemctl daemon-reload",
+            "Options=bind,ro",
+            "No mount was started.",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, repair)
+        self.assertNotIn("systemctl start", repair)
+        self.assertNotIn("mount -o", repair)
+
+    def test_live_sftp_mount_repair_wrapper_pins_ssh_and_uses_interactive_sudo(self) -> None:
+        wrapper = MOUNT_REPAIR_WRAPPER.read_text(encoding="utf-8")
+        for required in (
+            "HostKeyAlias=cyberlab-wazuh",
+            "StrictHostKeyChecking=yes",
+            "IdentitiesOnly=yes",
+            "sudo /bin/bash --",
+            "& $ssh -tt",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, wrapper)
+        self.assertNotIn("password", wrapper.casefold())
 
     def test_sftp_configuration_is_validated_before_ssh_reload(self) -> None:
         bootstrap = BOOTSTRAP.read_text(encoding="utf-8")

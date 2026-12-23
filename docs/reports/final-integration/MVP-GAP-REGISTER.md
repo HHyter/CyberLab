@@ -305,3 +305,9 @@ Manager hiện đã trình bày trên TCP/1515 cert SHA-256 <current-Manager-cer
 
 - Owner approval remains valid for the single production event workflow. The Admin policy page is authenticated and shows zero policies. The worker still requires backend startup with `CYBERLAB_SECURITY_COLLECTOR_ENABLED=true`.
 - The direct agent process-control action is denied. A guarded script is ready and passed Windows PowerShell 5.1 parsing plus a read-only `-WhatIf` preflight. Owner execution is the next required step; after PASS, continue with policy creation, one marker file and end-to-end verification. Do not open M15.
+
+## SFTP mount ordering diagnosis — 2026-12-23 19:00 UTC
+
+- **Resolved diagnosis:** the expected mount unit is enabled but inactive. The target is not mounted and does not expose `alerts.json`; the current-boot journal identifies an ordering cycle with `local-fs.target`. Manager-root alert output is present and JSON output is enabled.
+- **Prepared fix:** corrected unit ordering and a guarded helper are in the working tree. Local 19-test and shell/PowerShell syntax checks pass. The helper does not start the mount or touch database state.
+- **Remaining gate:** owner must run the helper at interactive Ubuntu sudo. Production source remains hidden. Even after unit repair, the source must not be mounted until the byte-zero historical catch-up risk is bounded and approved. Event chain remains **FAIL/not verified**; downstream assertions are **NOT RUN**.

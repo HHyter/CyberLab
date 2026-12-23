@@ -685,3 +685,8 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 ### 2026-12-23 18:46 UTC — Collector backfill safety review
 
 - Traced the missing-source checkpoint through the SFTP reader and worker. Confirmed by source and isolated regression test that a first visible alert file is read from byte zero. Kept SFTP visibility gated because the existing Manager file has historical records; no live state or source code was changed.
+
+### 2026-12-23 19:00 UTC — Wazuh SFTP mount recovery prepared
+
+- Corrected the read-only SFTP bind-mount unit ordering that caused a boot-time cycle with `local-fs.target`; added a guarded guest repair wrapper that backs up and validates the exact unit, disables automatic activation and does not start the mount.
+- Local focused regression (19), Bash syntax, PowerShell parse and `git diff --check` pass. Owner sudo is still required to apply the unit correction. Historical source catch-up remains gated; no production data or mount state was changed.

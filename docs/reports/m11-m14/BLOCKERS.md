@@ -178,3 +178,12 @@ Guest/Manager remains available through pinned SSH. Host-only 1514/1515/55000 pa
 
 - Source review confirms the behavior: when a file appears after `sftp-v3:source-not-created`, `WazuhSFTPAlertSource.read()` sets the read offset to zero; the worker parses and persists those records. The isolated regression `test_sftp_source_waits_for_initial_file_then_reads_first_alert_without_gap` verifies first-file ingestion from offset zero.
 - The risk is code-confirmed, not hypothetical. The current 2.64 MB file must not become visible to the production Collector until owner-approved handling of existing lines/cursor is established. No code, cursor, DB, mount or service was changed during this review.
+
+## SFTP mount ordering diagnosis and guarded repair — 2026-12-23 19:00 UTC
+
+- **PASS — owner Manager output:** JSON alert output is enabled at level 3; Manager alert files exist in the guest-root view; standalone Manager daemons are running. This does not prove the approved marker is among those alerts.
+- **PASS — pinned read-only guest check:** Manager is active; the expected systemd mount unit is inactive/enabled; the SFTP target is not a mountpoint and has no visible `alerts.json`. Current-boot journal confirms an ordering cycle with `local-fs.target`.
+- **Root cause:** the existing bind mount unit inherits systemd mount ordering that conflicts with its dependency on `wazuh-manager.service`. A reviewed correction explicitly disables default dependencies, orders after local filesystems and Manager, and before shutdown/SSH.
+- **PASS — validation:** 19 focused unit tests, Bash syntax, PowerShell parser, guest `systemd-analyze verify` on an isolated temporary candidate, temporary-directory cleanup and diff whitespace pass. The guarded guest helper validates exact baseline/state, makes a root-only backup, disables automatic mount activation and reloads systemd. It never starts the mount. The helper is not yet applied.
+- **BLOCKED — owner interactive sudo:** run the exact command in `OWNER-UAT.md`. After it passes, stop at the still-open historical-ingest gate; do not start the mount or alter the production cursor until the bounded plan is approved.
+- Genuine event remains **FAIL/not verified**; Dashboard/Notification/Incident/Audit/CSV event assertions remain **NOT RUN**. Production DB remains at `20261221_03`; no DB write, cursor change, mount action, Manager restart, network change, or new FIM marker occurred in this check.
