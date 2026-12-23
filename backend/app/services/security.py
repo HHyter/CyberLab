@@ -12,7 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..events.notifications import notification_hub
-from ..integrations.wazuh import AgentObservation, ParseResult, normalize_alert
+from ..integrations.wazuh import MISSING_ALERT_SOURCE_GENERATION, AgentObservation, ParseResult, normalize_alert
 from ..models.identity import Role, User
 from ..models.security import (
     Incident,
@@ -472,6 +472,81 @@ def persist_initial_checkpoint(db: Session, manager_key: str, source_generation:
     checkpoint.error_code = None
     checkpoint.gap_detected = False
     checkpoint.initial_history_skipped = initial_history_skipped
+    checkpoint.discard_until_newline = False
+    checkpoint.pending_line_start = None
+    checkpoint.pending_line_bytes = 0
+    checkpoint.pending_line_digest = None
+    checkpoint.updated_at = datetime.now(UTC)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        return False
+    return True
+
+
+def initialize_checkpoint_skipping_existing_history(
+    db: Session,
+    *,
+    manager_key: str,
+    source_generation: str,
+    file_size: int,
+) -> bool:
+    """Anchor a missing-source sentinel at EOF without importing old alerts.
+
+    This is an explicit one-time operational action. It only replaces the exact
+    zero-offset missing-file sentinel, and only while no alert or quarantine
+    has been persisted for the manager. The caller must obtain the source
+    generation and EOF using the pinned, read-only SFTP source.
+    """
+    generation_prefix = "sftp-v3:first-line-sha256:"
+    digest = source_generation.removeprefix(generation_prefix)
+    if (
+        not manager_key
+        or file_size <= 0
+        or not source_generation.startswith(generation_prefix)
+        or len(digest) != 64
+        or any(character not in "0123456789abcdef" for character in digest)
+    ):
+        return False
+
+    checkpoint = db.scalar(
+        select(SecurityCheckpoint)
+        .where(SecurityCheckpoint.manager_key == manager_key)
+        .with_for_update()
+    )
+    if checkpoint is None:
+        return False
+    if (
+        checkpoint.source_generation != MISSING_ALERT_SOURCE_GENERATION
+        or checkpoint.byte_offset != 0
+        or checkpoint.observed_file_size != 0
+        or checkpoint.source_status != "healthy"
+        or checkpoint.error_code is not None
+        or checkpoint.gap_detected
+        or checkpoint.initial_history_skipped
+        or checkpoint.discard_until_newline
+        or checkpoint.pending_line_start is not None
+        or checkpoint.pending_line_bytes != 0
+        or checkpoint.pending_line_digest is not None
+    ):
+        return False
+    existing_alert = db.scalar(
+        select(SecurityAlert.id).where(SecurityAlert.manager_key == manager_key).limit(1)
+    )
+    existing_quarantine = db.scalar(
+        select(SecurityQuarantine.id).where(SecurityQuarantine.manager_key == manager_key).limit(1)
+    )
+    if existing_alert is not None or existing_quarantine is not None:
+        return False
+
+    checkpoint.source_generation = source_generation
+    checkpoint.byte_offset = file_size
+    checkpoint.observed_file_size = file_size
+    checkpoint.source_status = "healthy"
+    checkpoint.error_code = None
+    checkpoint.gap_detected = False
+    checkpoint.initial_history_skipped = True
     checkpoint.discard_until_newline = False
     checkpoint.pending_line_start = None
     checkpoint.pending_line_bytes = 0

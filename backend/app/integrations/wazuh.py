@@ -24,7 +24,8 @@ MAX_AGENT_COUNT = MANAGER_API_LIMIT * MAX_AGENT_API_PAGES
 MAX_ALERT_BYTES_PER_READ = 1024 * 1024
 MAX_ALERT_LINE_BYTES = 64 * 1024
 MAX_ROTATED_FILES_TO_SCAN = 128
-_MISSING_ALERT_SOURCE_GENERATION = "sftp-v3:source-not-created"
+MISSING_ALERT_SOURCE_GENERATION = "sftp-v3:source-not-created"
+_MISSING_ALERT_SOURCE_GENERATION = MISSING_ALERT_SOURCE_GENERATION
 _KEY_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
 _SSH_USER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_.-]{0,31}$")
 _DNS_RE = re.compile(r"^(?=.{1,253}$)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)(?:\.(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?))*$")

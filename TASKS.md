@@ -1,3 +1,20 @@
+## Guarded Wazuh cursor preflight — 2026-12-23 19:35 UTC
+
+- [x] Add a one-time checkpoint baseline tool with read-only default and explicit `--apply`.
+- [x] Guard exact production database/runtime role, missing-source sentinel, empty alert/quarantine state, pinned SFTP metadata and Collector advisory lock.
+- [x] Run PostgreSQL M07 security/collector regressions (32/32), Ruff and Mypy; no migration added.
+- [x] Run only the read-only CLI preflight; it remained BLOCKED while SFTP was intentionally unmounted. No `--apply`.
+- [ ] Obtain owner approval before skipping existing history, starting the mount, or creating one new marker.
+
+## Wazuh SFTP source and UAT continuation — 2026-12-23 19:22 UTC
+
+- [x] Correct the SFTP bind-mount systemd ordering cycle; validate and leave the unit disabled/inactive so collection cannot start implicitly.
+- [x] Verify Manager alert-file metadata without printing raw records; five records reference the approved FIM directory.
+- [x] Verify production target, counts and cursor in a read-only transaction; no historical source data was ingested.
+- [x] Verify current-source Admin login, Dashboard and keyboard navigation to Roles in the guarded UAT schema.
+- [ ] Obtain scoped approval for a guarded cursor baseline and one new benign event; do not expose the existing history while the cursor is at zero.
+- [ ] Complete production event chain, Narrator listening, app-mediated VM lifecycle and owner acceptance. No M15.
+
 ## Post-owner Wazuh VM and Agent revalidation — 2026-12-23 16:06 UTC
 
 - [x] Confirm owner `vmrun list` output against current provider listing: exact `dedicated Wazuh VM.vmx` is running.

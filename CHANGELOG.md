@@ -1,3 +1,15 @@
+## Guarded Wazuh cursor preflight — 2026-12-23
+
+- Added a guarded one-time initial cursor baseline tool. It defaults to read-only and requires explicit `--apply`, exact target/sentinel/empty-data checks, pinned SFTP metadata and an idle Collector lock.
+- Added PostgreSQL regression coverage for history-skip guard and lock behavior; 32 M07 security/collector tests, Ruff and Mypy passed.
+- Live preflight remains blocked while SFTP is intentionally unmounted; no production cursor/data mutation occurred.
+
+## Wazuh SFTP source and UAT continuation — 2026-12-23
+
+- Fixed the known Wazuh alert bind-mount ordering cycle with a guarded, backed-up helper. The corrected unit is verified but intentionally disabled and inactive pending a safe production cursor baseline.
+- Added current Manager-side FIM source evidence and a read-only production database checkpoint; no historical alerts were ingested.
+- Recorded current-source Admin and keyboard smoke evidence from the isolated `cyberlab_test` UAT environment. No milestone was owner-accepted.
+
 ## Owner VM listing and Wazuh heartbeat revalidated — 2026-12-23 16:06 UTC
 
 - Corroborated the owner-reported running `dedicated Wazuh VM` VM with exact provider inventory and pinned SSH.

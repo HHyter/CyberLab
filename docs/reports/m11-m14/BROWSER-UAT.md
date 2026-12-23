@@ -1,10 +1,16 @@
 # Browser UAT — tiến độ và evidence
 
-**Cập nhật:** 2026-12-23 15:45 UTC
+**Cập nhật:** 2026-12-23 19:22 UTC
 
-**Trạng thái:** IN PROGRESS; chưa phải nghiệm thu owner. Current-source isolated UAT UI/API at `127.0.0.1:5175/8012` return HTTP 200; the UAT database target/schema remains `cyberlab_test` / `m12_test_164f760d21a644baa506437ee4b6ab8a` at revision `20261221_03`, with workers/Collector disabled. Existing role, dialog, CSV, simulation, keyboard and responsive PASS evidence is retained without repetition. Actual Narrator speech remains NOT RUN.
+**Trạng thái:** IN PROGRESS; chưa phải nghiệm thu owner. Current-source isolated UAT UI/API at `127.0.0.1:5177/8014` return HTTP 200; the UAT database target/schema is `cyberlab_test` / `m12_test_164f760d21a644baa506437ee4b6ab8a` at revision `20261221_03`, with workers/Collector disabled. Existing role, dialog, CSV, simulation, keyboard and responsive PASS evidence is retained without repetition. A current-source Admin login/Dashboard and keyboard navigation to the Roles matrix also passed. Actual Narrator speech remains NOT RUN.
 
-**Current integration baseline:** `bcc9ca135613831267b81edbfb3e8b52105a03aa` trên `feature/final-live-integration`. Historical browser entries below retain their own recorded targets and dates; they are not silently attributed to a different source build.
+**Current integration baseline:** `9031407914011fc5c2974cdd8ecc6d4caa5536a1` trên `feature/final-live-integration`. Historical browser entries below retain their own recorded targets and dates; they are not silently attributed to a different source build.
+
+## Current-source Admin and keyboard smoke — 2026-12-23 19:22 UTC
+
+- The isolated current-source pair was guarded against `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, Alembic `20261221_03`, on loopback API/UI `8014/5177`. No production database was used.
+- Admin sign-in reached `/dashboard`; the existing UAT dashboard rendered. Keyboard focus traversed the navigation controls to Roles, and Return opened `/roles`. The role/permission matrix and accessible labels rendered; no permission was toggled or saved.
+- Dashboard numbers were existing UAT data and do not count as genuine Wazuh evidence. Earlier role, CRUD, cancellation, duplicate-submit, CSV, notification, simulation and responsive results were not repeated. Narrator speech remains NOT RUN.
 
 **Runtime refresh — 2026-12-23 15:45 UTC:** production API/UI `8000/5173` and isolated UAT API/UI `8012/5175` return HTTP 200 and bind loopback only. The UAT pair is the currently available manual Browser UAT target. Browser actions were not repeated in this refresh. Owner's Narrator listening and focus-return observation remain the only human-only accessibility evidence; report actual spoken output before marking it PASS.
 

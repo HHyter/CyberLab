@@ -1,3 +1,17 @@
+## Guarded Wazuh cursor preflight — 2026-12-23 19:35 UTC
+
+- Added an explicit one-time cursor baseline tool; default mode is read-only and `--apply` is separately gated. It refuses if the exact production checkpoint has drift, if alerts/quarantine exist, or while the Collector advisory lock is held.
+- The isolated PostgreSQL security/collector test file passed **32/32**; targeted Ruff and Mypy passed. No Alembic migration was added.
+- Live read-only preflight is **BLOCKED** because the SFTP alert path is deliberately unmounted. `--apply` was not run; production counts and offset remain unchanged.
+- Next live gate: owner approval for skipping current Manager history and emitting one new benign marker after a guarded baseline. Narrator, real app-mediated VM lifecycle and final owner acceptance remain open.
+
+## Wazuh SFTP source and UAT continuation — 2026-12-23 19:22 UTC
+
+- Applied and read-only verified the scoped Wazuh alert bind-mount ordering fix over strict pinned SSH. Unit verification passed; auto-activation is disabled and no mount was started.
+- Root-side source summary found 6,743 valid JSON lines and five references to the approved FIM directory. The restricted SFTP view remains unmounted; no raw alert content was printed.
+- Read-only production DB check confirms `cyberlab/public`, `cyberlab_app`, loopback, 0 alerts/incidents/notifications and the unchanged `source-not-created` cursor at offset 0. Starting the mount now could trigger broad historical catch-up; bounded cursor approval is required first.
+- Current-source Admin UAT in the guarded `cyberlab_test` schema passed login, Dashboard and keyboard navigation to Roles. No permission change or production write occurred. Narrator and app-mediated VM lifecycle remain open; M07–M14 remain unaccepted.
+
 ## Post-owner Wazuh VM and Agent revalidation — 2026-12-23 16:06 UTC
 
 - Owner's `vmrun list` output identifies the exact `dedicated Wazuh VM.vmx`; current strict SSH, Manager service and CA-verified Manager API all pass. Windows endpoint is active on Wazuh 4.14.11.

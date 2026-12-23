@@ -1,5 +1,19 @@
 # Kết quả tích hợp hạ tầng live
 
+### SFTP mount ordering and Manager-side FIM source — 2026-12-23 19:22 UTC
+
+- **PASS — Manager source evidence:** owner-provided output confirms `jsonout_output=yes`, `log_alert_level=3`, and existing `alerts.json`/`alerts.log`. Privileged read-only metadata and filtered queries found 6,743 valid JSON lines and five records referencing the approved Windows FIM directory; four filtered records report Wazuh rule `5402`. Raw alert content was not printed or copied.
+- **PASS — scoped mount repair:** the known bind-mount unit failed to load correctly because of a systemd dependency cycle. The reviewed repair was applied over strict host-key-pinned SSH after the unit matched the known baseline. It added `DefaultDependencies=no` and explicit local-filesystem/Manager ordering, verified the unit, disabled automatic activation and reloaded systemd. Read-only follow-up confirms `disabled`/`inactive`, `bind,ro`, and an unmounted target. The mount was not started.
+- **PASS — production remains untouched:** a read-only PostgreSQL transaction confirmed `cyberlab/public`, loopback, runtime role `cyberlab_app`, zero alerts/incidents/notifications and one checkpoint still at `sftp-v3:source-not-created`, offset/file-size 0. No source payload was ingested and no production DB row was changed.
+- **Open ingestion gate:** exposing this file while the Collector is enabled would cause the persisted missing-file sentinel to read from byte zero. The file contains thousands of pre-existing alert rows, including the approved FIM-path matches. Do not start the mount until an exact, guarded cursor-baseline strategy and handling of existing history have owner approval. A genuine Manager-side FIM record is not yet an application-side alert.
+- **Isolated Browser UAT:** current-source `cyberlab_test` UAT (`m12_test_164f760d21a644baa506437ee4b6ab8a`, `20261221_03`, UI/API `5177/8014`) passed Admin login, Dashboard rendering and keyboard navigation to the Roles matrix. No permission mutation occurred; UAT records are not production evidence.
+
+### Guarded cursor-baseline tooling — 2026-12-23 19:35 UTC
+
+- Implemented a one-time operator CLI that defaults to read-only preflight and writes only with explicit `--apply`. It checks the exact `cyberlab/public` / `cyberlab_app` / loopback target, the untouched missing-source sentinel, zero existing alerts/quarantine, pinned SFTP generation/EOF metadata, and the Collector singleton advisory lock. It cannot start the mount, enable policy, create a marker or migrate schema.
+- PostgreSQL collector/security regression file: **32 passed**. Ruff and Mypy passed. CLI help/parser passed. No production apply was run.
+- Read-only preflight returned `BLOCKED` because the guarded SFTP target is intentionally unmounted. Production checkpoint remains at offset 0; no production alert or downstream record was written. A live apply remains behind an owner approval for the history-skip effect and follow-on event.
+
 ### Xác minh UFW hiệu lực và reachability — 2026-12-23 16:15 UTC
 
 - **PASS — cấu hình inbound do owner cung cấp:** UFW `active`, mặc định `deny (incoming)`, `allow (outgoing)`, routed forwarding disabled. Bốn rule chỉ cho phép nguồn host-only `<WINDOWS_HOST_ONLY_IP>` vào `<WAZUH_MANAGER_HOST_ONLY_IP>` trên `ens193`: TCP/22, 55000, 1514 và 1515.
