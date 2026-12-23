@@ -677,3 +677,7 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 
 - Verified current host, running Wazuh VM, pinned SSH, guest resources/routes/listeners, host-only/NAT probes, Wazuh API agents, production revision/head and app health.
 - Found the production Collector cursor at the missing-source sentinel while the guest-root view reports a 2.64 MB alert file. Documented the possible historical catch-up before any mount repair. No migration, production write, service change, VM operation or second FIM event occurred.
+
+### 2026-12-23 18:41 UTC — access and health refresh
+
+- Reverified clean pushed branch and production/UAT health at the documented API route. Tried the guest diagnostic over pinned SSH with noninteractive sudo; sudo required interactive authentication, so the diagnostic did not run. Browser UAT stopped at the locked Windows desktop. No live infrastructure or application data changed.

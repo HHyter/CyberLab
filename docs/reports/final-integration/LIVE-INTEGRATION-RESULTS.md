@@ -944,3 +944,10 @@ The release check found Wazuh 4.14.12 released 2026-12-21 and Wazuh 5.0.0 releas
 - **Safety gate:** the SFTP checkpoint sentinel means that when the path becomes visible, the running collector can start at byte zero and read existing log history, not only the approved marker. Do not restore the mount, edit the cursor, or restart/disable Collector without an explicit bounded ingestion plan and owner approval. The read-only guest command must first confirm source/chroot inode, mount options, restricted-user permissions, and marker-name presence.
 - Wazuh package signature was already verified at 16:47. Official release notes now show 4.14.12 released after deployed 4.14.11; no upgrade was performed. The same-version Manager/Agent compatibility remains confirmed live.
 - Narrator spoken output and safe app-mediated lifecycle on an owner-selected VM are still **NOT RUN**. M03–M06 remain accepted; M07–M14 remains **NOT READY**.
+
+## Access and health refresh — 2026-12-23 18:41 UTC
+
+- Branch `feature/final-live-integration` is clean and synchronized with origin at `52f6155a3fc7990135bc2b5f8e028f0f0b81f60f`. Production/UAT UI roots and API `/api/v1/health` return HTTP 200; health payload is `status=ok`. Only the already-running `CyberLab-Wazuh` VM is listed.
+- Strict pinned SSH remained usable, but a noninteractive `sudo -n` attempt returned `sudo: a password is required` before running the source/chroot/marker diagnostic. No guest data or configuration changed. Interactive owner sudo is still needed for that read-only check.
+- Chrome had no target window; a fresh window showed the Windows lock screen. Browser automation stopped without navigation, authentication or application mutation. Interactive UAT and Narrator speech remain unverified.
+- The Manager alert file/SFTP visibility mismatch and possible byte-zero historical catch-up remain unresolved. No Collector, DB, network, service or VM changes occurred.

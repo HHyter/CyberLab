@@ -166,3 +166,10 @@ Guest/Manager remains available through pinned SSH. Host-only 1514/1515/55000 pa
 - **BLOCKED on owner read-only guest output:** compare `/var/ossec/logs/alerts` and its chroot mount metadata, mount options and SFTP user permissions, and report whether the exact approved marker filename appears without printing alert payloads. The command is in `OWNER-UAT.md`.
 - **Additional live write gate:** production cursor is `sftp-v3:source-not-created` at offset/file-size 0 while root reports an existing 2.64 MB file. Restoring visibility can cause historical catch-up. Do not modify mount, cursor, Collector or policy until a bounded ingest plan is approved.
 - **NOT RUN:** event-backed Dashboard/Notification/Incident/Audit/CSV checks, Narrator speech and app-mediated lifecycle on a specifically owner-selected VM. No M15 or merge.
+
+## Access retry — 2026-12-23 18:41 UTC
+
+- The read-only guest diagnostic was attempted over the already pinned SSH identity using `sudo -n`; it returned `sudo: a password is required` before execution. It made no configuration or data change. The owner must run the documented command at an interactive guest sudo prompt or provide an authorized interactive session.
+- Production/UAT health endpoints and UI roots returned HTTP 200. The correct API health route is `/api/v1/health`.
+- Chrome had no existing target window. A fresh Chrome window showed the locked Windows desktop; computer interaction stopped without navigation or authentication. Browser assertions and Narrator listening remain unverified pending an unlocked desktop and owner UAT session.
+- Do not expose the current alert file to the Collector while its production cursor remains the source-missing sentinel at offset zero; possible historical backfill remains an unresolved write-scope gate.

@@ -461,3 +461,10 @@ Current-source UAT is reachable on loopback `5175/8012`, health is HTTP 200 and 
 - Production Alembic remains `20261221_03`; the sole local head is also `20261221_03`. The production DB target guard passed on `cyberlab/public` with loopback connections. No migration or production-row write was performed during this verification.
 - Guest/Manager/Agent runtime checks pass, but genuine alert ingestion remains **FAIL/not verified**: the restricted SFTP reader cannot see the guest-root alert file, the production Wazuh alert count is zero, and the Manager output `alerts.json` exists according to owner metadata. The Collector cursor still has its missing-source sentinel at byte zero, so a path repair could backfill existing history. No mount, cursor, policy, or event change was made.
 - **NOT RUN:** event-backed Dashboard, Notification, Incident, Audit and CSV assertions; Narrator spoken output; exact owner-selected app-mediated VM lifecycle. M03–M06 remain accepted; M07–M14 remains **NOT READY**.
+
+## Access refresh — 2026-12-23 18:41 UTC
+
+- **PASS:** branch checkpoint `52f6155a3fc7990135bc2b5f8e028f0f0b81f60f` is pushed, clean and matches origin. Production/UAT UI and documented API health endpoints return HTTP 200.
+- **BLOCKED:** `sudo -n` cannot run the guest read-only source/chroot/marker inspection because interactive sudo authentication is required. No guest mutation occurred.
+- **BLOCKED:** Windows desktop was locked during the fresh Chrome observation. Browser interaction stopped without navigation or login.
+- Genuine alert ingestion remains **FAIL/not verified**; downstream event assertions, Narrator speech and exact app-mediated VM lifecycle remain **NOT RUN**. Final recommendation remains **NOT READY**.

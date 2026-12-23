@@ -264,3 +264,8 @@ The current-source UI responds at `http://127.0.0.1:5175/` (HTTP 200); its API a
 
 - Production UI/API (`127.0.0.1:5173/8000`) and guarded current-source UAT UI/API (`127.0.0.1:5177/8014`) all returned HTTP 200. The UAT launch guard remains associated with `cyberlab_test`; no login or data mutation was performed. Production/UAT listeners are loopback-only.
 - No browser automation was attempted again after the prior activation failure. Existing dated role, dialog, CSV, simulation, keyboard and responsive assertions were not repeated. Narrator remains **NOT RUN** pending an owner listening check.
+
+## Browser access check — 2026-12-23 18:41 UTC
+
+- Production and guarded UAT UI roots returned HTTP 200; backend `/api/v1/health` returned HTTP 200 on ports 8000 and 8014.
+- No Chrome window existed. A new Chrome window showed the locked Windows desktop; computer interaction stopped without opening a UAT URL, using credentials, or changing app state. No new Browser UAT assertions were run. The owner must unlock the desktop before interactive UAT can resume.

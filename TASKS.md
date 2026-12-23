@@ -914,3 +914,10 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [ ] **FAIL/not verified:** Manager file exists in guest-root view but pinned SFTP cannot see it; production Wazuh alert count is 0.
 - [ ] **BLOCKED:** owner read-only mount/chroot/permission/approved-marker check. Production cursor is at missing-source sentinel and byte zero; review potential historical catch-up before any mount visibility change.
 - [ ] **NOT RUN:** alert-backed Dashboard/Notification/Incident/Audit/CSV acceptance, Narrator spoken output and app-mediated lifecycle of an exact owner-selected VM. Keep M03–M06 accepted; do not open M15.
+
+### Access refresh — 2026-12-23 18:41 UTC
+
+- [x] Recheck branch, pushed commit, clean working tree, production/UAT UI availability and the documented `/api/v1/health` route; all returned the expected state.
+- [ ] **BLOCKED:** pinned SSH `sudo -n` cannot run the read-only source/chroot/marker check because the guest requires interactive sudo authentication. No privileged command ran.
+- [ ] **BLOCKED:** current Windows desktop is locked, so stop Browser UAT computer interaction until the owner unlocks it. No login or UAT mutation occurred.
+- [ ] Preserve current live-event result as FAIL/not verified and downstream event chain, Narrator speech and owner-selected VM lifecycle as NOT RUN.
