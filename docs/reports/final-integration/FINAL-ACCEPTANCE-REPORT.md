@@ -1,8 +1,18 @@
 # Báo cáo nghiệm thu cuối M00–M14
 
-**Ngày:** 2026-12-23 16:15 UTC
+**Ngày:** 2026-12-23 19:50 UTC
 **Khuyến nghị:** **NOT READY**
 **Owner acceptance:** M03 và M04–M06 giữ `ACCEPTED`; M07–M10 và M11–M14 vẫn `PENDING`. Báo cáo này không tự nghiệm thu milestone.
+
+## Cập nhật evidence hiện hành — 2026-12-23 19:50 UTC
+
+- **Wazuh Manager source — PASS, upstream only:** owner-provided read-only console output confirms standalone Manager services are running, `jsonout_output=yes`, `log_alert_level=3`, and both alert files exist. A privileged metadata-only summary found 6,743 valid JSON lines in `alerts.json`; five records reference the approved FIM directory. Four filtered matches reported rule `5402`. No raw alert body was printed. This does not prove Collector ingestion.
+- **Collector source visibility — BLOCKED:** the repaired alert bind-mount unit is deliberately disabled/inactive; the pinned SFTP view still cannot see `alerts.json`. Production checkpoint remains the zero-offset `sftp-v3:source-not-created` sentinel. The last read-only DB verification found 0 Wazuh alerts, 0 incidents, and 0 notifications. No history was ingested.
+- **Cursor safety — software PASS, live apply pending approval:** `backend/app/tools/wazuh_cursor.py` defaults to read-only preflight and requires explicit `--apply` to set the cursor to verified source EOF, guarded by exact DB target/sentinel, no existing alert/quarantine and the Collector advisory lock. PostgreSQL regression file passed 32/32; targeted Ruff and Mypy passed. The read-only live preflight was blocked while SFTP was unmounted; `--apply` has not run. Owner approval to skip existing history is pending.
+- **Runtime — PASS for health only:** production API `127.0.0.1:8000/api/v1/health`, isolated UAT API `127.0.0.1:8014/api/v1/health`, and UAT UI `127.0.0.1:5177/` each returned HTTP 200. Live backend PID/start-time records matched the project PID tracker; no stop or restart was performed.
+- **Git — PASS:** branch `feature/final-live-integration` was clean and remote-synchronized at `939be02373bcdd73dcd0124778c49c16325213fb`; the reviewed changes were secret-scanned and no merge occurred.
+- **Remaining acceptance:** Browser Admin/Dashboard/keyboard evidence is dated 19:22 UTC and predates the cursor helper; it does not exercise that helper. Narrator spoken output and app-mediated lifecycle on an owner-selected safe VM remain NOT RUN. The genuine event chain through PostgreSQL, Dashboard, Notification, Incident, Audit and CSV remains NOT RUN. M07–M14 remain unaccepted.
+- **Recommendation:** **NOT READY**.
 
 ## Cập nhật mới nhất — 2026-12-23 17:33 UTC
 

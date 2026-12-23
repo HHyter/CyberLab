@@ -14,6 +14,12 @@
 - PostgreSQL collector/security regression file: **32 passed**. Ruff and Mypy passed. CLI help/parser passed. No production apply was run.
 - Read-only preflight returned `BLOCKED` because the guarded SFTP target is intentionally unmounted. Production checkpoint remains at offset 0; no production alert or downstream record was written. A live apply remains behind an owner approval for the history-skip effect and follow-on event.
 
+### Runtime and final acceptance refresh — 2026-12-23 19:50 UTC
+
+- **PASS — current health only:** production API `127.0.0.1:8000/api/v1/health`, isolated UAT API `127.0.0.1:8014/api/v1/health`, and UAT UI `127.0.0.1:5177/` returned HTTP 200. PID/start-time records matched the project tracker; no process was stopped or restarted.
+- **PASS — Git checkpoint:** branch `feature/final-live-integration` is clean and remote-synchronized at `939be02373bcdd73dcd0124778c49c16325213fb`. The cursor guard and reports were reviewed and secret-scanned; no merge occurred.
+- **NOT RUN/BLOCKED:** no cursor apply, SFTP mount start, production event ingestion, downstream Dashboard/Notification/Incident/Audit/CSV event assertion, Narrator speech, or live VM lifecycle was performed. M07–M14 remain NOT READY and not owner-accepted.
+
 ### Xác minh UFW hiệu lực và reachability — 2026-12-23 16:15 UTC
 
 - **PASS — cấu hình inbound do owner cung cấp:** UFW `active`, mặc định `deny (incoming)`, `allow (outgoing)`, routed forwarding disabled. Bốn rule chỉ cho phép nguồn host-only `<WINDOWS_HOST_ONLY_IP>` vào `<WAZUH_MANAGER_HOST_ONLY_IP>` trên `ens193`: TCP/22, 55000, 1514 và 1515.
