@@ -1088,5 +1088,6 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 ### Windows Agent reconnect diagnosis — 2026-12-24 16:27 UTC
 
 - The owner-run elevated diagnostic was saved and reviewed. Redacted Agent logs show prior TCP/1514 timeouts, repeated duplicate host-only IP enrollment rejections, and a server-reply warning. Manager API/UI still reports the Windows Agent disconnected; the Manager-side conflicting registration is not yet identified.
-- No keys, Manager registrations, firewall, service or Agent configuration were changed. The next step is read-only `agent_control -l` plus a filtered Manager log tail via pinned SSH and interactive sudo.
+- A noninteractive pinned-SSH attempt to run the read-only Manager inventory was blocked because `sudo -n` has no cached authorization. No password was sent or stored, and no Manager command ran. No keys, Manager registrations, firewall, service or Agent configuration were changed.
+- The next step is read-only `agent_control -l` plus a filtered Manager log tail via pinned SSH and interactive sudo.
 - The existing source tail remains incomplete; no new marker or incident policy was created. M07–M14 remains **NOT READY**.

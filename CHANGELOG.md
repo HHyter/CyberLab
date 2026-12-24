@@ -754,4 +754,4 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 
 - Recorded production browser verification of existing genuine Wazuh FIM alert records, Dashboard counts, filtered CSV response/audit, empty incident/notification states, and Admin sign-out.
 - Recorded current Windows Agent disconnection and the incomplete Wazuh source tail as blockers. No alert, incident, notification, policy, source, cursor, network or VM data was changed; expected login/export audit entries were written.
-- Owner-run read-only diagnostics recorded the Agent's TCP/1514 timeouts and duplicate host-only IP enrollment rejections; Manager-side conflict check is pending.
+- Owner-run read-only diagnostics recorded the Agent's TCP/1514 timeouts and duplicate host-only IP enrollment rejections. An unattended Manager check could not pass interactive sudo; the read-only conflict inventory remains pending.

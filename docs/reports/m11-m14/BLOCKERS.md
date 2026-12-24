@@ -190,7 +190,7 @@ Guest/Manager remains available through pinned SSH. Host-only 1514/1515/55000 pa
 
 ## Current live blockers — 2026-12-24 16:27 UTC
 
-- **BLOCKED — Windows Wazuh Agent:** Manager API/UI report agent `001` disconnected, last keepalive 15:49:46 UTC. The owner-run elevated diagnostic found TCP/1514 timeouts and duplicate-IP enrollment rejections. The exact conflicting Manager record remains unknown pending a read-only Manager inventory/log check; no service/config/registration change has been made.
+- **BLOCKED — Windows Wazuh Agent:** Manager API/UI report agent `001` disconnected, last keepalive 15:49:46 UTC. The owner-run elevated diagnostic found TCP/1514 timeouts and duplicate-IP enrollment rejections. A pinned-SSH `sudo -n` inventory attempt was blocked because interactive sudo authentication is required. The exact conflicting Manager record remains unknown pending a read-only Manager inventory/log check; no service/config/registration change has been made.
 - **BLOCKED — source tail:** cursor is healthy and aligned at 19,218,693 with history skipped and no gap; the source has 3,835 non-newline-terminated bytes after the cursor. No parse, source repair, cursor skip, or new event was attempted.
 - **PARTIAL — CSV:** production API generated/audited a two-row medium alert CSV response. Local file save is not verified.
 - Notifications and incidents are correctly empty with the global policy disabled. Do not claim incident/notification end-to-end acceptance or enable a broad policy as a substitute.

@@ -663,6 +663,8 @@ This command is retained as a repeatable reference; replace `<LOCAL_PROJECT_ROOT
 
 The owner-run Windows diagnostic is complete. Recent redacted logs report TCP/1514 timeouts and repeated duplicate-IP enrollment failures for the host-only Agent, followed by a server-reply warning. This does not yet prove which Manager record owns the conflicting address.
 
+An unattended pinned-SSH read-only check with `sudo -n` was blocked because no sudo authorization was cached. It made no changes and sent no password. The following interactive owner check is still required.
+
 Run this read-only check in Windows PowerShell after replacing the two uppercase placeholders with the already verified SSH user and host-only Manager address. SSH host-key verification is strict; Ubuntu prompts for sudo locally. It prints the Manager's agent inventory and only matching duplicate-IP log lines, never client keys:
 
 ```powershell
