@@ -1,3 +1,9 @@
+## Browser login accessibility smoke — 2026-12-24 08:55 UTC
+
+- Opened isolated UAT login at `127.0.0.1:5177/login` in a temporary in-app browser tab. UAT remains on `cyberlab_test`; no production tab or DB was touched.
+- Accessibility tree and read-only DOM confirm the Sign in heading/button, associated required Username and Password labels, and password input type. Tab/Shift+Tab focus order passes.
+- Did not submit a form or enter credentials. Visual focus-ring contrast and actual Narrator speech remain NOT RUN; M07–M14 is still NOT READY.
+
 ## Khôi phục guard cursor từ lỗi nguồn — 2026-12-24 08:42 UTC
 
 - Output Ubuntu do owner gửi xác nhận Manager JSON output bật và `alerts.json`/`alerts.log` hiện có. Metadata chỉ đọc trước đó cho biết `alerts.json` khoảng 2.64 MB; không đọc raw payload.

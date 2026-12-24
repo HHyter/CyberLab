@@ -1,8 +1,13 @@
 # Báo cáo nghiệm thu cuối M00–M14
 
-**Ngày:** 2026-12-24 08:42 UTC
+**Ngày:** 2026-12-24 08:55 UTC
 **Khuyến nghị:** **NOT READY**
 **Owner acceptance:** M03 và M04–M06 giữ `ACCEPTED`; M07–M10 và M11–M14 vẫn `PENDING`. Báo cáo này không tự nghiệm thu milestone.
+
+## Browser login accessibility — 2026-12-24 08:55 UTC
+
+- Isolated UAT login page at `127.0.0.1:5177/login`: accessible names/labels and password input semantics pass; Tab and Shift+Tab focus order pass. No credentials or form submission; no DB write.
+- Visual focus-ring contrast and Narrator speech remain **NOT RUN**. This does not change the overall **NOT READY** recommendation.
 
 ## Recheck cursor/SFTP hiện hành — 2026-12-24 08:42 UTC
 

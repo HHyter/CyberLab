@@ -1,3 +1,9 @@
+## Browser UAT login accessibility — 2026-12-24 08:55 UTC
+
+- [x] Kiểm tra accessibility tree và label association cho login UAT; password input là `type=password` và required.
+- [x] Kiểm tra Tab / Shift+Tab focus order trong login form, không gửi credentials hoặc submit form.
+- [ ] Xác minh visible focus ring và Narrator speech bằng owner observation; các browser acceptance khác đã PASS không chạy lại.
+
 ## Cursor recovery và live source recheck — 2026-12-24 08:42 UTC
 
 - [x] Cho phép guarded EOF-baseline tiếp tục từ đúng sentinel `degraded/source_unavailable`; giữ nguyên từ chối mọi state không tương thích.

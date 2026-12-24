@@ -1,8 +1,15 @@
 # Browser UAT — tiến độ và evidence
 
-**Cập nhật:** 2026-12-23 19:22 UTC
+**Cập nhật:** 2026-12-24 08:55 UTC
 
 **Trạng thái:** IN PROGRESS; chưa phải nghiệm thu owner. Current-source isolated UAT UI/API at `127.0.0.1:5177/8014` return HTTP 200; the UAT database target/schema is `cyberlab_test` / `m12_test_164f760d21a644baa506437ee4b6ab8a` at revision `20261221_03`, with workers/Collector disabled. Existing role, dialog, CSV, simulation, keyboard and responsive PASS evidence is retained without repetition. A current-source Admin login/Dashboard and keyboard navigation to the Roles matrix also passed. Actual Narrator speech remains NOT RUN.
+
+## Current-source login accessibility smoke — 2026-12-24 08:55 UTC
+
+- Opened `http://127.0.0.1:5177/login` in a temporary isolated in-app browser tab after verifying the UAT UI/API listeners. No production browser tab was touched.
+- **PASS — accessible names and form semantics:** the accessibility tree exposes the `Sign in` heading, Username and Password fields, and Sign in button. Read-only DOM inspection confirmed both labels are associated with required inputs and Password uses `type=password`.
+- **PASS — keyboard order:** observed focus from Username → Password → Sign in with Tab, then back to Password → Username with Shift+Tab. No credentials were entered and no form was submitted.
+- **NOT RUN:** visible focus-ring contrast and actual Narrator speech/announcement. No UAT or production DB write occurred.
 
 **Current runtime recheck — 2026-12-24 08:22 UTC:** the previously closed `5177/8014` pair was started with the guarded UAT scripts. The API guard verified `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, loopback and non-superuser runtime in a read-only transaction. Collector was explicitly disabled. UI `/login`, API health and the Vite health proxy return HTTP 200; both listeners bind to `127.0.0.1`. This was a service-health check only; no role, CRUD, CSV, simulation, dialog or responsive assertion was repeated and no production data was touched.
 

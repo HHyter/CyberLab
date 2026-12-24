@@ -1,3 +1,8 @@
+## Browser UAT login accessibility — 2026-12-24
+
+- Verified the isolated UAT sign-in page's accessible labels, password input semantics and forward/reverse keyboard focus order without submitting credentials.
+- Narrator speech and visual focus-ring contrast remain unverified; no database changes were made.
+
 ## Wazuh cursor recovery guard — 2026-12-24
 
 - Cursor preflight and the one-time EOF baseline now accept the exact empty missing-source sentinel when the prior poll recorded `degraded/source_unavailable`; other errors and any partial/existing data state remain fail-closed.
