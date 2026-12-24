@@ -1003,3 +1003,10 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [ ] **BLOCKED:** Wazuh Agent 001 is disconnected. Fresh live key-match needs an elevated Windows process and interactive guest sudo; no key/registration/service changes were attempted.
 - [ ] **BLOCKED:** current Chrome window activation failed twice; no new browser action or acceptance evidence was recorded.
 - [ ] **NOT RUN:** a second genuine production marker, event-specific incident/notification chain, local CSV file-save confirmation, Narrator speech and app-mediated VM lifecycle. Do not reuse the prior one-event approval or enable the broad policy. M07–M14 remains NOT READY; M15 is not started.
+
+### M10 — thời điểm policy ảnh hưởng sự kiện — 2026-12-24 18:31 UTC
+
+- [x] Đối chiếu chỉ đọc alert endpoint thật với lịch sử audit policy; xác nhận policy ngưỡng 5 đã bị tắt trước khi alert 145 được tiếp nhận.
+- [x] Đính chính diễn giải trạng thái downstream: với policy đang tắt như đã ghi nhận, alert này không được kỳ vọng tạo incident/notification; chưa có bằng chứng lỗi.
+- [ ] **BLOCKED:** Agent endpoint 001 vẫn mất kết nối; đối chiếu HMAC trực tiếp cần PowerShell nâng quyền và sudo tương tác trên guest.
+- [ ] **NOT RUN:** sự kiện khác khi policy bật, xác minh incident/notification tự động theo sự kiện và UAT downstream. Phê duyệt một sự kiện trước đó đã dùng; cần phê duyệt phạm vi mới trước khi tạo marker production hoặc mở policy lần nữa.

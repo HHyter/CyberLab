@@ -1151,3 +1151,11 @@ The release check found Wazuh 4.14.12 released 2026-12-21 and Wazuh 5.0.0 releas
 - **PASS:** targeted local tests `scripts/tests/test_verify_wazuh_agent_key_match.ps1` and `scripts/tests/test_wazuh_windows_agent_diagnostic.ps1` passed; `git diff --check` passed. No live key match was produced. This process is not elevated, and no key/registration mutation was attempted.
 - **BLOCKED:** a fresh Chrome window could not be activated after one refreshed-handle retry. No Browser UAT action was performed. Existing dated isolated UAT evidence was not repeated.
 - **NOT RUN:** a second production FIM marker, incident/notification activation, local file-save confirmation, Narrator speech and app-mediated VM lifecycle. The prior one-event authorization is not reused for another marker. Overall remains **NOT READY**.
+
+## Xác nhận nguyên nhân theo thời điểm policy — 2026-12-24 18:31 UTC
+
+- **PASS — audit có guard, chỉ đọc:** đích production `cyberlab/public`, role `cyberlab_app`, loopback. Policy 1 có ngưỡng 5, `auto_incident=true` và hiện đang tắt. Audit ghi nhận policy được tạo lúc 2026-12-23 17:23:52 UTC và trường `enabled` được cập nhật lúc 17:28:15 UTC; không có audit policy nào muộn hơn.
+- **PASS — thời điểm alert thật:** alert endpoint thật bản ghi 145 (Wazuh rule 554, level 5, medium) có thời điểm sự kiện nguồn 2026-12-24 09:23:34.963 UTC và thời điểm tiếp nhận 09:23:37.103759 UTC. Alert không liên kết với incident tự động.
+- **Đính chính:** policy ngưỡng toàn cục đã tắt từ trước khi alert này đến. Vì vậy trạng thái hiện tại 0 incident/0 notification là phù hợp với policy đã ghi nhận và không chứng minh lỗi tạo incident tự động. Các ghi chú trước có thể được hiểu là “policy bị tắt sau alert này” được thay bằng bằng chứng timestamp từ database.
+- API Manager chỉ đọc vẫn báo Windows Agent 001 mất kết nối; cursor vẫn khỏe mạnh tại EOF 19,222,528, không có byte chờ hoặc byte mới. Không thay đổi policy, incident, notification, alert, cursor hay dữ liệu nguồn.
+- Muốn hoàn tất bằng chứng incident/notification tự động cần endpoint kết nối lại và một lượt event/policy mới được owner phê duyệt, hoặc triển khai policy giới hạn phạm vi theo phê duyệt riêng. Phê duyệt một sự kiện trước đó đã dùng; không tạo marker thứ hai hoặc bật policy toàn cục.

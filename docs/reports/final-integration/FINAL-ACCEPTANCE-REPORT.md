@@ -569,3 +569,9 @@ Current-source UAT is reachable on loopback `5175/8012`, health is HTTP 200 and 
 - The Windows Agent remains disconnected. No new event was created, and the prior one-event approval was not reused. The current shell is not elevated; a live HMAC key comparison and any subsequent identity repair remain unverified.
 - The current Chrome window could not be activated after one refreshed-handle retry. No new Browser UAT assertion was made. Prior dated UAT results remain as previously evidenced.
 - Targeted HMAC verifier and elevated-diagnostic PowerShell regressions pass. M07–M14 remains **NOT READY**; Narrator, local CSV file-save verification, incident/notification event effects, and app-mediated VM lifecycle remain open. No data, network, VM, policy, or registration mutation occurred.
+
+## Phát hiện về thời điểm policy — 2026-12-24 18:31 UTC
+
+- Audit production có guard và chỉ đọc giải thích vì sao số incident/notification bằng 0: policy ngưỡng 5 số 1 đã bị tắt lúc 2026-12-23 17:28:15 UTC. Alert endpoint thật rule 554, level 5 đến và được tiếp nhận lúc 2026-12-24 09:23:34.963 / 09:23:37.103759 UTC, sau lần cập nhật đó. Alert không liên kết với incident tự động.
+- Nội dung trước đây có thể hiểu rằng policy bị tắt sau alert này đã được thay thế. Trạng thái downstream trống không xác lập lỗi ứng dụng hay collector.
+- Agent 001 vẫn mất kết nối và không tạo sự kiện mới. Một lượt event/policy production khác cần phê duyệt mới của owner hoặc thay đổi policy có phạm vi đã được duyệt; phê duyệt một sự kiện trước đó đã dùng. Không thay đổi dữ liệu database hoặc Wazuh.

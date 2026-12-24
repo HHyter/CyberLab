@@ -800,3 +800,8 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 - Production cursor is healthy at EOF with zero new SFTP bytes; current snapshot remains 347 alerts, 0 incidents, 0 notifications, and 0 enabled policies. Agent 001 remains disconnected.
 - Focused PowerShell HMAC-verifier and elevated diagnostic tests pass. No live key comparison or enrollment change occurred; current process is not elevated.
 - Chrome activation failed after a refreshed-window retry; no browser action was performed. M07–M14 remains NOT READY; no M15, migration, VM operation, or owner acceptance was performed.
+
+### 2026-12-24 18:31 UTC — xác nhận thời điểm policy
+
+- Đối chiếu audit production chỉ đọc cho thấy policy ngưỡng 5 số 1 đã bị tắt lúc 2026-12-23 17:28:15 UTC, trước khi alert thật số 145 (rule 554, level 5) được tiếp nhận lúc 2026-12-24 09:23:37 UTC.
+- Đã đính chính ghi chú nghiệm thu: policy đang tắt thì không dự kiến tự tạo incident/notification; kết quả này không chứng minh dịch vụ bị lỗi. Không ghi production và không bật lại policy.

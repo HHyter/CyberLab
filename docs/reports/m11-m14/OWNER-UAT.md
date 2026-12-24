@@ -723,3 +723,7 @@ Môi trường cô lập hiện được khởi động lại tại `http://127.
 - Production read-only query confirms 347 alerts, 0 incidents, 0 notifications, 0 enabled policies; cursor is healthy at EOF 19,222,528 with no pending bytes and the pinned SFTP read found no additional bytes.
 - Agent 001 remains disconnected. Do not reuse the previous one-event production approval for another marker or enable the global policy. The current process is not Administrator, so the owner-only HMAC check/any identity recovery remains open.
 - Current Chrome activation failed twice after refreshing the returned window handle. No Browser UAT assertions ran. Narrator and app-mediated lifecycle remain NOT RUN; M07–M14 is **NOT READY**.
+
+## Thời điểm policy và alert — 2026-12-24 18:31 UTC
+
+Audit production chỉ đọc xác nhận policy 1 (`min_rule_level=5`, `auto_incident=true`) bị tắt lúc 2026-12-23 17:28:15 UTC. Alert endpoint thật 145 (rule 554, level 5) phát sinh và được tiếp nhận ngày hôm sau lúc 09:23:34.963 / 09:23:37.103759 UTC. Không có incident tự động liên kết. Vì vậy trang incident/notification trống phù hợp với trạng thái policy tại lúc tiếp nhận; đây chưa phải bằng chứng đạt chuỗi sự kiện downstream. Không bật lại policy toàn cục hoặc tạo marker production khác nếu chưa có phê duyệt mới. Agent 001 vẫn mất kết nối và M07–M14 vẫn NOT READY.

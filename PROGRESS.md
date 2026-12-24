@@ -1141,3 +1141,9 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - **PASS:** production DB `cyberlab/public`, `cyberlab_app`, loopback; cursor healthy/no-gap, history skipped, offset và source size đều 19,222,528, SFTP có 0 byte mới; counts `347/0/0/0` (alerts/incidents/notifications/enabled policies).
 - **BLOCKED:** Wazuh Agent 001 disconnected. Current PowerShell process không elevated; owner-run HMAC attempt có syntax error nên không có kết quả đối chiếu key. Helper hiện hành vượt qua hai regression PowerShell cục bộ; không thay key/service/registration.
 - **BLOCKED:** Chrome activation thất bại sau một lần refresh handle; lượt này không có browser action. **NOT RUN:** event mới, downstream incident/notification, local CSV save, Narrator và app-mediated VM lifecycle. M07–M14 vẫn **NOT READY**.
+
+### 2026-12-24 18:31 UTC — thời điểm policy
+
+- **PASS — xác minh chỉ đọc:** policy 1 (`min_rule_level=5`, `auto_incident=true`) đã bị tắt lúc 2026-12-23 17:28:15 UTC. Alert Wazuh thật số 145 (rule 554, level 5, medium) phát sinh/được tiếp nhận lúc 2026-12-24 09:23:34.963 / 09:23:37.103759 UTC; không có incident tự động liên kết.
+- Đính chính cách hiểu thời điểm trước đó: policy đã tắt trước khi alert đến, nên 0 incident/notification là kết quả dự kiến và không chứng minh ứng dụng có lỗi. Không thay đổi bản ghi DB.
+- Agent vẫn mất kết nối; cursor nguồn khỏe mạnh tại EOF, không còn byte chờ. Tạo sự kiện thứ hai và bật policy cần phê duyệt mới theo phạm vi cụ thể. M07–M14 vẫn **NOT READY**.

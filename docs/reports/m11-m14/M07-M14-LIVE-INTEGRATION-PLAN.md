@@ -210,3 +210,9 @@ The Windows Wazuh Agent is now independently verified active on Manager 4.14.11.
 - Read-only production cursor check confirms `cyberlab/public`, `cyberlab_app`, healthy/no-gap at EOF 19,222,528, history skipped, zero pending bytes, and no bytes after the cursor. Counts remain 347 alerts / 0 incidents / 0 notifications / 0 enabled policies.
 - Manager API still reports the Windows endpoint disconnected. No second marker or broad policy activation was performed. Local HMAC helper tests pass, but no live key-match result exists because the current process lacks Administrator elevation and the owner-run attempt returned a Python syntax error.
 - Chrome activation failed after one refreshed-window retry; no Browser UAT occurred in this refresh. Existing UAT evidence remains dated and unchanged. Narrator, second event, incident/notification chain, file-save confirmation, lifecycle test, and owner acceptance remain open; M07–M14 is **NOT READY**.
+
+### Thời điểm policy và phần downstream còn thiếu — 2026-12-24 18:31 UTC
+
+- Audit DB production xác nhận policy ngưỡng 5 số 1 bị tắt lúc 2026-12-23 17:28:15 UTC. Alert FIM endpoint thật 145 (rule 554, level 5) được tiếp nhận lúc 2026-12-24 09:23:37 UTC; vì vậy điều kiện policy sai tại thời điểm tiếp nhận và không dự kiến tự tạo incident/notification.
+- Nội dung này đính chính cách hiểu thời điểm trước đây; không chứng minh lỗi tạo incident. Số liệu chỉ đọc hiện vẫn là 347 alerts, 0 incidents, 0 notifications và 0 policy đang bật.
+- Endpoint vẫn mất kết nối. Không bật policy rộng hoặc tạo marker khác khi chưa có lượt event được owner duyệt mới. Policy giới hạn phạm vi cần thiết kế được duyệt riêng và migration production riêng trước khi dùng trực tiếp.

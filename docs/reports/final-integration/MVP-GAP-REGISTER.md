@@ -355,3 +355,10 @@ Manager hiện đã trình bày trên TCP/1515 cert SHA-256 <current-Manager-cer
 - **PASS — local verifier regression:** the tracked HMAC helper now uses a base64-transported multiline Python verifier; its focused PowerShell safety/parse test and the elevated-diagnostic test both pass. The owner-provided syntax-error output did not produce a live `KEY_MATCH`; no live key comparison is claimed.
 - **BLOCKED — interactive browser refresh:** the Chrome window failed activation twice after refreshing the returned window handle. No navigation, login, form submission, or UAT assertion occurred in this refresh. Previously dated Browser PASS evidence remains unchanged.
 - **NOT RUN:** a new post-cursor FIM event, event-specific incident/notification chain, local production CSV file-save confirmation, Narrator speech, and app-mediated VM lifecycle. Do not reuse the earlier one-event approval for a second production marker or re-enable the broad policy without a new scoped approval. M07–M14 remains **NOT READY**.
+
+## Đính chính thời điểm policy tác động — 2026-12-24 18:31 UTC
+
+- Audit DB production chỉ đọc xác nhận policy 1 (`min_rule_level=5`, `auto_incident=true`) được tạo lúc 2026-12-23 17:23:52 UTC và trường `enabled` đổi lúc 17:28:15 UTC. Trạng thái hiện tại là tắt, không có cập nhật policy audit nào sau đó.
+- Alert FIM thật bản ghi 145 (rule 554, level 5, medium) phát sinh lúc 2026-12-24 09:23:34.963 UTC và được tiếp nhận lúc 09:23:37.103759 UTC, sau khi policy đã tắt. Alert không có incident tự động liên kết.
+- Điều này giải thích số incident/notification bằng 0 và đính chính cách hiểu mơ hồ trước đó rằng policy “bị tắt sau bài test”. Đây không phải bằng chứng lỗi collector hay dịch vụ incident.
+- Không thay đổi bản ghi production hoặc nguồn Wazuh. Muốn trình diễn incident tự động sau này, endpoint phải kết nối lại và owner phải duyệt một lượt policy/event giới hạn mới (phê duyệt một sự kiện trước đã dùng), hoặc duyệt riêng tính năng/migration policy có giới hạn phạm vi.
