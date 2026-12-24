@@ -1010,3 +1010,10 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [x] Đính chính diễn giải trạng thái downstream: với policy đang tắt như đã ghi nhận, alert này không được kỳ vọng tạo incident/notification; chưa có bằng chứng lỗi.
 - [ ] **BLOCKED:** Agent endpoint 001 vẫn mất kết nối; đối chiếu HMAC trực tiếp cần PowerShell nâng quyền và sudo tương tác trên guest.
 - [ ] **NOT RUN:** sự kiện khác khi policy bật, xác minh incident/notification tự động theo sự kiện và UAT downstream. Phê duyệt một sự kiện trước đó đã dùng; cần phê duyệt phạm vi mới trước khi tạo marker production hoặc mở policy lần nữa.
+
+### Wazuh Agent transport — kiểm tra tiếp theo
+
+- [x] Kiểm tra host-only TCP: Manager enrollment TCP/1515 kết nối được; Agent TCP/1514 không kết nối được.
+- [x] Xác minh Agent service đang chạy, XML parse và FIM scope đúng; log mới có duplicate-IP enrollment và server-unavailable.
+- [ ] **BLOCKED:** guest service diagnostics cần sudo; `sudo -n` bị từ chối. Manager service active và listener 1514 tồn tại, nhưng loopback probe thất bại. Chưa restart hoặc sửa registration.
+- [ ] **NOT RUN:** khôi phục TCP/1514, xác minh Agent connected/heartbeat, rồi mới cân nhắc event production có phê duyệt riêng.

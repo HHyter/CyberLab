@@ -575,3 +575,9 @@ Current-source UAT is reachable on loopback `5175/8012`, health is HTTP 200 and 
 - Audit production có guard và chỉ đọc giải thích vì sao số incident/notification bằng 0: policy ngưỡng 5 số 1 đã bị tắt lúc 2026-12-23 17:28:15 UTC. Alert endpoint thật rule 554, level 5 đến và được tiếp nhận lúc 2026-12-24 09:23:34.963 / 09:23:37.103759 UTC, sau lần cập nhật đó. Alert không liên kết với incident tự động.
 - Nội dung trước đây có thể hiểu rằng policy bị tắt sau alert này đã được thay thế. Trạng thái downstream trống không xác lập lỗi ứng dụng hay collector.
 - Agent 001 vẫn mất kết nối và không tạo sự kiện mới. Một lượt event/policy production khác cần phê duyệt mới của owner hoặc thay đổi policy có phạm vi đã được duyệt; phê duyệt một sự kiện trước đó đã dùng. Không thay đổi dữ liệu database hoặc Wazuh.
+
+## Bằng chứng kết nối Agent mới nhất
+
+- Host read-only cho thấy `WazuhSvc` đang chạy, cấu hình XML hợp lệ và đúng phạm vi FIM. TCP/1515 tới Manager mở; TCP/1514 không kết nối được. Log Agent gần nhất ghi từ chối enrollment do IP trùng và không kết nối được server.
+- Guest SSH chỉ đọc cho thấy Manager service active, process `wazuh-remoted` tồn tại và listener 1514; probe loopback tới 1514 thất bại. Chưa có sudo nên chưa thể lấy `wazuh-control status` hoặc log root. Không restart hay sửa registration.
+- **Kết luận nghiệm thu:** kết nối Agent chưa đạt. Cần kiểm tra bằng sudo trên guest và PowerShell Administrator để chẩn đoán listener/firewall/identity; sau đó xác minh heartbeat thật. Chưa đủ bằng chứng để kết luận nguyên nhân duy nhất.

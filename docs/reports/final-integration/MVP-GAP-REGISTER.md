@@ -362,3 +362,9 @@ Manager hiện đã trình bày trên TCP/1515 cert SHA-256 <current-Manager-cer
 - Alert FIM thật bản ghi 145 (rule 554, level 5, medium) phát sinh lúc 2026-12-24 09:23:34.963 UTC và được tiếp nhận lúc 09:23:37.103759 UTC, sau khi policy đã tắt. Alert không có incident tự động liên kết.
 - Điều này giải thích số incident/notification bằng 0 và đính chính cách hiểu mơ hồ trước đó rằng policy “bị tắt sau bài test”. Đây không phải bằng chứng lỗi collector hay dịch vụ incident.
 - Không thay đổi bản ghi production hoặc nguồn Wazuh. Muốn trình diễn incident tự động sau này, endpoint phải kết nối lại và owner phải duyệt một lượt policy/event giới hạn mới (phê duyệt một sự kiện trước đã dùng), hoặc duyệt riêng tính năng/migration policy có giới hạn phạm vi.
+
+## Agent transport gap — kiểm tra mới nhất
+
+- Host xác nhận `WazuhSvc` đang chạy, XML/scope hợp lệ, TCP/1515 tới Manager mở nhưng TCP/1514 thất bại; Agent log ghi duplicate-IP enrollment và mất kết nối.
+- Guest read-only xác nhận Manager service active, process `wazuh-remoted` tồn tại và listener 1514; TCP loopback probe thất bại. Không có sudo trong SSH batch nên chưa thể xác minh trạng thái nội bộ, firewall hiện hành hoặc log root.
+- **BLOCKED:** Agent 001 chưa kết nối; chưa thay key/registration hoặc restart service. Phải xác minh và khôi phục transport trước khi tiếp tục event chain thật.

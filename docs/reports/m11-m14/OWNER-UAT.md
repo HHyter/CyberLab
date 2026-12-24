@@ -727,3 +727,7 @@ Môi trường cô lập hiện được khởi động lại tại `http://127.
 ## Thời điểm policy và alert — 2026-12-24 18:31 UTC
 
 Audit production chỉ đọc xác nhận policy 1 (`min_rule_level=5`, `auto_incident=true`) bị tắt lúc 2026-12-23 17:28:15 UTC. Alert endpoint thật 145 (rule 554, level 5) phát sinh và được tiếp nhận ngày hôm sau lúc 09:23:34.963 / 09:23:37.103759 UTC. Không có incident tự động liên kết. Vì vậy trang incident/notification trống phù hợp với trạng thái policy tại lúc tiếp nhận; đây chưa phải bằng chứng đạt chuỗi sự kiện downstream. Không bật lại policy toàn cục hoặc tạo marker production khác nếu chưa có phê duyệt mới. Agent 001 vẫn mất kết nối và M07–M14 vẫn NOT READY.
+
+## Kiểm tra lại đường truyền Agent
+
+Kiểm tra TCP qua host-only: port 1515 PASS, port 1514 FAIL. `WazuhSvc` chạy và cấu hình Agent hợp lệ; log gần nhất có lỗi enrollment do IP trùng và không kết nối được server. Guest read-only cho thấy Manager active, process `wazuh-remoted` và listener 1514, nhưng probe loopback thất bại. Chẩn đoán sudo cần mật khẩu; chưa có thay đổi dịch vụ hay cấu hình. **CHƯA NGHIỆM THU:** heartbeat Agent và event chain mới vẫn chưa được xác minh.

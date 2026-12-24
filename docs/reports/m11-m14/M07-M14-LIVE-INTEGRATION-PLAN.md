@@ -216,3 +216,9 @@ The Windows Wazuh Agent is now independently verified active on Manager 4.14.11.
 - Audit DB production xác nhận policy ngưỡng 5 số 1 bị tắt lúc 2026-12-23 17:28:15 UTC. Alert FIM endpoint thật 145 (rule 554, level 5) được tiếp nhận lúc 2026-12-24 09:23:37 UTC; vì vậy điều kiện policy sai tại thời điểm tiếp nhận và không dự kiến tự tạo incident/notification.
 - Nội dung này đính chính cách hiểu thời điểm trước đây; không chứng minh lỗi tạo incident. Số liệu chỉ đọc hiện vẫn là 347 alerts, 0 incidents, 0 notifications và 0 policy đang bật.
 - Endpoint vẫn mất kết nối. Không bật policy rộng hoặc tạo marker khác khi chưa có lượt event được owner duyệt mới. Policy giới hạn phạm vi cần thiết kế được duyệt riêng và migration production riêng trước khi dùng trực tiếp.
+
+### Agent transport — kết quả mới nhất
+
+- Windows service chạy, cấu hình XML/FIM hợp lệ; TCP/1515 tới Manager kết nối được nhưng TCP/1514 không kết nối được. Agent log cho biết enrollment bị từ chối vì IP trùng và không kết nối được server.
+- SSH guest không sudo xác nhận Manager service active, process `wazuh-remoted` tồn tại, listener 1514 có mặt nhưng loopback connect probe thất bại. Không có quyền sudo để chạy status/log diagnostics hoặc sửa dịch vụ.
+- Chưa restart, chưa đổi firewall/registration/key. Đây là blocker trước khi tái xác minh Agent và một event end-to-end mới được duyệt.

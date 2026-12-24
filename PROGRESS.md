@@ -1147,3 +1147,9 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - **PASS — xác minh chỉ đọc:** policy 1 (`min_rule_level=5`, `auto_incident=true`) đã bị tắt lúc 2026-12-23 17:28:15 UTC. Alert Wazuh thật số 145 (rule 554, level 5, medium) phát sinh/được tiếp nhận lúc 2026-12-24 09:23:34.963 / 09:23:37.103759 UTC; không có incident tự động liên kết.
 - Đính chính cách hiểu thời điểm trước đó: policy đã tắt trước khi alert đến, nên 0 incident/notification là kết quả dự kiến và không chứng minh ứng dụng có lỗi. Không thay đổi bản ghi DB.
 - Agent vẫn mất kết nối; cursor nguồn khỏe mạnh tại EOF, không còn byte chờ. Tạo sự kiện thứ hai và bật policy cần phê duyệt mới theo phạm vi cụ thể. M07–M14 vẫn **NOT READY**.
+
+### 2026-12-24 — kiểm tra đường truyền Agent
+
+- **PASS — host read-only:** `WazuhSvc` đang chạy ở chế độ Automatic; XML và phạm vi FIM đã xác minh. Host-only TCP/1515 tới Manager **PASS**, TCP/1514 **FAIL**. Log mới nhất ghi nhận IP trùng khi enrollment và không kết nối được server.
+- **BLOCKED — chẩn đoán guest có quyền:** SSH pinned thấy service Manager active, process `wazuh-remoted` tồn tại và listener 1514; phép thử loopback TCP 1514 thất bại. `sudo -n /var/ossec/bin/wazuh-control status` trả `sudo: a password is required`; chưa kiểm tra được trạng thái daemon/log có quyền root và không restart gì.
+- Agent 001 vẫn disconnected. Cần sudo trên guest và PowerShell Administrator trước khi sửa registration hoặc dịch vụ. Không thay firewall, key, VM, database hay Wazuh configuration.

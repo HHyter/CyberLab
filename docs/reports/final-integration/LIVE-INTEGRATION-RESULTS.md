@@ -1159,3 +1159,10 @@ The release check found Wazuh 4.14.12 released 2026-12-21 and Wazuh 5.0.0 releas
 - **Đính chính:** policy ngưỡng toàn cục đã tắt từ trước khi alert này đến. Vì vậy trạng thái hiện tại 0 incident/0 notification là phù hợp với policy đã ghi nhận và không chứng minh lỗi tạo incident tự động. Các ghi chú trước có thể được hiểu là “policy bị tắt sau alert này” được thay bằng bằng chứng timestamp từ database.
 - API Manager chỉ đọc vẫn báo Windows Agent 001 mất kết nối; cursor vẫn khỏe mạnh tại EOF 19,222,528, không có byte chờ hoặc byte mới. Không thay đổi policy, incident, notification, alert, cursor hay dữ liệu nguồn.
 - Muốn hoàn tất bằng chứng incident/notification tự động cần endpoint kết nối lại và một lượt event/policy mới được owner phê duyệt, hoặc triển khai policy giới hạn phạm vi theo phê duyệt riêng. Phê duyệt một sự kiện trước đó đã dùng; không tạo marker thứ hai hoặc bật policy toàn cục.
+
+## Chẩn đoán truyền tải Agent mới nhất — chỉ đọc
+
+- **PASS:** Windows `WazuhSvc` đang chạy ở chế độ Automatic; cấu hình đọc được, XML hợp lệ và phạm vi FIM đúng. Log mới nhất ghi nhận enrollment bị từ chối do IP trùng và Agent không kết nối được server.
+- **FAIL:** từ adapter host-only, TCP/1515 tới Manager kết nối được nhưng TCP/1514 thất bại.
+- **BLOCKED:** SSH guest với identity pin thấy Wazuh Manager service active, process `wazuh-remoted` còn tồn tại và socket 1514 đang listen; probe TCP loopback tới 1514 thất bại. `sudo -n /var/ossec/bin/wazuh-control status` cần mật khẩu sudo. Chưa có bằng chứng đủ để xác định listener, firewall hay registration là nguyên nhân gốc.
+- Không restart Manager/Agent, không thay registration, firewall, mạng, key hoặc cấu hình. Bước tiếp theo cần kiểm tra có sudo trên guest và PowerShell Administrator; sau đó xác minh Agent 001 connected trước khi xem xét event mới.

@@ -805,3 +805,8 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 
 - Đối chiếu audit production chỉ đọc cho thấy policy ngưỡng 5 số 1 đã bị tắt lúc 2026-12-23 17:28:15 UTC, trước khi alert thật số 145 (rule 554, level 5) được tiếp nhận lúc 2026-12-24 09:23:37 UTC.
 - Đã đính chính ghi chú nghiệm thu: policy đang tắt thì không dự kiến tự tạo incident/notification; kết quả này không chứng minh dịch vụ bị lỗi. Không ghi production và không bật lại policy.
+
+### 2026-12-24 — chẩn đoán kết nối Wazuh Agent
+
+- Kiểm tra chỉ đọc trên host: `WazuhSvc` đang chạy, cấu hình Agent parse XML và đúng phạm vi FIM; TCP/1515 kết nối được nhưng TCP/1514 thất bại. Log Agent gần nhất ghi nhận enrollment bị từ chối do IP trùng và không kết nối được Manager.
+- SSH guest bằng identity đã pin xác nhận service Manager active, process `wazuh-remoted` tồn tại và có listener 1514; probe loopback TCP thất bại. `sudo -n` không có quyền, nên chưa xác minh được trạng thái daemon bằng `wazuh-control` hoặc đọc log có quyền root. Không restart service hay sửa cấu hình.
