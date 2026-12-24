@@ -1105,3 +1105,4 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - Read-only production check passed target guards: `cyberlab/public`, runtime `cyberlab_app`, loopback; 347 alerts, zero incidents/notifications, no enabled policies.
 - Cursor remains healthy/no-gap with history skipped at byte 19,218,693; source size 19,222,528. Read-only SFTP found 3,835 trailing bytes, zero complete records and invalid trailing JSON. No source, cursor or database mutation; no new FIM marker.
 - Agent remains disconnected and its same existing Manager registration is retained because force is disabled. Clean elevated diagnostic refresh is pending. M07–M14 remains **NOT READY**.
+- Source review confirms the partial-install installer helper is limited to `client.keys` empty state; prior metadata showed a non-empty key file. It is not a valid recovery route for this existing identity and was not rerun.

@@ -766,3 +766,4 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 
 - Rechecked the guarded production target and Wazuh cursor without writes: 347 alerts, zero incidents/notifications, no enabled policies; cursor healthy/no-gap at 19,218,693 with source size 19,222,528.
 - The 3,835-byte source tail is still incomplete and contains no complete JSON record. It remains untouched; no cursor skip or new marker was performed.
+- Reviewed the Windows Agent install recovery guard: it refuses non-empty `client.keys`, so the partial-install installer is not a reconnect path for the registered endpoint. No retry or identity change occurred.
