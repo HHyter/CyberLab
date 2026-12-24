@@ -1,6 +1,6 @@
 # Báo cáo nghiệm thu cuối M00–M14
 
-**Ngày:** 2026-12-24 18:10 UTC
+**Ngày cập nhật:** 2026-12-24 18:39 UTC
 **Khuyến nghị:** **NOT READY**
 **Owner acceptance:** M03 và M04–M06 giữ `ACCEPTED`; M07–M10 và M11–M14 vẫn `PENDING`. Báo cáo này không tự nghiệm thu milestone.
 

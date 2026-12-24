@@ -1,5 +1,9 @@
 # Kết quả tích hợp hạ tầng live
 
+## Tóm tắt trạng thái mới nhất — 2026-12-24 18:39 UTC
+
+M07–M14 vẫn **NOT READY**. Production DB không đổi revision và không có ghi mới trong lượt này; cursor vẫn ở EOF. Wazuh Manager VM đang chạy, nhưng Windows Agent 001 disconnected và TCP/1514 từ host thất bại dù TCP/1515 kết nối được. Browser UAT source hiện tại chưa chạy do không có E2E runner cài sẵn và CUA Chrome activation đã lỗi ở lượt trước. Không restart, chỉnh Wazuh, mở policy, tạo event, thao tác VM hay đổi database.
+
 ### Owner SFTP diagnostic and browser focus correction — 2026-12-24 09:02 UTC
 
 - **PASS — owner-provided read-only guest evidence:** the alert bind-mount unit is `disabled` and `inactive`; `mount=not-mounted`. Manager-side source metadata reports `alerts.json` at **18,852,518 bytes**, mode `640`, owner/group `wazuh:wazuh`. The restricted SFTP view reports the file missing; directory traversal passes but file read fails.

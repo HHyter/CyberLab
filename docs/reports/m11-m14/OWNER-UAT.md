@@ -1,6 +1,6 @@
 # Unified M07–M14 owner UAT checklist
 
-**Status:** PARTIAL, latest verified read-only continuation 2026-12-24 18:19 UTC. Wazuh Manager and the read-only alert source are reachable; production cursor is healthy at EOF and the guarded UAT/production HTTP health checks pass. Windows Agent 001 is disconnected. No new event, policy activation, Browser UAT action, Narrator check, VM lifecycle action, or database mutation occurred in the latest refresh. Details below include historical evidence; the 18:19 section supersedes older snapshots.
+**Status:** PARTIAL, latest verified read-only continuation 2026-12-24 18:39 UTC. Production cursor remains healthy at EOF; the Wazuh Manager VM is running, but host TCP/1514 fails and Agent 001 is disconnected. UAT services are listening on loopback; no browser assertions ran in this refresh because there is no installed browser E2E runner and the prior CUA activation failed. Narrator and app-mediated VM lifecycle remain open. Details below include historical evidence; the latest Agent transport and Browser runner sections supersede older snapshots.
 
 **UAT runtime refresh:** isolated API/UI on loopback `8014/5177` were restored after read-only port checks found them stopped. Startup verified `cyberlab_test/m12_test_164f760d21a644baa506437ee4b6ab8a`, Alembic `20261221_03`, non-superuser runtime and read-only DB guard; Collector was explicitly disabled. Health, login page and API proxy returned 200. No production DB or prior UAT acceptance data was changed.
 
