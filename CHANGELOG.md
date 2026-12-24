@@ -1,3 +1,9 @@
+## Wazuh cursor recovery guard — 2026-12-24
+
+- Cursor preflight and the one-time EOF baseline now accept the exact empty missing-source sentinel when the prior poll recorded `degraded/source_unavailable`; other errors and any partial/existing data state remain fail-closed.
+- Added PostgreSQL regressions for recovered source-unavailable state and rejected health/error combinations. M07 security/Collector tests pass 36/36, targeted Ruff/Mypy pass.
+- Current production SFTP mount remains absent and preflight remains blocked. No cursor apply, Collector start, policy change, marker creation or production data write was performed.
+
 ## SFTP cursor rotation guard — 2026-12-23
 
 - Initial cursor preflight now rejects a source whose size, mtime or first-line generation changes during inspection.

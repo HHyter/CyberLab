@@ -517,18 +517,18 @@ def initialize_checkpoint_skipping_existing_history(
     )
     if checkpoint is None:
         return False
-    if (
-        checkpoint.source_generation != MISSING_ALERT_SOURCE_GENERATION
-        or checkpoint.byte_offset != 0
-        or checkpoint.observed_file_size != 0
-        or checkpoint.source_status != "healthy"
-        or checkpoint.error_code is not None
-        or checkpoint.gap_detected
-        or checkpoint.initial_history_skipped
-        or checkpoint.discard_until_newline
-        or checkpoint.pending_line_start is not None
-        or checkpoint.pending_line_bytes != 0
-        or checkpoint.pending_line_digest is not None
+    if not is_empty_missing_source_checkpoint(
+        source_generation=checkpoint.source_generation,
+        byte_offset=checkpoint.byte_offset,
+        observed_file_size=checkpoint.observed_file_size,
+        source_status=checkpoint.source_status,
+        error_code=checkpoint.error_code,
+        gap_detected=checkpoint.gap_detected,
+        initial_history_skipped=checkpoint.initial_history_skipped,
+        discard_until_newline=checkpoint.discard_until_newline,
+        pending_line_start=checkpoint.pending_line_start,
+        pending_line_bytes=checkpoint.pending_line_bytes,
+        pending_line_digest=checkpoint.pending_line_digest,
     ):
         return False
     existing_alert = db.scalar(
@@ -558,6 +558,38 @@ def initialize_checkpoint_skipping_existing_history(
         db.rollback()
         return False
     return True
+
+
+def is_empty_missing_source_checkpoint(
+    *,
+    source_generation: str | None,
+    byte_offset: int,
+    observed_file_size: int | None,
+    source_status: str,
+    error_code: str | None,
+    gap_detected: bool,
+    initial_history_skipped: bool,
+    discard_until_newline: bool = False,
+    pending_line_start: int | None = None,
+    pending_line_bytes: int = 0,
+    pending_line_digest: str | None = None,
+) -> bool:
+    """Recognize only an empty missing-source cursor, including its recoverable poll failure."""
+    status_is_initial_or_unavailable = (source_status == "healthy" and error_code is None) or (
+        source_status == "degraded" and error_code == "source_unavailable"
+    )
+    return (
+        source_generation == MISSING_ALERT_SOURCE_GENERATION
+        and byte_offset == 0
+        and observed_file_size == 0
+        and status_is_initial_or_unavailable
+        and not gap_detected
+        and not initial_history_skipped
+        and not discard_until_newline
+        and pending_line_start is None
+        and pending_line_bytes == 0
+        and pending_line_digest is None
+    )
 
 
 def persist_collector_batch(

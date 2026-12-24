@@ -1,3 +1,12 @@
+## Cursor recovery và live source recheck — 2026-12-24 08:42 UTC
+
+- [x] Cho phép guarded EOF-baseline tiếp tục từ đúng sentinel `degraded/source_unavailable`; giữ nguyên từ chối mọi state không tương thích.
+- [x] Regression trên PostgreSQL test DB: `tests/test_m07_security_postgres.py` **36/36 PASS**; targeted Ruff/Mypy **PASS**.
+- [x] Read-only production guard xác nhận đúng `cyberlab/public` / `cyberlab_app`; không có alert hoặc quarantine. Không áp dụng baseline production.
+- [ ] Guest owner diagnostic xác nhận trạng thái bind mount/chroot và quyền đọc của SFTP account.
+- [ ] Owner phê duyệt một lần bỏ qua history tại EOF sau khi SFTP source/preflight `READY`; sau đó mới nối Collector và event mới đã duyệt.
+- [ ] Xác minh Dashboard/Notification/Incident/Audit/CSV từ alert production thật. Narrator, VM lifecycle qua app và owner acceptance vẫn mở.
+
 ## Guarded Wazuh cursor preflight — 2026-12-23 19:35 UTC
 
 - [x] Add a one-time checkpoint baseline tool with read-only default and explicit `--apply`.

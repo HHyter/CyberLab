@@ -919,6 +919,76 @@ def test_operator_cursor_baseline_skips_existing_history_only_from_missing_senti
         )
 
 
+def test_operator_cursor_baseline_recovers_degraded_missing_source_checkpoint(
+    m07_environment: M07Environment,
+) -> None:
+    manager_key = f"cursor-unavailable-{uuid4().hex[:8]}"
+    generation = "sftp-v3:first-line-sha256:" + "d" * 64
+    file_size = 2_641_640
+    with m07_environment.factory() as session:
+        session.add(
+            SecurityCheckpoint(
+                manager_key=manager_key,
+                source_generation=MISSING_ALERT_SOURCE_GENERATION,
+                byte_offset=0,
+                observed_file_size=0,
+                source_status="degraded",
+                error_code="source_unavailable",
+            )
+        )
+        session.commit()
+        assert initialize_checkpoint_skipping_existing_history(
+            session, manager_key=manager_key, source_generation=generation, file_size=file_size
+        )
+
+    with m07_environment.factory() as session:
+        checkpoint = session.get(SecurityCheckpoint, manager_key)
+        assert checkpoint is not None
+        assert checkpoint.source_generation == generation
+        assert checkpoint.byte_offset == file_size
+        assert checkpoint.observed_file_size == file_size
+        assert checkpoint.source_status == "healthy"
+        assert checkpoint.error_code is None
+        assert checkpoint.initial_history_skipped is True
+
+
+@pytest.mark.parametrize(
+    ("source_status", "error_code"),
+    [("degraded", "authentication_failed"), ("healthy", "source_unavailable"), ("unknown", None)],
+)
+def test_operator_cursor_baseline_rejects_other_checkpoint_health_states(
+    m07_environment: M07Environment,
+    source_status: str,
+    error_code: str | None,
+) -> None:
+    manager_key = f"cursor-reject-state-{uuid4().hex[:8]}"
+    with m07_environment.factory() as session:
+        session.add(
+            SecurityCheckpoint(
+                manager_key=manager_key,
+                source_generation=MISSING_ALERT_SOURCE_GENERATION,
+                byte_offset=0,
+                observed_file_size=0,
+                source_status=source_status,
+                error_code=error_code,
+            )
+        )
+        session.commit()
+        assert not initialize_checkpoint_skipping_existing_history(
+            session,
+            manager_key=manager_key,
+            source_generation="sftp-v3:first-line-sha256:" + "e" * 64,
+            file_size=2_641_640,
+        )
+
+    with m07_environment.factory() as session:
+        checkpoint = session.get(SecurityCheckpoint, manager_key)
+        assert checkpoint is not None
+        assert checkpoint.source_generation == MISSING_ALERT_SOURCE_GENERATION
+        assert checkpoint.byte_offset == 0
+        assert checkpoint.error_code == error_code
+
+
 def test_operator_cursor_baseline_refuses_existing_quarantine(
     m07_environment: M07Environment,
 ) -> None:

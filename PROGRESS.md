@@ -1,3 +1,11 @@
+## Khôi phục guard cursor từ lỗi nguồn — 2026-12-24 08:42 UTC
+
+- Output Ubuntu do owner gửi xác nhận Manager JSON output bật và `alerts.json`/`alerts.log` hiện có. Metadata chỉ đọc trước đó cho biết `alerts.json` khoảng 2.64 MB; không đọc raw payload.
+- Kiểm tra từ host qua SSH pinned xác nhận alerts bind mount vẫn `not-mounted`; SFTP adapter báo thiếu nguồn, 0 bytes. Read-only production query: `cyberlab/public`, `cyberlab_app`, loopback, revision `20261221_03`, 0 alert/quarantine; checkpoint còn sentinel tại offset 0 với `degraded/source_unavailable`.
+- Sửa cursor guard để chấp nhận đúng sentinel rỗng ở trạng thái `healthy/no error` hoặc `degraded/source_unavailable`; các trạng thái khác, partial cursor, alert/quarantine vẫn bị từ chối. M07 PostgreSQL suite **36/36 PASS**, targeted Ruff và Mypy **PASS**.
+- DB guard production read-only **PASS** với role `cyberlab_app`; CLI preflight vẫn **BLOCKED** do SFTP source chưa hiện ra. Không chạy `--apply`, không start mount/Collector, không tạo policy/marker và không ghi production data.
+- Còn chờ output owner-run kiểm tra mount/SFTP quyền đọc và phê duyệt riêng việc đặt cursor tới EOF để bỏ qua lịch sử trước khi thu alert mới. Wazuh event-chain, Narrator, app-mediated VM lifecycle và acceptance M07–M14 vẫn chưa hoàn tất.
+
 ## SFTP initial-cursor race guard — 2026-12-23 19:54 UTC
 
 - Hardened initial history-skip metadata collection: it rechecks file size, mtime and first-line generation after the first identity read and fails closed if the source changed during inspection.

@@ -13,7 +13,10 @@ from sqlalchemy.orm import sessionmaker
 from ..core.config import load_dotenv
 from ..database.engine import create_engine_for_url, validate_database_url
 from ..integrations.wazuh import WazuhSettings, WazuhSFTPAlertSource
-from ..services.security import MISSING_ALERT_SOURCE_GENERATION, initialize_checkpoint_skipping_existing_history
+from ..services.security import (
+    initialize_checkpoint_skipping_existing_history,
+    is_empty_missing_source_checkpoint,
+)
 from ..workers.security_collector import ADVISORY_LOCK_KEY
 
 MANAGER_KEY = "cyberlab-wazuh"
@@ -45,7 +48,8 @@ def _guard_database(engine) -> tuple[int, str]:
         row = connection.execute(
             text(
                 "SELECT source_generation, byte_offset, observed_file_size, source_status, error_code, "
-                "gap_detected, initial_history_skipped FROM security_source_checkpoints "
+                "gap_detected, initial_history_skipped, discard_until_newline, pending_line_start, "
+                "pending_line_bytes, pending_line_digest FROM security_source_checkpoints "
                 "WHERE manager_key = :manager_key"
             ),
             {"manager_key": MANAGER_KEY},
@@ -60,15 +64,33 @@ def _guard_database(engine) -> tuple[int, str]:
         ).scalar_one()
         if row is None or alert_exists or quarantine_exists:
             raise RuntimeError("checkpoint_state_guard_failed")
-        generation, offset, observed_size, status, error, gap, history_skipped = row
+        (
+            generation,
+            offset,
+            observed_size,
+            status,
+            error,
+            gap,
+            history_skipped,
+            discard_pending,
+            pending_start,
+            pending_bytes,
+            pending_digest,
+        ) = row
         if (
-            generation != MISSING_ALERT_SOURCE_GENERATION
-            or offset != 0
-            or observed_size != 0
-            or status != "healthy"
-            or error is not None
-            or gap
-            or history_skipped
+            not is_empty_missing_source_checkpoint(
+                source_generation=generation,
+                byte_offset=offset,
+                observed_file_size=observed_size,
+                source_status=status,
+                error_code=error,
+                gap_detected=gap,
+                initial_history_skipped=history_skipped,
+                discard_until_newline=discard_pending,
+                pending_line_start=pending_start,
+                pending_line_bytes=pending_bytes,
+                pending_line_digest=pending_digest,
+            )
         ):
             raise RuntimeError("checkpoint_state_guard_failed")
         return int(observed_size), str(role)

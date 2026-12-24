@@ -1,5 +1,14 @@
 # Kết quả tích hợp hạ tầng live
 
+### Cursor recovery guard và owner Manager output — 2026-12-24 08:42 UTC
+
+- **PASS — Manager-side evidence:** ảnh owner gửi cho thấy các Manager process cần thiết đang chạy, `jsonout_output=yes`, `log_alert_level=3`; `alerts.json` và `alerts.log` tồn tại. Không hiển thị hoặc đọc raw alert payload trong lần này.
+- **PASS — bounded diagnosis:** strict host-key-pinned SSH chỉ đọc xác nhận target bind mount `/var/lib/cyberlab-wazuh-sftp/var/ossec/logs/alerts` chưa được mount. SFTP metadata adapter trả `source_missing=true`, 0 bytes; không đọc payload.
+- **PASS — DB read-only guard:** đúng `cyberlab/public`, `cyberlab_app`, loopback, revision `20261221_03`; production alerts/quarantine đều 0. Cursor vẫn `sftp-v3:source-not-created`, offset/file-size 0, `degraded/source_unavailable`.
+- **Software fix:** cursor guard giờ nhận đúng sentinel rỗng với `healthy/no error` hoặc `degraded/source_unavailable`; vẫn yêu cầu offset và observed size 0, không gap/history skip/pending line, không alert/quarantine. M07 PostgreSQL security/Collector suite **36/36 PASS**, targeted Ruff/Mypy **PASS**.
+- **BLOCKED — live preflight:** database checkpoint guard mới **PASS** trong giao dịch chỉ đọc; full cursor preflight còn `BLOCKED` do SFTP source chưa hiện ra. Không dùng `--apply`, không gắn mount, không bật Collector/policy và không tạo marker.
+- **Next owner evidence:** chạy lệnh chỉ đọc trong `OWNER-UAT.md`/chat để xác minh mount và quyền SFTP. Việc đặt cursor production tới EOF để bỏ qua lịch sử vẫn chờ owner phê duyệt. Event chain, Narrator, app-mediated VM lifecycle và M07–M14 owner acceptance vẫn chưa đạt.
+
 ### SFTP mount ordering and Manager-side FIM source — 2026-12-23 19:22 UTC
 
 - **PASS — Manager source evidence:** owner-provided output confirms `jsonout_output=yes`, `log_alert_level=3`, and existing `alerts.json`/`alerts.log`. Privileged read-only metadata and filtered queries found 6,743 valid JSON lines and five records referencing the approved Windows FIM directory; four filtered records report Wazuh rule `5402`. Raw alert content was not printed or copied.

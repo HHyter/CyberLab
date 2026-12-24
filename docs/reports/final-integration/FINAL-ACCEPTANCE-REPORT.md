@@ -1,8 +1,16 @@
 # Báo cáo nghiệm thu cuối M00–M14
 
-**Ngày:** 2026-12-24 08:28 UTC
+**Ngày:** 2026-12-24 08:42 UTC
 **Khuyến nghị:** **NOT READY**
 **Owner acceptance:** M03 và M04–M06 giữ `ACCEPTED`; M07–M10 và M11–M14 vẫn `PENDING`. Báo cáo này không tự nghiệm thu milestone.
+
+## Recheck cursor/SFTP hiện hành — 2026-12-24 08:42 UTC
+
+- Owner output xác nhận Wazuh Manager chạy, JSON output bật và alert files tồn tại; read-only SSH pinned xác nhận chỗ mount SFTP hiện chưa mount. Adapter trả `source_missing=true`, 0 bytes.
+- Production PostgreSQL đọc ở chế độ read-only: `cyberlab/public`, `cyberlab_app`, loopback, revision `20261221_03`, 0 alert/quarantine. Cursor là sentinel ở byte 0 và `degraded/source_unavailable`.
+- Đã sửa preflight và service guard để nhận chính xác trạng thái sentinel degraded này; trạng thái nào khác và dữ liệu chưa hoàn chỉnh vẫn bị từ chối. PostgreSQL M07 regression **36/36 PASS**, Ruff/Mypy **PASS**. Database guard production **PASS**; CLI preflight vẫn `BLOCKED` vì nguồn SFTP chưa thấy.
+- **Không thực hiện live mutation:** không start mount/Collector, không apply cursor, không bật policy, không tạo marker, không đổi schema hoặc ghi production records. Bước tiếp theo cần owner gửi output chẩn đoán mount/SFTP và phê duyệt rõ việc đặt cursor tới EOF để bỏ qua alert history.
+- Wazuh event chain, Narrator spoken acceptance và VM lifecycle qua app vẫn chưa hoàn tất. Khuyến nghị toàn cục vẫn **NOT READY**.
 
 ## Cập nhật evidence hiện hành — 2026-12-23 19:50 UTC
 
