@@ -123,6 +123,18 @@ function Get-CyberLabWazuhAgentLogSummary {
     return ($safeLines -join [Environment]::NewLine)
 }
 
+function Get-CyberLabWazuhAgentStateStatus {
+    [CmdletBinding()]
+    param([AllowNull()][AllowEmptyCollection()][string[]]$Lines)
+
+    if ($null -eq $Lines) { return 'UNKNOWN' }
+    $statusLines = @($Lines | Where-Object { [regex]::IsMatch([string]$_, '^\s*status\s*=') })
+    if ($statusLines.Count -ne 1) { return 'UNKNOWN' }
+    $match = [regex]::Match([string]$statusLines[0], "^\s*status\s*=\s*'(?<status>connected|disconnected|pending)'\s*$", [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+    if (-not $match.Success) { return 'UNKNOWN' }
+    return $match.Groups['status'].Value.ToLowerInvariant()
+}
+
 function Get-WazuhSingleChild {
     param(
         [Parameter(Mandatory = $true)][System.Xml.XmlNode]$Parent,

@@ -710,6 +710,8 @@ $agentName = '<WINDOWS_AGENT_NAME>'
 
 Helper cần quyền Administrator để đọc file key local và hỏi sudo Ubuntu qua SSH identity đã pin nghiêm ngặt. Helper tạo challenge ngẫu nhiên mới rồi so sánh HMAC trong bộ nhớ. Kết quả so sánh là `KEY_MATCH=PASS` hoặc `KEY_MATCH=FAIL`; local preflight có thể trả `KEY_MATCH=BLOCKED`. Helper không in key, hash key, challenge hay proof và không đổi file, registration, service hoặc cấu hình. Nếu lệnh dừng vì SSH/sudo/Python error, gửi riêng loại lỗi hoặc dòng lỗi an toàn, không gửi key hay mật khẩu. Không xóa key hoặc bật Manager force.
 
+Sau lỗi quoting từ phiên bản lệnh trước, helper hiện base64-transport Python source qua SSH. Diagnostic elevated cũng trả thêm `AgentStateStatus` theo allowlist, không in toàn bộ `wazuh-agent.state`. Khi chạy lại, gửi riêng `KEY_MATCH=...` và `AgentStateStatus=...` hoặc loại lỗi an toàn; không gửi mật khẩu, khóa hay nội dung log thô.
+
 ## Trạng thái Browser UAT mới nhất — 2026-12-24 17:24 UTC
 
 Môi trường cô lập hiện được khởi động lại tại `http://127.0.0.1:5177/`; API health là `http://127.0.0.1:8014/api/v1/health`. Guard đọc-only đã xác nhận `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, Collector/jobs/metrics tắt và runtime không-superuser. Cả hai listener chỉ bind loopback và trả HTTP 200. Công cụ điều khiển không kích hoạt được cửa sổ Chrome sau một lần refresh/retry; chưa đăng nhập hoặc thực hiện thao tác UAT mới trong trình duyệt. Các PASS UAT cũ vẫn giữ nguyên; Narrator và VM lifecycle qua UI còn NOT RUN.

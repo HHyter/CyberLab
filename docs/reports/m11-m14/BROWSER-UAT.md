@@ -331,3 +331,12 @@ Owner-run elevated diagnostics found repeated host-only duplicate-IP enrollment 
 - Khởi động backend UAT có guard đã vượt qua kiểm tra database chỉ đọc trên `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, role không-superuser và Collector tắt. Frontend/backend đều trả HTTP 200; listener chỉ bind `127.0.0.1` ở cổng 5177 và 8014.
 - Computer Use không kích hoạt được cửa sổ Chrome vừa mở (`failed to activate captured window`) sau khi làm mới danh sách cửa sổ và thử lại một lần. Không điều hướng URL, đăng nhập, gửi form, tải file hoặc đổi trạng thái app. Không tính lần khởi động này là assertion Browser UAT.
 - Các kết quả role, CRUD, CSV endpoint/audit, keyboard và responsive đã ghi ngày trước giữ nguyên. Narrator và VM lifecycle qua app vẫn **NOT RUN**.
+
+## Isolated login accessibility and responsive check — 2026-12-24 17:45 UTC
+
+- **PASS — test target:** a guarded read-only database check confirmed `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, loopback-only database host and a non-superuser runtime role distinct from the migration role. The runtime role correctly cannot read `alembic_version`; revision was verified with the separate migration role in a read-only transaction.
+- **PASS — login page accessible names and keyboard:** Username, Password and Sign in are exposed by the browser accessibility tree. Tab moves from Username to Password to Sign in.
+- **PASS — empty-form validation:** activating Sign in with empty required fields produced the browser's “Please fill out this field.” message and focused Username; no credentials were entered.
+- **PASS — responsive login at 390px:** viewport was temporarily set to 390×844. `documentElement.scrollWidth` and `clientWidth` were both 390, so no horizontal overflow was observed. Viewport was reset afterward.
+- **PASS — browser console:** no console errors were returned for the login page.
+- **NOT RUN — authenticated routes, role workflows, dialogs, notifications, CSV, simulations and Narrator:** no credentials were entered in this pass; these assertions remain separate. The browser tab is left at the UAT login page for owner continuation.

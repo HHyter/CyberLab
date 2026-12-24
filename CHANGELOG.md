@@ -779,3 +779,9 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 - Chuyển Python verifier read-only sang base64 transport qua SSH để loại bỏ lỗi quoting/parse ở lệnh owner vừa chạy.
 - Regression helper và Windows Agent diagnostic PASS; thử nghiệm cùng shell envelope trên SSH pin host key với payload vô hại PASS. Chưa đọc live Manager key và chưa thay đổi Agent/Manager.
 - Kết quả Agent key-match và heartbeat vẫn pending; production alert chain, source tail và acceptance không được nâng trạng thái.
+
+### 2026-12-24 17:45 UTC — UAT responsive check và Agent state summary
+
+- UAT `cyberlab_test` target/revision/role guard PASS trong transaction chỉ đọc. Runtime role không đọc được `alembic_version`; migration role tách biệt xác nhận revision.
+- Browser login subset PASS: labels, keyboard focus, empty required validation, responsive 390px và console. Authenticated workflows chưa chạy.
+- Diagnostic Agent thêm trường state status allowlisted; functional parser regression PASS. Wazuh Agent vẫn disconnected; không sửa live key/service/registration, source tail, policy, DB hoặc VM.

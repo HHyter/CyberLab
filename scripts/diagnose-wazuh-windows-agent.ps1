@@ -28,6 +28,8 @@ if (-not $principal.IsInRole([System.Security.Principal.WindowsBuiltInRole]::Adm
     exit 2
 }
 
+. (Join-Path $PSScriptRoot 'wazuh-windows-agent-config.ps1')
+
 try {
     $bytes = [System.IO.File]::ReadAllBytes($configPath)
     $currentConfigSha256 = (Get-FileHash -LiteralPath $configPath -Algorithm SHA256).Hash
@@ -60,7 +62,6 @@ catch {
 
 if ($xmlStatus -eq 'PASS') {
     try {
-        . (Join-Path $PSScriptRoot 'wazuh-windows-agent-config.ps1')
         $projectRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
         $fimPath = Join-Path $projectRoot 'logs\wazuh-fim-test'
         $serverCaPath = Join-Path $env:ProgramData 'CyberLab\Wazuh\ManagerCA\sslmanager.cert'
@@ -82,6 +83,16 @@ catch {
 }
 
 $stateFilePresent = Test-Path -LiteralPath $statePath -PathType Leaf
+$agentStateStatus = 'NOT_PRESENT'
+if ($stateFilePresent) {
+    try {
+        $stateLines = @(Get-Content -LiteralPath $statePath -TotalCount 64 -ErrorAction Stop)
+        $agentStateStatus = Get-CyberLabWazuhAgentStateStatus -Lines $stateLines
+    }
+    catch {
+        $agentStateStatus = 'READ_FAILED'
+    }
+}
 $clientKeysLength = 'UNAVAILABLE'
 try {
     if (Test-Path -LiteralPath $clientKeysPath -PathType Leaf) {
@@ -107,6 +118,7 @@ catch {
 $diagnosticSummary = [pscustomobject]@{
     AgentServiceStatus = $agentServiceStatus
     StateFilePresent = $stateFilePresent
+    AgentStateStatus = $agentStateStatus
     ClientKeysLength = $clientKeysLength
     AgentVersion = $agentVersion
     ConfigRead = 'PASS'

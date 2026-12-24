@@ -235,3 +235,11 @@ Owner-run elevated diagnostics show repeated TCP/1514 timeouts and duplicate hos
 - **PASS — sửa lỗi cục bộ:** helper mã hóa source Python thành base64 trước khi gửi qua SSH, tránh lỗi parse do quoting PowerShell/OpenSSH. Regression của helper và diagnostic đều PASS; thử nghiệm SSH chỉ đọc với payload vô hại cũng PASS.
 - **PENDING — kết quả live:** lần owner chạy trước dừng ở Python `SyntaxError` trước khi so sánh Manager key. Cần chạy lại helper đã sửa từ PowerShell Run as Administrator; SSH sẽ hỏi sudo Ubuntu tương tác. Chỉ báo `KEY_MATCH=PASS/FAIL/BLOCKED` hoặc loại lỗi, không gửi credential.
 - Không thay đổi Agent key/service/registration, Wazuh Manager, firewall/network, production database/source/cursor/policy hoặc VM. Cho tới khi Manager API xác nhận connected, heartbeat và live Wazuh end-to-end vẫn **BLOCKED/NOT RUN**.
+
+### UAT/login và diagnostic status — 2026-12-24 17:45 UTC
+
+- **PASS — UAT DB isolation:** read-only guard confirmed the exact `cyberlab_test` schema and revision, loopback binding, non-superuser runtime role and separate migration role. Runtime's inability to read `alembic_version` is expected; migration role supplied revision evidence.
+- **PASS — login accessibility subset:** accessible names, keyboard focus order, required empty-form validation, and no horizontal overflow at 390px. This does not cover authenticated workflows.
+- **PASS — new state summary implementation:** elevated diagnostic reports an allowlisted Agent state token only; tests cover valid and unknown records. Current Codex token is not elevated, so the actual state remains pending an owner-run diagnostic.
+- **BLOCKED — live Wazuh identity:** Manager still reports Agent disconnected. The corrected HMAC helper and new state summary both require elevated PowerShell plus interactive Ubuntu sudo. No destructive key/registration recovery was performed.
+- **NOT RUN:** authenticated Browser role workflows, dialog/cancellation checks, incident/notification event chain, Narrator, app-mediated VM lifecycle, and genuine new FIM event. Existing production source tail remains incomplete; no skip, repair or new marker was made.

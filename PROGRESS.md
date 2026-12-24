@@ -1118,3 +1118,9 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - Helper read-only hiện base64-transport đoạn Python để tránh quoting lỗi qua PowerShell/OpenSSH. Regression helper và elevated diagnostic PASS; thử vỏ lệnh SSH chỉ đọc với payload vô hại PASS.
 - Lần owner chạy trước chưa hoàn thành so sánh key do cú pháp Python từ phiên bản command cũ. Cần chạy lại helper đã sửa; Agent vẫn chưa được xác nhận connected. Không đổi key, service, Manager registration/config, firewall, production DB, cursor, policy hoặc VM.
 - UAT production Wazuh và Browser/Lifecycle/Narrator còn thiếu tiếp tục giữ trạng thái NOT READY theo evidence hiện có.
+
+### 2026-12-24 17:45 UTC — UAT responsive subset và state summary
+
+- Guard đọc-only xác nhận UAT đang dùng đúng `cyberlab_test`/schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, loopback, runtime không-superuser và role migration tách biệt. Quyền runtime bị từ chối đọc `alembic_version` đúng least-privilege; kiểm tra revision bằng migration role trong read-only transaction.
+- Browser UAT login: accessible names và Tab order PASS; required form chặn submit rỗng; viewport 390px không tràn ngang; console không lỗi. Không nhập credential nên authenticated route/role UAT vẫn NOT RUN.
+- Bổ sung allowlist parser cho `wazuh-agent.state`; test connected/disconnected/pending/malformed/duplicate đều PASS. Process hiện tại không elevated, nên chưa có giá trị state live. Manager API vẫn báo Agent disconnected; production tail 3,835 byte chưa hoàn chỉnh và không bị sửa/bỏ qua.
