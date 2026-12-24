@@ -207,3 +207,8 @@ Owner-run elevated diagnostics show repeated TCP/1514 timeouts and duplicate hos
 - **BLOCKED — source tail/new event:** production cursor remains at the last complete Wazuh JSON record; a 3,835-byte tail is not newline-terminated and not a complete JSON object. No skip, source repair, cursor advance, or new marker was performed.
 - **NOT RUN — incident/notification event assertion:** policy remains disabled because its minimum-level scope applies broadly. Existing genuine alert, Dashboard and CSV endpoint/audit evidence is recorded; downloaded-file save remains unverified.
 - **NOT RUN — Narrator and real app-mediated VM lifecycle:** no desktop listening check or VM action occurred in this update.
+
+### Production source tail recheck — 2026-12-24 17:00 UTC
+
+- **PASS — read-only DB/cursor check:** `cyberlab/public`, `cyberlab_app`, loopback; 347 alerts, no incidents/notifications, no enabled policies. Cursor remains healthy, no-gap and history-skipped at 19,218,693; source size 19,222,528.
+- **BLOCKED — tail not complete:** read-only SFTP returned 3,835 trailing bytes with no complete JSON record. No source, cursor, DB, policy, or Agent state changed. Do not skip the tail or create another marker until it resolves.

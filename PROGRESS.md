@@ -1099,3 +1099,9 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - No Windows service/config/client key, Manager file/config, firewall, database, Collector cursor, source alert, policy or VM state changed.
 - Production evidence remains 347 alerts with genuine FIM records visible in Dashboard and CSV response/audit; local downloaded-file save is unverified. Notifications/incidents remain empty with policy disabled. Cursor tail remains 3,835 incomplete bytes. No second marker or broad policy was used.
 - **BLOCKED/NOT RUN:** Agent heartbeat recovery; clean elevated diagnostic refresh; event chain after a new event; Narrator; app-mediated lifecycle. M07–M14 remains **NOT READY**; M03–M06 remain accepted; M15 is not started.
+
+### Production cursor recheck — 2026-12-24 17:00 UTC
+
+- Read-only production check passed target guards: `cyberlab/public`, runtime `cyberlab_app`, loopback; 347 alerts, zero incidents/notifications, no enabled policies.
+- Cursor remains healthy/no-gap with history skipped at byte 19,218,693; source size 19,222,528. Read-only SFTP found 3,835 trailing bytes, zero complete records and invalid trailing JSON. No source, cursor or database mutation; no new FIM marker.
+- Agent remains disconnected and its same existing Manager registration is retained because force is disabled. Clean elevated diagnostic refresh is pending. M07–M14 remains **NOT READY**.

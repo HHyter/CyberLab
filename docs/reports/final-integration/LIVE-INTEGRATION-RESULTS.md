@@ -1082,3 +1082,9 @@ The release check found Wazuh 4.14.12 released 2026-12-21 and Wazuh 5.0.0 releas
 - **PASS — local diagnostic regression:** fixed `scripts/diagnose-wazuh-windows-agent.ps1` to serialize non-secret summary fields as stable plain `key=value` output when invoked by the elevated wrapper. This corrects the wrapper artifact's PowerShell `Format-*Data` records. Focused regression passed. The ignored diagnostic artifact currently on disk was generated before the fix and is stale for current service/config state.
 - **BLOCKED — Windows Agent heartbeat:** API and Manager inventory continue to report the Windows Agent disconnected. Refresh the owner-run elevated diagnostic using the corrected serializer before considering a bounded recovery; do not switch on force, remove the existing record, or clear/replace the client key as an unattended fix.
 - The existing alert chain evidence remains unchanged: 347 persisted production alerts; genuine FIM evidence is visible in the Admin UI; filtered CSV response and audit passed, while local-file save is unverified. Notifications and Incidents are empty with policy disabled. The cursor remains at the last complete record with a 3,835-byte non-JSON/incomplete tail. No new FIM marker was created.
+
+## Production cursor and source-tail recheck — 2026-12-24 17:00 UTC
+
+- **PASS — read-only database guard:** target is `cyberlab/public`, runtime role `cyberlab_app`, PostgreSQL loopback. Counts are 347 alerts, 0 incidents, 0 notifications, and 0 enabled policies.
+- **PASS — checkpoint consistency:** source generation matches; offset 19,218,693; observed source size 19,222,528; status healthy; no gap; `initial_history_skipped=true`; pending bytes 0.
+- **BLOCKED — incomplete source tail:** the read-only source probe returned 3,835 bytes beyond the cursor, zero complete JSON records and a non-JSON trailing fragment. Source and cursor were not changed. No new event was created; do not skip the fragment.

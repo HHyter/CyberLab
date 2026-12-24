@@ -761,3 +761,8 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 - Owner's pinned-SSH read-only inventory resolved the duplicate-IP diagnosis: only the local Manager and one disconnected Windows Agent are listed; the Manager explicitly retains the existing Windows registration because forced replacement is disabled. No force change, key operation or registration removal occurred.
 - Fixed the elevated Agent diagnostic's nested PowerShell output serialization and added a focused regression. The existing ignored diagnostic capture predates the fix; a fresh read-only capture is required for current protected service/config metadata.
 - Production alert/cursor state, source bytes, policy, database, network and VM states were not changed. M07–M14 remains **NOT READY**.
+
+### 2026-12-24 17:00 UTC — read-only production cursor recheck
+
+- Rechecked the guarded production target and Wazuh cursor without writes: 347 alerts, zero incidents/notifications, no enabled policies; cursor healthy/no-gap at 19,218,693 with source size 19,222,528.
+- The 3,835-byte source tail is still incomplete and contains no complete JSON record. It remains untouched; no cursor skip or new marker was performed.
