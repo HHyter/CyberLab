@@ -1116,3 +1116,9 @@ The release check found Wazuh 4.14.12 released 2026-12-21 and Wazuh 5.0.0 releas
 ## Đối chiếu session TCP Agent — 2026-12-24 17:33 UTC
 
 - Bảng socket chỉ đọc ở host và guest xác nhận cùng TCP/1514 session đã established thuộc process Windows `wazuh-agent`. Wazuh Manager API vẫn báo endpoint disconnected; kết nối TCP chưa chứng minh Agent đã xác thực hoặc có heartbeat. Không đọc Manager logs/key, không đổi service hay config. Tiếp tục đối chiếu HMAC trước khi chọn recovery.
+
+## HMAC verifier transport correction — 2026-12-24 17:37 UTC
+
+- **PASS — helper regression:** the embedded Manager-side Python verifier is now UTF-8/base64 transported so PowerShell/OpenSSH cannot reinterpret its multiline source. `test_verify_wazuh_agent_key_match.ps1` and `test_wazuh_windows_agent_diagnostic.ps1` passed; `git diff --check` passed.
+- **PASS — safe SSH quoting control:** the same base64/`python3 -c` envelope was exercised over strict pinned SSH with a harmless fixed-output payload (`BASE64_SHELL_QUOTING_PASS`). It did not read `client.keys` or invoke sudo.
+- **BLOCKED — live key match and heartbeat:** the previous owner invocation returned a Python syntax error before completing the Manager comparison. The corrected helper has not yet been run against Agent ID 001. Manager API still reports the Agent disconnected; no key, registration, service, Manager config, production database, cursor, policy, firewall or VM state was changed.

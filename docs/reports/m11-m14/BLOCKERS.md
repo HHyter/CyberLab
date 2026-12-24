@@ -229,3 +229,9 @@ Owner-run elevated diagnostics show repeated TCP/1514 timeouts and duplicate hos
 - **PASS — UAT cô lập khả dụng:** database guard xác nhận đúng `cyberlab_test` và schema/revision; Collector tắt; UI/API cổng 5177/8014 trả HTTP 200, chỉ bind loopback.
 - **BLOCKED — tự động hóa UAT tương tác:** Chrome không kích hoạt được sau một lần refresh/retry; không có thao tác browser nào xảy ra. Narrator, assertion account-flow mới và VM lifecycle qua app vẫn chưa được xác minh.
 - **PASS — production chỉ đọc:** 347 alert, không có incident/notification/policy bật; cursor ở record hoàn chỉnh cuối cùng với 3,835 byte đuôi chưa hoàn chỉnh. Không ghi source, cursor, DB hoặc tạo FIM marker.
+
+### Sửa quoting helper đối chiếu HMAC — 2026-12-24 17:37 UTC
+
+- **PASS — sửa lỗi cục bộ:** helper mã hóa source Python thành base64 trước khi gửi qua SSH, tránh lỗi parse do quoting PowerShell/OpenSSH. Regression của helper và diagnostic đều PASS; thử nghiệm SSH chỉ đọc với payload vô hại cũng PASS.
+- **PENDING — kết quả live:** lần owner chạy trước dừng ở Python `SyntaxError` trước khi so sánh Manager key. Cần chạy lại helper đã sửa từ PowerShell Run as Administrator; SSH sẽ hỏi sudo Ubuntu tương tác. Chỉ báo `KEY_MATCH=PASS/FAIL/BLOCKED` hoặc loại lỗi, không gửi credential.
+- Không thay đổi Agent key/service/registration, Wazuh Manager, firewall/network, production database/source/cursor/policy hoặc VM. Cho tới khi Manager API xác nhận connected, heartbeat và live Wazuh end-to-end vẫn **BLOCKED/NOT RUN**.

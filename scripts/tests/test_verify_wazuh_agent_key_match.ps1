@@ -36,7 +36,7 @@ foreach ($required in @(
 if ($source -match 'Format-List|Write-Output\s+\$localParts|Write-Output\s+\$proofHex|Write-Output\s+\$nonceHex') {
     throw 'FAIL: the verifier may expose key material or an HMAC challenge.'
 }
-$remotePythonMatch = [regex]::Match($source, '(?m)^\$remotePython = ''([^'']*)''$')
+$remotePythonMatch = [regex]::Match($source, '(?s)\$remotePython = @''\r?\n(.*?)\r?\n''@')
 if (-not $remotePythonMatch.Success) {
     throw 'FAIL: could not inspect the embedded read-only Manager verifier.'
 }
@@ -47,5 +47,9 @@ if (Test-Path -LiteralPath $pythonPath -PathType Leaf) {
         throw 'FAIL: embedded Manager verifier is not valid Python.'
     }
 }
+if (-not $source.Contains('Convert]::ToBase64String') -or
+    -not $source.Contains('base64.b64decode(sys.argv[1])')) {
+    throw 'FAIL: embedded Manager verifier is not protected from remote shell quoting issues.'
+}
 
-Write-Output 'PASS: key-match verifier parses, uses a fresh HMAC challenge over pinned SSH, emits only match status, requires Administrator, and contains no local/remote mutation command.'
+Write-Output 'PASS: key-match verifier parses, base64-transports a fresh HMAC challenge over pinned SSH, emits only match status, requires Administrator, and contains no local/remote mutation command.'

@@ -1112,3 +1112,9 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - Diagnostic elevated mới xác nhận Agent Running, state file có, key file length 106, version 4.14.11, XML và FIM scope PASS. UAT cô lập đã được khởi động với guard `cyberlab_test`/schema đã xác minh, Collector tắt, loopback UI/API HTTP 200; automation không kích hoạt được Chrome nên không ghi nhận Browser UAT mới. Production cursor recheck vẫn thấy tail 3,835 byte chưa hoàn chỉnh; không ghi DB/source/cursor.
 - Recheck guest chỉ đọc xác nhận Ubuntu 24.04.5, 2 vCPU, root LV 55 GiB còn khoảng 46.5 GB, Manager active và pinned SSH hợp lệ; chỉ `CyberLab-Wazuh` chạy. NAT vẫn là default route; không xác nhận full egress isolation. Windows `wazuh-agent` có TCP session tới 1514 nhưng Manager API vẫn báo disconnected, nên chưa coi heartbeat là PASS.
 - Đối chiếu socket bảng host/guest xác nhận session TCP/1514 tương ứng đúng process `wazuh-agent`; Manager API vẫn disconnected. Vấn đề hiện ở xác thực/heartbeat, không phải thiếu TCP listener. Chưa đọc key hoặc đổi cấu hình.
+
+### 2026-12-24 17:37 UTC — sửa helper kiểm tra HMAC Agent
+
+- Helper read-only hiện base64-transport đoạn Python để tránh quoting lỗi qua PowerShell/OpenSSH. Regression helper và elevated diagnostic PASS; thử vỏ lệnh SSH chỉ đọc với payload vô hại PASS.
+- Lần owner chạy trước chưa hoàn thành so sánh key do cú pháp Python từ phiên bản command cũ. Cần chạy lại helper đã sửa; Agent vẫn chưa được xác nhận connected. Không đổi key, service, Manager registration/config, firewall, production DB, cursor, policy hoặc VM.
+- UAT production Wazuh và Browser/Lifecycle/Narrator còn thiếu tiếp tục giữ trạng thái NOT READY theo evidence hiện có.

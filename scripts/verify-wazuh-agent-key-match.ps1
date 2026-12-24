@@ -75,10 +75,44 @@ if (-not (Test-Path -LiteralPath $sshKey -PathType Leaf) -or
 }
 
 # This one-shot challenge-response passes only a random nonce and its HMAC
-# verifier over pinned SSH. The manager returns PASS/FAIL only; neither key,
-# key hash, nonce, nor verifier is printed by this script.
-$remotePython = 'import sys,hmac,hashlib; from pathlib import Path; a=sys.argv[1:]; n=bytes.fromhex(a[0]); p=a[1]; aid=a[2]; name=a[3]; lines=[x.strip().split() for x in Path("/var/ossec/etc/client.keys").read_text(encoding="utf-8").splitlines() if x.strip()]; m=[x for x in lines if len(x)>0 and x[0]==aid]; ok=len(m)==1 and len(m[0])==4 and m[0][1]==name and hmac.compare_digest(hmac.new(m[0][3].encode("utf-8"),n,hashlib.sha256).hexdigest(),p); print("KEY_MATCH=PASS" if ok else "KEY_MATCH=FAIL")'
-$remoteCommand = "sudo /usr/bin/python3 -c '$remotePython' $nonceHex $proofHex $ManagerAgentId $AgentName"
+# verifier over pinned SSH. Base64 keeps Python source out of the remote shell's
+# quoting rules; the Manager returns PASS/FAIL only. Neither key, key hash,
+# nonce, nor verifier is printed by this script.
+$remotePython = @'
+import sys
+import hmac
+import hashlib
+from pathlib import Path
+
+try:
+    args = sys.argv[1:]
+    nonce = bytes.fromhex(args[0])
+    expected = args[1]
+    agent_id = args[2]
+    agent_name = args[3]
+    records = [
+        line.strip().split()
+        for line in Path("/var/ossec/etc/client.keys").read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    matches = [record for record in records if record[0] == agent_id]
+    matched = (
+        len(matches) == 1
+        and len(matches[0]) == 4
+        and matches[0][1] == agent_name
+        and hmac.compare_digest(
+            hmac.new(matches[0][3].encode("utf-8"), nonce, hashlib.sha256).hexdigest(),
+            expected,
+        )
+    )
+    print("KEY_MATCH=PASS" if matched else "KEY_MATCH=FAIL")
+except Exception:
+    print("KEY_MATCH=BLOCKED reason=manager_key_read")
+    sys.exit(3)
+'@
+$remotePythonBytes = [System.Text.Encoding]::UTF8.GetBytes($remotePython)
+$remotePythonBase64 = [Convert]::ToBase64String($remotePythonBytes)
+$remoteCommand = "sudo /usr/bin/python3 -c 'import base64,sys; exec(base64.b64decode(sys.argv[1]))' $remotePythonBase64 $nonceHex $proofHex $ManagerAgentId $AgentName"
 $sshArgs = @(
     '-o', 'ConnectTimeout=8',
     '-o', 'IdentitiesOnly=yes',
