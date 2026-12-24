@@ -642,7 +642,35 @@ ssh.exe -i $key -o IdentitiesOnly=yes -o "UserKnownHostsFile=$knownHosts" -o Hos
 ## Existing cursor and Collector recheck — 2026-12-24 16:05 UTC
 
 - Owner output confirms the existing mount is active and `ro`. Read-only source/cursor verification passed: matching source generation, matching offset, no gap. The initialization `--apply` was not repeated.
-- The guarded Collector restart passed and advanced the cursor from its verified baseline. Current production count is 347 alerts, zero incidents, zero notifications, with no enabled policies. Existing genuine FIM alerts 145/146 remain the browser-review target.
+- The guarded Collector restart passed and advanced the cursor from its verified baseline. Current production count is 347 alerts, zero incidents, zero notifications, with no enabled policies. Existing genuine FIM alert records remain the browser-review target.
 - **Source integrity note:** 3,835 bytes remain after the last complete record without a newline; they do not parse as a full JSON object. The source file remains unchanged and the Collector cursor is not advanced over the tail. Do not create another marker until this is resolved.
 - **OWNER ACTION — authenticated Browser UAT:** sign in through `http://127.0.0.1:5173/login` using the normal Admin account, then tell me when the header shows Admin. Next we will inspect Security alerts for the existing FIM marker and export the alert CSV. Do not send a password in chat.
 - No policy was enabled because its current scope is global; incident/notification acceptance remains NOT RUN. Narrator and app-mediated lifecycle remain NOT RUN; M07–M14 is **NOT READY**.
+
+## Owner diagnostic result — 2026-12-24 16:27 UTC
+
+The production Browser check is complete for existing real data. The existing real FIM event is visible; the filtered CSV endpoint returned two medium rows and wrote a successful audit entry. Notifications and Incidents are currently empty because the level-5 policy remains disabled. The Admin browser session was signed out.
+
+The Windows Agent appears `disconnected` in the Manager API/UI although `WazuhSvc` is Running. The owner has run the read-only diagnostic from **PowerShell Run as Administrator**; its redacted result is recorded in `LIVE-INTEGRATION-RESULTS.md` and stored in ignored `logs/uat/wazuh-agent-diagnostic-latest.txt`:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File <LOCAL_PROJECT_ROOT>\logs\uat\diagnose-wazuh-agent-elevated.ps1
+```
+
+This command is retained as a repeatable reference; replace `<LOCAL_PROJECT_ROOT>` with the local project root before running it again. The diagnostic found TCP/1514 timeouts and repeated duplicate host-only IP enrollment rejections, followed by a server-reply warning. It did not restart the service, alter Agent configuration, or create a FIM marker. The source’s remaining 3,835 bytes are still not newline-terminated/complete JSON; no source/cursor repair has been made. Do not create another marker or enable the global policy until these facts are reviewed.
+
+## Manager-side Agent conflict check — 2026-12-24 16:27 UTC
+
+The owner-run Windows diagnostic is complete. Recent redacted logs report TCP/1514 timeouts and repeated duplicate-IP enrollment failures for the host-only Agent, followed by a server-reply warning. This does not yet prove which Manager record owns the conflicting address.
+
+Run this read-only check in Windows PowerShell after replacing the two uppercase placeholders with the already verified SSH user and host-only Manager address. SSH host-key verification is strict; Ubuntu prompts for sudo locally. It prints the Manager's agent inventory and only matching duplicate-IP log lines, never client keys:
+
+```powershell
+$key = Join-Path $env:USERPROFILE '.ssh\cyberlab-wazuh-admin-ed25519'
+$knownHosts = Join-Path $env:USERPROFILE '.ssh\known_hosts.cyberlab-wazuh'
+$guestUser = '<GUEST_SSH_USER>'
+$managerAddress = '<WAZUH_MANAGER_HOST_ONLY_IP>'
+ssh.exe -o ConnectTimeout=8 -i $key -o IdentitiesOnly=yes -o "UserKnownHostsFile=$knownHosts" -o HostKeyAlias=cyberlab-wazuh -o StrictHostKeyChecking=yes -tt "$guestUser@$managerAddress" "sudo /var/ossec/bin/agent_control -l; sudo /usr/bin/tail -n 300 /var/ossec/logs/ossec.log | /usr/bin/grep -E 'Duplicate IP|Unable to add agent' | /usr/bin/tail -n 12"
+```
+
+Send only that output. Do not delete the Manager record, clear Windows `client.keys`, alter UFW, or force re-enrollment. We will identify the exact conflict and then use the already approved Agent deployment scope for a targeted correction if needed.

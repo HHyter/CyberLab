@@ -748,4 +748,10 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 
 - Owner started the existing SFTP bind mount; the unit is active with a read-only filesystem. Read-only source identity and cursor offset match, so the previously applied baseline was reused without `--apply`.
 - Re-enabled the production Collector through the DB-guarded restart helper. It processed 39,992 bytes after the baseline and added 42 alerts; checkpoint is healthy/no-gap, with 305 earlier alerts preserved and 347 total. No incident or notification was created; policy remains disabled.
-- The 3,835-byte source tail after the last complete record has no newline and is not a complete JSON object. It remains untouched; the cursor is held at the last complete record while Browser UAT proceeds using existing genuine FIM alerts 145/146.
+- The 3,835-byte source tail after the last complete record has no newline and is not a complete JSON object. It remains untouched; the cursor is held at the last complete record while Browser UAT proceeds using previously verified genuine FIM alert records.
+
+## 2026-12-24 — Live integration evidence refresh
+
+- Recorded production browser verification of existing genuine Wazuh FIM alert records, Dashboard counts, filtered CSV response/audit, empty incident/notification states, and Admin sign-out.
+- Recorded current Windows Agent disconnection and the incomplete Wazuh source tail as blockers. No alert, incident, notification, policy, source, cursor, network or VM data was changed; expected login/export audit entries were written.
+- Owner-run read-only diagnostics recorded the Agent's TCP/1514 timeouts and duplicate host-only IP enrollment rejections; Manager-side conflict check is pending.

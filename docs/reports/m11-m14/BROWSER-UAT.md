@@ -1,8 +1,8 @@
 # Browser UAT — tiến độ và evidence
 
-**Cập nhật:** 2026-12-24 15:26 UTC
+**Cập nhật:** 2026-12-24 16:27 UTC
 
-**Trạng thái:** IN PROGRESS; chưa phải nghiệm thu owner. Existing role/dialog/CSV/simulation/keyboard/responsive and isolated login focus evidence stays dated PASS and was not repeated. Production UI/API at `127.0.0.1:5173/8000` return HTTP 200, and the production database contains real alerts 145/146 from the approved FIM marker. No authenticated production browser session was used in this checkpoint, so alert display and event-specific CSV remain **NOT RUN**. Actual Narrator speech remains NOT RUN.
+**Trạng thái:** IN PROGRESS; chưa phải nghiệm thu owner. Existing role/dialog/CSV/simulation/keyboard/responsive and isolated login focus evidence stays dated PASS and was not repeated. Production UI/API at `127.0.0.1:5173/8000` return HTTP 200, and the production database contains two genuine FIM alert records from the approved FIM marker. No authenticated production browser session was used in this checkpoint, so alert display and event-specific CSV remain **NOT RUN**. Actual Narrator speech remains NOT RUN.
 
 ## Focus indicator correction — 2026-12-24 09:02 UTC
 
@@ -14,7 +14,7 @@
 ## Production alert and CSV acceptance remains open — 2026-12-24 15:26 UTC
 
 - **PASS — app availability only:** production UI `http://127.0.0.1:5173/` and API `http://127.0.0.1:8000/api/v1/health` return HTTP 200.
-- **PASS — database evidence only:** a read-only production query confirms the approved genuine Wazuh marker produced alerts 145/146. This is not a browser acceptance assertion.
+- **PASS — database evidence only:** a read-only production query confirms the approved genuine Wazuh marker produced the two existing FIM alerts. This is not a browser acceptance assertion.
 - **NOT RUN — authenticated browser:** no current Admin browser session was available for this checkpoint. Do not infer Dashboard, detail, Audit or CSV behavior from the database query.
 - **NOT RUN — downstream policy workflow:** there are 0 incidents and 0 notifications, and the only policy is disabled. The current rule-level policy is global, so no policy was enabled and no extra event or record was created.
 - Existing isolated UAT PASS assertions remain unchanged. Narrator speech and app-mediated VM lifecycle remain NOT RUN; no owner acceptance is implied.
@@ -303,11 +303,25 @@ The current-source UI responds at `http://127.0.0.1:5175/` (HTTP 200); its API a
 ## Live runtime refresh — 2026-12-24 15:45 UTC
 
 - **PASS — availability only:** production `/login` and API `/api/v1/health` return HTTP 200 on the loopback frontend/backend. The production Wazuh Manager API reports two active agents. The Collector is safely paused pending read-only SFTP source verification.
-- **NOT RUN — authenticated production Browser UAT:** no current Admin session was used, and no alert page or CSV export was inspected in a browser during this refresh. Existing database evidence for alerts 145/146 does not by itself prove browser rendering or export behavior.
+- **NOT RUN — authenticated production Browser UAT:** no current Admin session was used, and no alert page or CSV export was inspected in a browser during this refresh. Existing database evidence for the two existing FIM alerts does not by itself prove browser rendering or export behavior.
 - The single existing policy remains disabled because its minimum-rule-level scope is global. Incident/notification effects, Narrator speech and app-mediated VM lifecycle remain **NOT RUN**; no owner acceptance is implied.
 
 ## Wazuh event availability refresh — 2026-12-24 16:05 UTC
 
-- **PASS — production data is available for review:** the guarded Collector resumed from the existing no-gap cursor. PostgreSQL contains 347 alerts; the previously verified genuine FIM alerts 145/146 remain present. No authenticated browser session or CSV export was exercised in this refresh.
-- **BLOCKED — source tail:** 3,835 bytes at the current Wazuh file tail have no newline and do not parse as a complete JSON object; no source or cursor repair was made. Use existing alerts 145/146 for the browser assertion and do not create another marker until the tail is safely handled.
+- **PASS — production data is available for review:** the guarded Collector resumed from the existing no-gap cursor. PostgreSQL contains 347 alerts; the previously verified two genuine FIM alerts remain present. No authenticated browser session or CSV export was exercised in this refresh.
+- **BLOCKED — source tail:** 3,835 bytes at the current Wazuh file tail have no newline and do not parse as a complete JSON object; no source or cursor repair was made. Use the two existing genuine FIM alert records for the browser assertion and do not create another marker until the tail is safely handled.
 - **NOT RUN:** authenticated alert details/CSV, incident/notification effects, Narrator speech and lifecycle. The global policy remains disabled; no simulated or manually inserted live evidence was used.
+
+## Production browser verification — 2026-12-24 23:15–23:18 +07
+
+- **PASS — authentication navigation:** Admin sign-in reached `/alerts`; Sign out returned to `/login`. The temporary browser tab was closed after verification.
+- **PASS — genuine persisted alert rendering:** filtering by the existing alert identifier returned a real Windows Agent FIM “File added to the system” event. Safe details showed the expected Agent and provider. Raw identifiers and machine paths are omitted from this report.
+- **PASS — production dashboard:** the authenticated Dashboard rendered 347 persisted alerts, 2 medium and 345 low, with the Collector checkpoint healthy.
+- **PASS — reports response and audit:** the Security alerts CSV export used `severity=medium`; production audit recorded `report.export` success with `row_count=2` and `filter_names=[severity]`. **NOT VERIFIED:** whether the temporary in-app browser saved a local CSV file; no new CSV was present in the host Downloads listing.
+- **PASS — current downstream state:** Notification center reported 0 unread and no notifications; the Incidents page reported 0 incidents. The sole production policy remains disabled. These are accurate empty states, not a successful incident/notification propagation test.
+- **BLOCKED — live Agent:** Security agents page and CA-verified Manager API both report the registered Windows Agent disconnected, last seen 15:49:46 UTC. Windows service is Running, but protected state/log files require Administrator access and the current user context was denied. Do not create a replacement marker until read-only Agent diagnostics and source-tail status are reviewed.
+- **NOT RUN:** a new post-resume FIM event, resulting incident/notification, Narrator spoken-output assertion, and app-mediated real-VM lifecycle. No fixture or synthetic live record was used.
+
+## Agent reconnect diagnostic — 2026-12-24 23:27 +07
+
+Owner-run elevated diagnostics found repeated host-only duplicate-IP enrollment rejections after earlier TCP/1514 timeouts. The exact conflicting Manager record is not established yet. WazuhSvc remains running and no Windows/Manager configuration or registration was modified. Continue with the read-only Manager agent inventory below; do not remove an agent or re-enroll until reviewed.

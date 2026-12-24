@@ -1050,7 +1050,7 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 ### Live integration checkpoint — 2026-12-24 15:26 UTC
 
 - **PASS:** owner-provided alert bind mount is active/read-only. The guarded production EOF baseline skipped 18,889,025 existing bytes and verified cursor offset equals observed size with `initial_history_skipped=true`, no gap and no quarantine.
-- **PASS:** the single approved benign FIM marker generated Wazuh alerts 145/146 (levels 5/7); a read-only PostgreSQL snapshot confirms 305 alerts in `cyberlab`, 0 incidents, 0 notifications, one disabled policy, and cursor 19,178,701/19,178,701 with no gap. No history was imported.
+- **PASS:** the single approved benign FIM marker generated two genuine FIM alerts (levels 5/7); a read-only PostgreSQL snapshot confirms 305 alerts in `cyberlab`, 0 incidents, 0 notifications, one disabled policy, and cursor 19,178,701/19,178,701 with no gap. No history was imported.
 - **PASS:** project API/UI return HTTP 200 on loopback. Collector helper PowerShell parse and `-Disable -WhatIf` passed without a state change.
 - **BLOCKED:** Manager guest is stopped; available host RAM was 3.35 GiB in one sample, below the 4 GiB guest-start gate. Collector flag is enabled, but checkpoint is degraded with `source_unavailable`. No guest start was attempted.
 - **NOT RUN:** authenticated Dashboard alert review/CSV, notification and incident workflows, Narrator speech, and app-mediated VM lifecycle. No global auto-policy was enabled because it cannot be scoped to the approved alert. M07–M14 remains **NOT READY**; M03–M06 remains accepted; M15 is not started.
@@ -1074,5 +1074,19 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - **PASS — source/cursor verification:** the read-only SFTP adapter confirms the source generation matches the existing production checkpoint, start offset matches, and no gap. The previously approved cursor baseline remained intact; no `--apply` was repeated.
 - **PASS — guarded Collector resume:** the helper rechecked `cyberlab/public` / `cyberlab_app` / loopback, set the ignored local Collector flag true, restarted only the tracked backend and confirmed health. The Collector processed 39,992 post-baseline bytes and added 42 alert records; total is now 347. Policy count, incidents and notifications remain zero.
 - **PASS — cursor integrity:** checkpoint is healthy, `initial_history_skipped=true`, `gap_detected=false`, at 19,218,693 with source observed at 19,222,528. Existing alert data and source file remain untouched.
-- **BLOCKED — incomplete source tail:** 3,835 bytes after the last complete record have no newline and do not parse as a complete JSON object. The Collector holds at the last complete byte; no source repair, cursor skip, or new marker was attempted. Existing genuine FIM alerts 145/146 remain available for read-only UI/CSV acceptance.
+- **BLOCKED — incomplete source tail:** 3,835 bytes after the last complete record have no newline and do not parse as a complete JSON object. The Collector holds at the last complete byte; no source repair, cursor skip, or new marker was attempted. Existing genuine FIM alert records remain available for read-only UI/CSV acceptance.
 - **NOT RUN:** authenticated Dashboard/CSV, Narrator, app-mediated VM lifecycle, and scoped incident/notification effects. Do not enable the global minimum-level policy; it cannot isolate one test alert. M07–M14 remains **NOT READY**.
+
+## Live integration checkpoint — 2026-12-24 16:18 UTC
+
+- Existing cursor and read-only mount are verified; Collector is running and persisted 42 post-baseline records (347 total). Production DB remains at the existing Alembic revision; no migration or history re-import occurred.
+- Admin browser verified existing genuine FIM alert, Dashboard (347 alerts), filtered medium CSV response (two rows, successful export audit), empty Notifications/Incidents, and logout. Local CSV-file save is not confirmed.
+- Manager API/UI reports the Windows Agent disconnected since 15:49:46 UTC. The owner has since run the redacted elevated diagnostic; it shows prior TCP/1514 timeouts and duplicate-IP enrollment rejections. A read-only Manager-side inventory is pending to identify the conflicting record.
+- Source tail remains 3,835 incomplete bytes. No new FIM event, source repair, cursor advance, policy enablement, or incident/notification was performed.
+- M07–M14 remains **NOT READY**; M03–M06 remain accepted; M15 is not started.
+
+### Windows Agent reconnect diagnosis — 2026-12-24 16:27 UTC
+
+- The owner-run elevated diagnostic was saved and reviewed. Redacted Agent logs show prior TCP/1514 timeouts, repeated duplicate host-only IP enrollment rejections, and a server-reply warning. Manager API/UI still reports the Windows Agent disconnected; the Manager-side conflicting registration is not yet identified.
+- No keys, Manager registrations, firewall, service or Agent configuration were changed. The next step is read-only `agent_control -l` plus a filtered Manager log tail via pinned SSH and interactive sudo.
+- The existing source tail remains incomplete; no new marker or incident policy was created. M07–M14 remains **NOT READY**.

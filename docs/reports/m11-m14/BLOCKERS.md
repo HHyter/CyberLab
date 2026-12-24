@@ -187,3 +187,14 @@ Guest/Manager remains available through pinned SSH. Host-only 1514/1515/55000 pa
 - **PASS — validation:** 19 focused unit tests, Bash syntax, PowerShell parser, guest `systemd-analyze verify` on an isolated temporary candidate, temporary-directory cleanup and diff whitespace pass. The guarded guest helper validates exact baseline/state, makes a root-only backup, disables automatic mount activation and reloads systemd. It never starts the mount. The helper is not yet applied.
 - **BLOCKED — owner interactive sudo:** run the exact command in `OWNER-UAT.md`. After it passes, stop at the still-open historical-ingest gate; do not start the mount or alter the production cursor until the bounded plan is approved.
 - Genuine event remains **FAIL/not verified**; Dashboard/Notification/Incident/Audit/CSV event assertions remain **NOT RUN**. Production DB remains at `20261221_03`; no DB write, cursor change, mount action, Manager restart, network change, or new FIM marker occurred in this check.
+
+## Current live blockers — 2026-12-24 16:27 UTC
+
+- **BLOCKED — Windows Wazuh Agent:** Manager API/UI report agent `001` disconnected, last keepalive 15:49:46 UTC. The owner-run elevated diagnostic found TCP/1514 timeouts and duplicate-IP enrollment rejections. The exact conflicting Manager record remains unknown pending a read-only Manager inventory/log check; no service/config/registration change has been made.
+- **BLOCKED — source tail:** cursor is healthy and aligned at 19,218,693 with history skipped and no gap; the source has 3,835 non-newline-terminated bytes after the cursor. No parse, source repair, cursor skip, or new event was attempted.
+- **PARTIAL — CSV:** production API generated/audited a two-row medium alert CSV response. Local file save is not verified.
+- Notifications and incidents are correctly empty with the global policy disabled. Do not claim incident/notification end-to-end acceptance or enable a broad policy as a substitute.
+
+## Windows Agent enrollment conflict — 2026-12-24 16:27 UTC
+
+Owner-run elevated diagnostics show repeated TCP/1514 timeouts and duplicate host-only IP enrollment rejections, while Manager API/UI report the Windows Agent disconnected. The exact Manager registration conflict is not yet known. Next is a read-only Manager `agent_control -l` plus filtered log check using pinned SSH and interactive sudo. No client key, Manager record, service, network or configuration was changed.
