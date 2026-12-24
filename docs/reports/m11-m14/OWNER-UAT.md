@@ -691,3 +691,21 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\logs\uat\diagnose-wazu
 ```
 
 Expected output begins with `DIAGNOSTIC_SAVED=PASS`; inspect the generated text only for service status, state-file presence, key-file length, config hash/scope and redacted log summary. Do not copy any key contents or credential into chat. This refresh is evidence collection only; it does not repair or restart the Agent.
+
+## Đối chiếu Agent key chỉ đọc
+
+Các probe host mới nhất xác nhận TCP/1514, 1515 và cổng API Manager có thể truy cập qua VMnet1; kiểm tra route-source cũng PASS. Service đang Running nhưng Manager vẫn báo Agent disconnected. Để phân biệt key client local cũ với lỗi transport mà không hiển thị hoặc chuyển nội dung key, chạy bước dưới trong cùng PowerShell elevated sau khi làm mới diagnostic ở trên. Thay placeholder chữ hoa bằng thông số SSH đã pin và ID/name từ inventory Manager do owner cung cấp:
+
+```powershell
+$managerAddress = '<WAZUH_MANAGER_HOST_ONLY_IP>'
+$managerSshUser = '<GUEST_SSH_USER>'
+$managerAgentId = '<REGISTERED_AGENT_ID>'
+$agentName = '<WINDOWS_AGENT_NAME>'
+& .\scripts\verify-wazuh-agent-key-match.ps1 `
+  -ManagerAddress $managerAddress `
+  -ManagerSshUser $managerSshUser `
+  -ManagerAgentId $managerAgentId `
+  -AgentName $agentName
+```
+
+Helper cần quyền Administrator để đọc file key local và hỏi sudo Ubuntu qua SSH identity đã pin nghiêm ngặt. Helper tạo challenge ngẫu nhiên mới rồi so sánh HMAC trong bộ nhớ. Kết quả chỉ là `KEY_MATCH=PASS`, `KEY_MATCH=FAIL` hoặc `KEY_MATCH=BLOCKED`; helper không in key, hash key, challenge hay proof và không đổi file, registration, service hoặc cấu hình. Nếu không PASS, dừng và chỉ gửi trạng thái đó; không xóa key hoặc bật Manager force.

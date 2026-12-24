@@ -205,6 +205,7 @@ Owner-run elevated diagnostics show repeated TCP/1514 timeouts and duplicate hos
 - **BLOCKED — Agent identity/session recovery:** the current Windows Agent heartbeat remains disconnected. Automatic force replacement is intentionally off. No key, Manager registration or service was changed. Wazuh 4.14 replacement guidance allows removal or configured force; neither is approved for this recovery. Refresh the elevated diagnostic through the corrected plain-text serializer before deciding whether a non-destructive existing-key recovery is possible.
 - The existing partial-install recovery helper requires an empty `client.keys`; the last captured non-secret metadata reported 106 bytes. Do not rerun that installer helper for this already-enrolled endpoint; its guard should refuse and it cannot repair an existing identity.
 - **PASS — diagnostic helper correction:** stable non-secret key/value output now replaces captured PowerShell formatting records. The focused regression passed; the existing ignored diagnostic file predates this fix and remains stale.
+- **PASS — chuẩn bị diagnostic đối chiếu key không phá hủy:** helper mới so sánh client key local/Manager qua HMAC challenge ngẫu nhiên; không in secret/HMAC và không thay đổi hai phía. Kiểm tra parser PowerShell và Python lồng đều PASS. Còn chờ owner chạy elevated với sudo guest tương tác.
 - **BLOCKED — source tail/new event:** production cursor remains at the last complete Wazuh JSON record; a 3,835-byte tail is not newline-terminated and not a complete JSON object. No skip, source repair, cursor advance, or new marker was performed.
 - **NOT RUN — incident/notification event assertion:** policy remains disabled because its minimum-level scope applies broadly. Existing genuine alert, Dashboard and CSV endpoint/audit evidence is recorded; downloaded-file save remains unverified.
 - **NOT RUN — Narrator and real app-mediated VM lifecycle:** no desktop listening check or VM action occurred in this update.
@@ -213,3 +214,9 @@ Owner-run elevated diagnostics show repeated TCP/1514 timeouts and duplicate hos
 
 - **PASS — read-only DB/cursor check:** `cyberlab/public`, `cyberlab_app`, loopback; 347 alerts, no incidents/notifications, no enabled policies. Cursor remains healthy, no-gap and history-skipped at 19,218,693; source size 19,222,528.
 - **BLOCKED — tail not complete:** read-only SFTP returned 3,835 trailing bytes with no complete JSON record. No source, cursor, DB, policy, or Agent state changed. Do not skip the tail or create another marker until it resolves.
+
+### Bàn giao chẩn đoán Windows Agent — 2026-12-24
+
+- Chủ dự án báo `DIAGNOSTIC_SAVED=PASS`, nhưng bản workspace vẫn có bản ghi định dạng PowerShell cũ và thiếu tóm tắt service/config dạng key-value đã sửa. Phần log đã lọc lặp lại timeout TCP/1514 và enrollment trùng IP; nội dung này không xác nhận trạng thái Agent hiện tại hoặc hai key có khớp nhau hay không.
+- Helper HMAC và kiểm tra cú pháp/an toàn Python lồng đều PASS trên máy phát triển. Cần quyền Administrator Windows để đọc key local và sudo Ubuntu tương tác để đối chiếu với key trên Manager. Helper chưa chạy trên production; chưa có thay đổi khôi phục nào.
+- **BLOCKED — heartbeat Agent:** Manager vẫn báo bản ghi Windows bị ngắt kết nối. Chỉ tiếp tục sau khi có tóm tắt elevated mới và kết quả đối chiếu key; không bật force, xóa registration, xóa/enrollment lại key hoặc restart service dựa trên artifact cũ.

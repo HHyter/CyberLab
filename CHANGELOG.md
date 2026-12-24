@@ -767,3 +767,5 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 - Rechecked the guarded production target and Wazuh cursor without writes: 347 alerts, zero incidents/notifications, no enabled policies; cursor healthy/no-gap at 19,218,693 with source size 19,222,528.
 - The 3,835-byte source tail is still incomplete and contains no complete JSON record. It remains untouched; no cursor skip or new marker was performed.
 - Reviewed the Windows Agent install recovery guard: it refuses non-empty `client.keys`, so the partial-install installer is not a reconnect path for the registered endpoint. No retry or identity change occurred.
+- Thêm helper HMAC chỉ đọc để xác minh key Windows hiện tại có khớp registration trên Manager hay không mà không lộ nội dung key. Kiểm thử PowerShell và cú pháp Python lồng đều PASS; chưa chạy live do cần quyền nâng cao.
+- Artifact diagnostic do chủ dự án gửi vẫn chứa bản ghi định dạng PowerShell cũ; các dòng timeout TCP/1514 và IP trùng không xác nhận trạng thái key/config hiện tại. Helper mới chỉ đọc và chưa chạy trên production.
