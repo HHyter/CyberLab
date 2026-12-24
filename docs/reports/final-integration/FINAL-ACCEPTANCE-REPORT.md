@@ -1,6 +1,6 @@
 # Báo cáo nghiệm thu cuối M00–M14
 
-**Ngày:** 2026-12-24 17:24 UTC
+**Ngày:** 2026-12-24 17:31 UTC
 **Khuyến nghị:** **NOT READY**
 **Owner acceptance:** M03 và M04–M06 giữ `ACCEPTED`; M07–M10 và M11–M14 vẫn `PENDING`. Báo cáo này không tự nghiệm thu milestone.
 
@@ -542,3 +542,9 @@ Current-source UAT is reachable on loopback `5175/8012`, health is HTTP 200 and 
 - **PASS — production read-only:** PostgreSQL ở `cyberlab/public`, runtime `cyberlab_app`; 347 alert, 0 incident, 0 notification và 0 policy bật. Cursor khỏe/no-gap, `initial_history_skipped=true`, offset 19,218,693; source size 19,222,528. Phần đuôi 3,835 byte chưa phải JSON hoàn chỉnh. Không sửa DB/source/cursor, không tạo marker.
 - **Còn mở:** heartbeat Wazuh Agent; tail source chưa hoàn chỉnh và event thật mới; kiểm tra incident/notification sau event; Narrator; lifecycle VM qua app với VM/action được owner chọn; các assertion Browser tương tác; nghiệm thu M07–M14. Không mở M15.
 - **Khuyến nghị cuối:** **NOT READY**; không tự nghiệm thu.
+
+## Recheck hạ tầng guest — 2026-12-24 17:31 UTC
+
+- Strict host-key-pinned SSH xác nhận guest Ubuntu Server 24.04.5, 2 vCPU, disk 60 GiB và root LV 55 GiB còn khoảng 46.5 GB; Wazuh Manager active. Chỉ VM `CyberLab-Wazuh` đang chạy, không có power action.
+- Guest có NAT trên `ens161`, host-only trên `ens193`, default route vẫn qua NAT. Manager 1514 và API 55000 bind host-only; 1515 và SSH 22 bind `0.0.0.0`; Windows host-only probes tới cả bốn cổng thành công. Full egress isolation không được xác nhận. Kiểm tra UFW hiện tại cần sudo tương tác; quy tắc UFW trong báo cáo vẫn là evidence owner-provided trước đó.
+- Host có TCP session do `wazuh-agent` mở tới Manager/1514, trong khi Manager API vẫn báo Agent disconnected. Chưa có heartbeat được xác nhận; key-match check còn pending. Không ghi production DB/source/cursor hoặc thay firewall.

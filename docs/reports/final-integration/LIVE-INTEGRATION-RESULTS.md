@@ -1105,3 +1105,10 @@ The release check found Wazuh 4.14.12 released 2026-12-21 and Wazuh 5.0.0 releas
 - **PASS — UAT cô lập được khởi động:** guard chỉ đọc xác nhận `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, runtime không-superuser; Collector/jobs/metrics tắt. UI/API `127.0.0.1:5177/8014` trả HTTP 200 và listener chỉ bind loopback.
 - **BLOCKED — giao diện UAT:** Computer Use không kích hoạt được cửa sổ Chrome (`failed to activate captured window`) sau lần thử lại theo hướng dẫn; không điều hướng, đăng nhập hoặc bấm nút. Browser assertions/Narrator chưa được thực hiện trong lượt này.
 - **PASS — production read-only recheck:** Wazuh API vẫn có 2 agent và Windows Agent disconnected; PostgreSQL giữ 347 alerts, 0 incident/notification/policy bật. Cursor vẫn khỏe/no-gap, history skipped, offset `19218693`, source size `19222528`; 3,835 byte đuôi chưa thành JSON hoàn chỉnh. Không sửa source/cursor/database và không tạo FIM marker.
+
+## Recheck hạ tầng guest và transport — 2026-12-24 17:31 UTC
+
+- **PASS — guest hiện hành:** chỉ VM `CyberLab-Wazuh` đang chạy; strict host-key-pinned SSH thành công. Guest là Ubuntu Server 24.04.5, 2 vCPU, đĩa 60 GiB, root LV 55 GiB với khoảng 46.5 GB còn trống; Wazuh Manager active. Dung lượng vượt yêu cầu tối thiểu 20 GB cho `/var/ossec`.
+- **PASS — topology quan sát được:** `ens193` là host-only, `ens161` là NAT và default route đi qua NAT. Manager 1514 và API 55000 bind host-only; enrollment 1515 và SSH 22 bind mọi địa chỉ guest. Host-only TCP probes 22/1514/1515/55000 đều thành công. Full egress isolation không được xác nhận vì default route NAT còn hoạt động. Lệnh `sudo -n ufw status` cần sudo tương tác; firewall hiện tại chưa được recheck trong lượt này, còn output owner trước đó là evidence có ngày.
+- Windows có một TCP session từ tiến trình `wazuh-agent` tới Manager/1514, nhưng API vẫn báo Agent `disconnected`; socket tồn tại không thay thế heartbeat Wazuh đã xác thực. Đối chiếu client key chỉ đọc vẫn đang chờ.
+- Không khởi động/dừng VM, không đổi firewall/network, không ghi DB/cursor/source; không đo RAM theo chỉ đạo owner.
