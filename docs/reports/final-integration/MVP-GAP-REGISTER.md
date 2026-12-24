@@ -384,3 +384,8 @@ Manager hiện đã trình bày trên TCP/1515 cert SHA-256 <current-Manager-cer
 - Windows Agent service remains Running; TCP/1514 fails from host and TCP/1515 succeeds. Guest `wazuh-manager` is active.
 - Pinned SSH `ss -lnt` reported 1514 Recv-Q 129 / Send-Q 128; state-filtered established and SYN-RECV counts were zero, and `wazuh-remoted` was present. Treat this only as a clue; root-level recent Manager logs are needed to diagnose it.
 - No service, firewall, network, registration, source, cursor, policy, database, or VM state was changed.
+
+## Production cursor preflight — 2026-12-24 23:55 UTC
+
+- Guarded read-only query confirmed production `cyberlab/public`, runtime `cyberlab_app`, loopback. Counts remain 347 alerts, 0 incidents, 0 notifications, 0 enabled policies.
+- Cursor is healthy and generation-matched at EOF `19,222,528`; history is skipped, gap and pending bytes are false/zero. SFTP returned zero new bytes. No source or production state was modified.

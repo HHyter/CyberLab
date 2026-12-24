@@ -27,6 +27,12 @@ M07–M14 vẫn **NOT READY**. Production DB không đổi revision và cursor v
 - Guest `ss -lnt` reported the 1514 listener at Recv-Q 129 / Send-Q 128. The same unprivileged state-filtered query reported zero established and zero SYN-RECV sockets; `wazuh-remoted` process was present. These values are a diagnostic clue only; they do not establish the cause.
 - A sudo read-only snapshot of unit state, socket/process details, and filtered recent Manager logs is requested. No restart, firewall/config edit, enrollment change, FIM marker, or production DB write occurred.
 
+## Production cursor read-only recheck — 2026-12-24 23:55 UTC
+
+- **PASS — target guard:** `logs/uat/read-live-wazuh-cursor.py` ran from the backend virtual environment in a read-only transaction and reported `cyberlab/public`, `cyberlab_app`, server `127.0.0.1/32`.
+- **PASS — data/cursor integrity:** 347 alerts, 0 incidents, 0 notifications, 0 enabled policies. Cursor is healthy at offset and observed file size `19,222,528`, generation matches, `initial_history_skipped=true`, no gap and zero pending bytes. Pinned SFTP returned zero bytes at EOF.
+- **NOT RUN — new event:** no alert bytes arrived; no marker, policy, incident, notification or CSV event chain was created. No DB, cursor, or source mutation occurred.
+
 ### Owner SFTP diagnostic and browser focus correction — 2026-12-24 09:02 UTC
 
 - **PASS — owner-provided read-only guest evidence:** the alert bind-mount unit is `disabled` and `inactive`; `mount=not-mounted`. Manager-side source metadata reports `alerts.json` at **18,852,518 bytes**, mode `640`, owner/group `wazuh:wazuh`. The restricted SFTP view reports the file missing; directory traversal passes but file read fails.

@@ -610,3 +610,9 @@ Current-source UAT is reachable on loopback `5175/8012`, health is HTTP 200 and 
 - `WazuhSvc=Running`; host TCP/1514 fails, TCP/1515 succeeds; pinned SSH reports `wazuh-manager=active`.
 - Listener queue output reports 1514 Recv-Q 129 / Send-Q 128, with zero sockets in the filtered established and SYN-RECV counts; `wazuh-remoted` process exists. This is not a root-cause determination.
 - Awaiting a bounded guest-sudo read-only unit/socket/recent-log snapshot. No Manager restart, firewall or configuration change, key change, new event, database mutation, or VM operation occurred.
+
+## Production source/cursor verification — 2026-12-24 23:55 UTC
+
+- **PASS:** read-only backend script verified production DB `cyberlab/public`, runtime `cyberlab_app`, and loopback server binding. Counts: 347 alerts, 0 incidents, 0 notifications, 0 enabled policies.
+- **PASS:** cursor healthy at generation-matched EOF `19,222,528`, initial history skipped, no gap or pending bytes; pinned SFTP returned zero new bytes.
+- **NOT RUN:** no new FIM event or downstream event-specific incident/notification/CSV was available. No DB, cursor, or source writes occurred.

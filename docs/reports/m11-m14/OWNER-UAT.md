@@ -753,3 +753,8 @@ Owner-run helper trước sửa trả `KEY_MATCH=BLOCKED reason=manager_key_read
 - Windows Agent service is Running; host-only TCP/1514 fails while TCP/1515 succeeds. Pinned guest SSH reports Manager service active.
 - Listener output shows TCP/1514 Recv-Q 129 / Send-Q 128; filtered established/SYN-RECV counts are zero and the remoted process exists. This is a diagnostic clue, not a proven cause.
 - A guest-sudo read-only snapshot of systemd, listener and filtered Manager log is pending. No operational state was modified.
+
+## Production cursor preflight — 2026-12-24 23:55 UTC
+
+- Read-only preflight confirms production target `cyberlab/public`, role `cyberlab_app`, loopback, and counts 347 alerts / 0 incidents / 0 notifications / 0 enabled policies.
+- Cursor is healthy, generation-matched, history-skipped and aligned at EOF `19,222,528`; no gap/pending data, and pinned SFTP returns zero new bytes. No database, source, or cursor mutation occurred.
