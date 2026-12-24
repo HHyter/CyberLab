@@ -1033,3 +1033,4 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [x] GET `/manager/status` qua credential Collector bị từ chối HTTP 403; giữ nguyên least-privilege roles, không mở rộng quyền API.
 - [x] Owner chạy lại HMAC verifier đã sửa: `KEY_MATCH=PASS`; Agent ID/name/key khớp Manager record. Không đổi key hoặc enrollment.
 - [ ] **BLOCKED:** Browser UAT hiện ở `http://127.0.0.1:5177/login`; cần owner đăng nhập tài khoản UAT để tiếp tục các assertion tương tác. Không đưa mật khẩu vào chat.
+- [x] Read-only transport recheck: `WazuhSvc=Running`, guest Manager `active`, host TCP/1514 FAIL and TCP/1515 PASS. Listener snapshot reports 1514 queue 129/128; root logs are still needed before diagnosing or changing service.

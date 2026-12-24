@@ -378,3 +378,9 @@ Manager hiện đã trình bày trên TCP/1515 cert SHA-256 <current-Manager-cer
 - **BLOCKED — transport:** no new authenticated heartbeat is evidenced; the last verified host probes show TCP/1515 reachable and TCP/1514 failing. The key match rules out a Manager/Windows key mismatch but does not repair the transport.
 - **NOT RUN — Browser UAT continuation:** UAT is reachable on loopback and its current tab is at `/login`; no authenticated assertions were run in this continuation. Owner sign-in is needed to proceed.
 - One host resource snapshot showed 5.69 GiB available, 32% CPU load and 111.44 GiB free on D:. The exact `CyberLab-Wazuh` VM was already running; no VM start/stop action occurred. M07–M14 remains **NOT READY**.
+
+## Listener queue read-only recheck — 2026-12-24 23:51 UTC
+
+- Windows Agent service remains Running; TCP/1514 fails from host and TCP/1515 succeeds. Guest `wazuh-manager` is active.
+- Pinned SSH `ss -lnt` reported 1514 Recv-Q 129 / Send-Q 128; state-filtered established and SYN-RECV counts were zero, and `wazuh-remoted` was present. Treat this only as a clue; root-level recent Manager logs are needed to diagnose it.
+- No service, firewall, network, registration, source, cursor, policy, database, or VM state was changed.

@@ -21,6 +21,12 @@ M07–M14 vẫn **NOT READY**. Production DB không đổi revision và cursor v
 - **BLOCKED — live Agent/event chain:** key identity matches, but the latest verified Manager state remains disconnected and host TCP/1514 fails while TCP/1515 succeeds. No new FIM marker or production policy change was made. The prior one-event authorization is not reused.
 - **Conclusion:** M07–M14 remains **NOT READY**. Production database, cursor, policy, Wazuh source, network, firewall, Agent service and VM state were not changed in this continuation.
 
+## Agent transport queue observation — 2026-12-24 23:51 UTC
+
+- **PASS — read-only host/guest state:** Windows `WazuhSvc=Running`; host-only TCP/1514 fails and TCP/1515 succeeds. Strict pinned SSH reports `wazuh-manager=active`.
+- Guest `ss -lnt` reported the 1514 listener at Recv-Q 129 / Send-Q 128. The same unprivileged state-filtered query reported zero established and zero SYN-RECV sockets; `wazuh-remoted` process was present. These values are a diagnostic clue only; they do not establish the cause.
+- A sudo read-only snapshot of unit state, socket/process details, and filtered recent Manager logs is requested. No restart, firewall/config edit, enrollment change, FIM marker, or production DB write occurred.
+
 ### Owner SFTP diagnostic and browser focus correction — 2026-12-24 09:02 UTC
 
 - **PASS — owner-provided read-only guest evidence:** the alert bind-mount unit is `disabled` and `inactive`; `mount=not-mounted`. Manager-side source metadata reports `alerts.json` at **18,852,518 bytes**, mode `640`, owner/group `wazuh:wazuh`. The restricted SFTP view reports the file missing; directory traversal passes but file read fails.

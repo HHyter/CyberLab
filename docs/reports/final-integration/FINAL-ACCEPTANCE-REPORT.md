@@ -604,3 +604,9 @@ Current-source UAT is reachable on loopback `5175/8012`, health is HTTP 200 and 
 - **NOT RUN — Browser UAT mới:** UAT tab hiển thị `/login`; chưa gửi credential hoặc thực hiện assertion tương tác. Cần owner đăng nhập vào tài khoản UAT để tiếp tục.
 - **PASS — hạ tầng đã chạy:** UAT API/UI listen trên loopback `127.0.0.1:8014/5177`. Một snapshot host ghi 5.69 GiB RAM khả dụng, CPU load 32%, ổ D còn 111.44 GiB. VM `CyberLab-Wazuh` đã chạy sẵn, không có lệnh start/stop.
 - **Khuyến nghị cuối:** **NOT READY**; event thật mới, downstream incident/notification/CSV, Browser UAT còn mở, Narrator và app-mediated VM lifecycle chưa hoàn thành.
+
+## Read-only transport snapshot — 2026-12-24 23:51 UTC
+
+- `WazuhSvc=Running`; host TCP/1514 fails, TCP/1515 succeeds; pinned SSH reports `wazuh-manager=active`.
+- Listener queue output reports 1514 Recv-Q 129 / Send-Q 128, with zero sockets in the filtered established and SYN-RECV counts; `wazuh-remoted` process exists. This is not a root-cause determination.
+- Awaiting a bounded guest-sudo read-only unit/socket/recent-log snapshot. No Manager restart, firewall or configuration change, key change, new event, database mutation, or VM operation occurred.

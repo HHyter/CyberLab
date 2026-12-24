@@ -747,3 +747,9 @@ Owner-run helper trước sửa trả `KEY_MATCH=BLOCKED reason=manager_key_read
 - UAT UI/API remain available on loopback at `http://127.0.0.1:5177/` and `http://127.0.0.1:8014/api/v1/health`. The current browser tab is at `/login`; no new authenticated assertion ran in this continuation. Owner sign-in is needed to resume Browser UAT.
 - The latest verified Agent transport remains disconnected with host TCP/1514 failing and TCP/1515 reachable. Do not interpret HMAC match as a heartbeat. No new production FIM event or policy change was made.
 - One host resource snapshot showed 5.69 GiB available RAM, 32% CPU load and 111.44 GiB free on D:. `CyberLab-Wazuh` was already running; no power operation occurred. M07–M14 remains **NOT READY**.
+
+## Agent transport read-only snapshot — 2026-12-24 23:51 UTC
+
+- Windows Agent service is Running; host-only TCP/1514 fails while TCP/1515 succeeds. Pinned guest SSH reports Manager service active.
+- Listener output shows TCP/1514 Recv-Q 129 / Send-Q 128; filtered established/SYN-RECV counts are zero and the remoted process exists. This is a diagnostic clue, not a proven cause.
+- A guest-sudo read-only snapshot of systemd, listener and filtered Manager log is pending. No operational state was modified.
