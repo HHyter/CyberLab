@@ -1,6 +1,6 @@
 # Báo cáo nghiệm thu cuối M00–M14
 
-**Ngày:** 2026-12-24 08:15 UTC
+**Ngày:** 2026-12-24 08:22 UTC
 **Khuyến nghị:** **NOT READY**
 **Owner acceptance:** M03 và M04–M06 giữ `ACCEPTED`; M07–M10 và M11–M14 vẫn `PENDING`. Báo cáo này không tự nghiệm thu milestone.
 
@@ -495,3 +495,8 @@ Current-source UAT is reachable on loopback `5175/8012`, health is HTTP 200 and 
 - At the time of verification, `feature/final-live-integration` HEAD `c3c1554585bb5749aedff3c0e16c90c517811dbd` matched origin; the report-only changes in this checkpoint are not yet committed. The only running VM is `CyberLab-Wazuh`; host-side TCP probes to 22, 1514 and 1515 pass.
 - Owner-provided Manager output confirms `jsonout_output=yes` and guest-root alert files are present. The current pinned SFTP reader still sees no file (`file_size=0`, `bytes_returned=0`, `source_missing=true`). The read-only cursor preflight is blocked; no cursor/database write, mount activation, or payload read occurred.
 - The history-skip decision and fresh genuine event remain live gates. M07–M14 remains **NOT READY**; event-backed Dashboard, Notification, Incident, Audit and CSV are **NOT RUN**. Narrator and app-mediated VM lifecycle are also **NOT RUN**. M03–M06 remain accepted and unchanged.
+
+## Isolated UAT runtime refresh — 2026-12-24 08:22 UTC
+
+- Guarded startup restored only the isolated UAT API/UI on `127.0.0.1:8014/5177`. The read-only target guard passed for `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, Alembic `20261221_03`, and non-superuser runtime; Collector was disabled. Health, login page and Vite API proxy returned HTTP 200.
+- No application assertion was repeated and no production data was touched. Previously recorded Browser PASS items stand as dated evidence; actual Narrator speech remains **NOT RUN**. The overall recommendation remains **NOT READY**.
