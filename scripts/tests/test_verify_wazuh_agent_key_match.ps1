@@ -27,7 +27,10 @@ if ($mutations.Count -gt 0) {
 foreach ($required in @(
     'RandomNumberGenerator', 'HMACSHA256', 'hmac.compare_digest',
     'StrictHostKeyChecking=yes', 'UserKnownHostsFile=', 'HostKeyAlias=cyberlab-wazuh',
-    '/var/ossec/etc/client.keys', "KEY_MATCH=PASS", "KEY_MATCH=FAIL"
+    '/var/ossec/etc/client.keys', "KEY_MATCH=PASS", "KEY_MATCH=FAIL",
+    'KEY_MATCH=BLOCKED reason=invalid_challenge',
+    'KEY_MATCH=BLOCKED reason=manager_key_read',
+    'base64.b64decode(sys.argv.pop(1))'
 )) {
     if (-not $source.Contains($required)) {
         throw "FAIL: the verifier is missing required safety or comparison behavior: $required."
@@ -46,10 +49,23 @@ if (Test-Path -LiteralPath $pythonPath -PathType Leaf) {
     if ($LASTEXITCODE -ne 0) {
         throw 'FAIL: embedded Manager verifier is not valid Python.'
     }
+
+    $fixtureSource = @'
+import sys
+if sys.argv[1:] != ["nonce", "proof", "001", "cyberlab-windows-host"]:
+    raise SystemExit(1)
+print("ARGV_OFFSET=PASS")
+'@
+    $fixtureBase64 = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($fixtureSource))
+    $fixtureOutput = & $pythonPath -c 'import base64,sys; exec(base64.b64decode(sys.argv.pop(1)))' `
+        $fixtureBase64 'nonce' 'proof' '001' 'cyberlab-windows-host'
+    if ($LASTEXITCODE -ne 0 -or $fixtureOutput -notcontains 'ARGV_OFFSET=PASS') {
+        throw 'FAIL: base64 transport did not preserve the verifier challenge argument positions.'
+    }
 }
 if (-not $source.Contains('Convert]::ToBase64String') -or
-    -not $source.Contains('base64.b64decode(sys.argv[1])')) {
+    -not $source.Contains('base64.b64decode(sys.argv.pop(1))')) {
     throw 'FAIL: embedded Manager verifier is not protected from remote shell quoting issues.'
 }
 
-Write-Output 'PASS: key-match verifier parses, base64-transports a fresh HMAC challenge over pinned SSH, emits only match status, requires Administrator, and contains no local/remote mutation command.'
+Write-Output 'PASS: key-match verifier parses, preserves base64 challenge arguments over pinned SSH, emits only match status or a safe blocked reason, requires Administrator, and contains no local/remote mutation command.'

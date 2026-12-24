@@ -1159,3 +1159,9 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - **PASS — kiểm tra runner:** `frontend/package.json` chỉ khai báo Node built-in `node --test`; không có Playwright/Cypress/Selenium dependency, test script hay package đã cài. Đây không phải browser end-to-end runner.
 - **NOT RUN:** Browser UAT trên source hiện tại. Lần trước CUA không kích hoạt được Chrome sau khi refresh handle; lượt này không cài dependency và không tạo browser session mới. Các UAT đã có evidence trước đó giữ nguyên trạng thái.
 - Môi trường UAT local vẫn đang listen trên port 5177/8014 theo kiểm tra host. Cần phiên browser tương tác hoạt động để hoàn tất assertions còn lại; M07–M14 vẫn **NOT READY**.
+
+### 2026-12-24 23:38 UTC — key-match Agent
+
+- **PASS — chẩn đoán/sửa:** owner-run verifier ban đầu báo `manager_key_read` do Base64 payload bị dùng nhầm làm nonce trước khi đọc Manager key. Đã sửa argv và tách lỗi `invalid_challenge`.
+- **PASS — regression và live HMAC:** `scripts/tests/test_verify_wazuh_agent_key_match.ps1` PASS; owner rerun helper đã sửa nhận `KEY_MATCH=PASS`, xác nhận ID/name/key khớp.
+- **BLOCKED — transport:** Agent vẫn disconnected; TCP/1514 fail, TCP/1515 pass. Key/registration không bị đổi. Cần đọc trạng thái daemon/listener/UFW/log với sudo để xác định transport failure; chưa restart service.

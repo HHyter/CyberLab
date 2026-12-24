@@ -1,6 +1,6 @@
 # Unified M07–M14 owner UAT checklist
 
-**Status:** PARTIAL, latest verified read-only continuation 2026-12-24 18:39 UTC. Production cursor remains healthy at EOF; the Wazuh Manager VM is running, but host TCP/1514 fails and Agent 001 is disconnected. UAT services are listening on loopback; no browser assertions ran in this refresh because there is no installed browser E2E runner and the prior CUA activation failed. Narrator and app-mediated VM lifecycle remain open. Details below include historical evidence; the latest Agent transport and Browser runner sections supersede older snapshots.
+**Status:** PARTIAL, latest verified continuation 2026-12-24 23:38 UTC. Production cursor remains healthy at EOF; the Wazuh Manager VM is running, but host TCP/1514 fails and Agent 001 is disconnected. Live HMAC match now PASS after the helper argv fix; no key/registration change was needed. UAT services listen on loopback; no browser assertions ran because no browser E2E runner is installed and prior CUA activation failed. Narrator and app-mediated VM lifecycle remain open. Latest sections below supersede older snapshots.
 
 **UAT runtime refresh:** isolated API/UI on loopback `8014/5177` were restored after read-only port checks found them stopped. Startup verified `cyberlab_test/m12_test_164f760d21a644baa506437ee4b6ab8a`, Alembic `20261221_03`, non-superuser runtime and read-only DB guard; Collector was explicitly disabled. Health, login page and API proxy returned 200. No production DB or prior UAT acceptance data was changed.
 
@@ -735,3 +735,7 @@ Kiểm tra TCP qua host-only: port 1515 PASS, port 1514 FAIL. `WazuhSvc` chạy 
 ## Browser UAT runner check
 
 `frontend/package.json` chỉ dùng Node built-in `node --test`; không có Playwright/Cypress/Selenium hoặc browser test runner đã cài. CUA Chrome activation thất bại ở lần thử trước, nên lượt này không có browser assertions mới. Không cài dependency. UAT server vẫn chạy, nhưng các assertion mới chỉ được đánh dấu đạt sau khi trình duyệt tương tác thực sự xác minh chúng.
+
+## Verifier HMAC và kết quả live — 2026-12-24 23:38 UTC
+
+Owner-run helper trước sửa trả `KEY_MATCH=BLOCKED reason=manager_key_read`. Lỗi thực tế là sai vị trí argv: Base64 source bị đọc như nonce và verifier dừng trước khi đọc key file. Helper đã sửa; regression test vị trí đối số **PASS**. Owner chạy lại và nhận **`KEY_MATCH=PASS`**, xác nhận key khớp. Agent vẫn disconnected do lỗi transport TCP/1514; không gửi key/mật khẩu.

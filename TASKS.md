@@ -1022,3 +1022,11 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 
 - [x] Xác minh `frontend/package.json`: `npm test` chạy Node built-in tests, không phải browser E2E; không có Playwright/Cypress/Selenium dependency hoặc package cài sẵn.
 - [ ] **NOT RUN:** Browser UAT trên source hiện tại. CUA activation đã lỗi ở lần trước; chưa tạo browser run mới và không cài thêm dependency. Chạy lại khi browser automation/session tương tác dùng được; giữ nguyên các assertion đã PASS trước đây.
+
+### Hồi quy trình xác minh key Agent — 2026-12-24 23:34 UTC
+
+- [x] Nguyên nhân gốc: mã verifier Base64 chiếm `sys.argv[1]`; remote code dùng nhầm làm HMAC nonce và phân loại lỗi đối số thành `manager_key_read` trước khi đọc `client.keys`.
+- [x] Sửa truyền argv bằng `sys.argv.pop(1)` và trả trạng thái riêng `invalid_challenge`.
+- [x] Regression fixture xác minh nonce, proof, Agent ID và name đến đúng vị trí; targeted PowerShell test **PASS**.
+- [x] Owner rerun helper sau fix: `KEY_MATCH=PASS`, xác nhận Agent ID/name/key khớp Manager record; không thay key/registration.
+- [ ] **BLOCKED:** Agent vẫn disconnected, TCP/1514 fail. Cần chẩn đoán trạng thái daemon/listener/UFW/log với sudo; chưa restart service.

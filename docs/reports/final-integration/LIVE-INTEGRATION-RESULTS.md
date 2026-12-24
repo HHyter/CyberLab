@@ -1,8 +1,15 @@
 # Kết quả tích hợp hạ tầng live
 
-## Tóm tắt trạng thái mới nhất — 2026-12-24 18:39 UTC
+## Tóm tắt trạng thái mới nhất — 2026-12-24 23:38 UTC
 
-M07–M14 vẫn **NOT READY**. Production DB không đổi revision và không có ghi mới trong lượt này; cursor vẫn ở EOF. Wazuh Manager VM đang chạy, nhưng Windows Agent 001 disconnected và TCP/1514 từ host thất bại dù TCP/1515 kết nối được. Browser UAT source hiện tại chưa chạy do không có E2E runner cài sẵn và CUA Chrome activation đã lỗi ở lượt trước. Không restart, chỉnh Wazuh, mở policy, tạo event, thao tác VM hay đổi database.
+M07–M14 vẫn **NOT READY**. Production DB không đổi revision và cursor vẫn ở EOF. Agent 001 disconnected; TCP/1514 từ host thất bại dù TCP/1515 kết nối được. Helper argv đã sửa, regression PASS và live `KEY_MATCH=PASS`; Agent key khớp nhưng transport chưa hoạt động. Browser UAT source hiện tại chưa chạy do thiếu E2E runner và CUA Chrome activation lỗi ở lượt trước. Không restart, chỉnh Wazuh, mở policy, tạo event, thao tác VM hay đổi database.
+
+## Sửa lỗi verifier key Agent — 2026-12-24 23:34 UTC
+
+- Owner chạy verifier và nhận `KEY_MATCH=BLOCKED reason=manager_key_read`. Rà soát source chứng minh remote wrapper đưa Base64 source ở `sys.argv[1]`, trong khi embedded verifier đọc vị trí này như nonce. `bytes.fromhex` thất bại trước khi đọc `/var/ossec/etc/client.keys`; thông báo cũ gán nhầm nguyên nhân.
+- Đã sửa transport để bỏ Base64 argv trước `exec`, kiểm tra kích thước challenge và tách lỗi input khỏi lỗi đọc key. Regression fixture xác nhận nonce/proof/ID/name đến đúng vị trí: **PASS**.
+- Owner đã chạy lại helper sau fix và nhận **`KEY_MATCH=PASS`**: local Agent ID/name/key khớp Manager record. Không thay key hoặc registration.
+- Agent vẫn disconnected; TCP/1514 chưa kết nối được, trong khi TCP/1515 reachable. Cần chẩn đoán Manager daemon/socket/UFW/log bằng sudo; không restart hoặc chỉnh cấu hình trước khi có kết quả.
 
 ### Owner SFTP diagnostic and browser focus correction — 2026-12-24 09:02 UTC
 

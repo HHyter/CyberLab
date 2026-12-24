@@ -814,3 +814,13 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 ### 2026-12-24 — rà soát runner Browser UAT
 
 - Xác nhận frontend chỉ có Node built-in tests, không có browser E2E runner hoặc dependency Playwright/Cypress/Selenium. Không cài package; Browser UAT hiện tại chưa chạy lại do CUA Chrome activation lỗi ở lần trước.
+
+### 2026-12-24 23:34 UTC — sửa helper HMAC Agent
+
+- Kết quả owner `KEY_MATCH=BLOCKED reason=manager_key_read` bắt nguồn từ lỗi argv của helper: script Python được truyền base64 nhưng verifier dùng nhầm base64 làm nonce, thất bại trước khi đọc `client.keys`; thông báo cũ phân loại quá rộng.
+- Đã sửa wrapper loại payload base64 khỏi `sys.argv`, tách lỗi challenge khỏi lỗi đọc key, và thêm regression test kiểm tra vị trí đối số. Targeted test PASS; chưa có kết quả live HMAC mới sau sửa.
+
+### 2026-12-24 23:38 UTC — xác minh live HMAC
+
+- Owner chạy lại helper đã sửa; `KEY_MATCH=PASS` xác nhận Windows Agent 001/name/key khớp với Manager record. Không cần đổi key hoặc enrollment.
+- Wazuh API vẫn báo Agent disconnected; host TCP/1514 thất bại, TCP/1515 kết nối được. Tiếp tục chẩn đoán chỉ đọc trạng thái `wazuh-remoted`, socket, UFW và log bằng sudo; chưa restart hoặc sửa cấu hình.

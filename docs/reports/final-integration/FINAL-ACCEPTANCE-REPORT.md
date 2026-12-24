@@ -1,6 +1,6 @@
 # Báo cáo nghiệm thu cuối M00–M14
 
-**Ngày cập nhật:** 2026-12-24 18:39 UTC
+**Ngày cập nhật:** 2026-12-24 23:38 UTC
 **Khuyến nghị:** **NOT READY**
 **Owner acceptance:** M03 và M04–M06 giữ `ACCEPTED`; M07–M10 và M11–M14 vẫn `PENDING`. Báo cáo này không tự nghiệm thu milestone.
 
@@ -587,3 +587,10 @@ Current-source UAT is reachable on loopback `5175/8012`, health is HTTP 200 and 
 - Kiểm tra `frontend/package.json` xác nhận test hiện có dùng Node built-in runner; không có dependency/script Playwright, Cypress hoặc Selenium. Browser runner chưa được cài.
 - **NOT RUN:** Browser UAT trên source hiện tại. CUA activation thất bại ở lượt trước; không tạo test session mới và không cài package. UAT API/UI process đang listen không chứng minh tương tác trình duyệt đạt.
 - Giữ nguyên các Browser UAT PASS đã có evidence trước đó. Các assertion mới còn thiếu chưa được nghiệm thu.
+
+## Đính chính verifier HMAC Agent
+
+- Kết quả `KEY_MATCH=BLOCKED reason=manager_key_read` do lệch argv trong helper: Base64 payload đến verifier như nonce, khiến validation thất bại trước khi đọc Manager `client.keys`. Đây không phải bằng chứng file bị từ chối đọc hoặc key mismatch.
+- Helper hiện bỏ transport payload khỏi `sys.argv` trước khi chạy verifier và báo riêng challenge không hợp lệ. Targeted regression test **PASS**.
+- **PASS:** owner chạy lại helper đã sửa và nhận `KEY_MATCH=PASS`; Agent ID/name/key khớp Manager record. Không thay key hoặc registration.
+- **BLOCKED:** Agent vẫn disconnected và TCP/1514 thất bại. Cần sudo guest để xem trạng thái `wazuh-remoted`, socket, UFW và log; chưa restart/chỉnh dịch vụ.
