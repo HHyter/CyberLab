@@ -2,7 +2,15 @@
 
 - [x] Kiểm tra accessibility tree và label association cho login UAT; password input là `type=password` và required.
 - [x] Kiểm tra Tab / Shift+Tab focus order trong login form, không gửi credentials hoặc submit form.
-- [ ] Xác minh visible focus ring và Narrator speech bằng owner observation; các browser acceptance khác đã PASS không chạy lại.
+- [x] Sửa và xác minh visible focus ring trên login: contrast 7.37:1 với nền trắng; frontend test 62/62, lint và build PASS sau sửa.
+- [ ] Xác minh Narrator speech bằng owner observation; không suy ra kết quả từ accessibility tree hoặc focus-ring test.
+
+## Wazuh SFTP owner diagnostic — 2026-12-24 09:02 UTC
+
+- [x] Ghi nhận output chỉ đọc: bind mount `disabled`/`inactive`, `not-mounted`; Manager file size 18,852,518 bytes, mode `640`, owner/group `wazuh:wazuh`.
+- [x] Xác nhận trong vùng restricted SFTP directory traversal PASS nhưng `alerts.json` missing/file read FAIL.
+- [ ] Không start mount hoặc collector khi source vẫn chưa sẵn sàng và chưa duyệt history-skip; khi được phê duyệt, chạy lại source identity/EOF preflight trước mọi write.
+- [ ] Hoàn tất alert-backed production chain, Narrator, app-mediated VM lifecycle và owner acceptance. Không mở M15.
 
 ## Cursor recovery và live source recheck — 2026-12-24 08:42 UTC
 

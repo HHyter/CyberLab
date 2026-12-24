@@ -1,8 +1,15 @@
 # Browser UAT — tiến độ và evidence
 
-**Cập nhật:** 2026-12-24 08:55 UTC
+**Cập nhật:** 2026-12-24 09:02 UTC
 
 **Trạng thái:** IN PROGRESS; chưa phải nghiệm thu owner. Current-source isolated UAT UI/API at `127.0.0.1:5177/8014` return HTTP 200; the UAT database target/schema is `cyberlab_test` / `m12_test_164f760d21a644baa506437ee4b6ab8a` at revision `20261221_03`, with workers/Collector disabled. Existing role, dialog, CSV, simulation, keyboard and responsive PASS evidence is retained without repetition. A current-source Admin login/Dashboard and keyboard navigation to the Roles matrix also passed. Actual Narrator speech remains NOT RUN.
+
+## Focus indicator correction — 2026-12-24 09:02 UTC
+
+- **PASS — visible keyboard focus:** the previous login smoke had left visual contrast unverified. A direct browser check found the old translucent focus color at about 1.99:1 against white; it was replaced by the solid `#244eb7` indicator in `frontend/src/styles/accessibility.css`. The CSS is imported after the workflow styles in `frontend/src/App.jsx`.
+- In the isolated UAT login at `http://127.0.0.1:5177/login`, Tab moved focus to Sign in. The live DOM reported `outline-color: rgb(36, 78, 183)`, solid style and a visible 2.4 CSS-pixel computed width. The calculated contrast against white is **7.37:1**. The screenshot showed the ring around the focused button.
+- After the CSS correction: `npm.cmd test` **62/62 PASS**, `npm.cmd run lint` **PASS**, and `npm.cmd run build` **PASS**. No credentials were entered, no form submitted, and no UAT or production DB write occurred.
+- **NOT RUN:** actual Narrator speech/announcements. This check verified the login button on the current UAT source; it does not claim owner acceptance or spoken screen-reader conformance.
 
 ## Current-source login accessibility smoke — 2026-12-24 08:55 UTC
 

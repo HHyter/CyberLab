@@ -1,0 +1,14 @@
+/* Keep keyboard focus indicators distinct from light and dark surfaces. */
+button:focus-visible,
+.slice-stat-button:focus-visible,
+.slice-link:focus-visible,
+.slice-button:focus-visible,
+.slice-primary:focus-visible {
+  outline: 3px solid #244eb7;
+  outline-offset: 2px;
+}
+
+.sidebar button:focus-visible,
+.slice-sidebar button:focus-visible {
+  outline-color: #dbe7ff;
+}

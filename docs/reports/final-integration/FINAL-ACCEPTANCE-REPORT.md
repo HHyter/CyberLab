@@ -1,8 +1,14 @@
 # Báo cáo nghiệm thu cuối M00–M14
 
-**Ngày:** 2026-12-24 08:55 UTC
+**Ngày:** 2026-12-24 09:02 UTC
 **Khuyến nghị:** **NOT READY**
 **Owner acceptance:** M03 và M04–M06 giữ `ACCEPTED`; M07–M10 và M11–M14 vẫn `PENDING`. Báo cáo này không tự nghiệm thu milestone.
+
+## Current correction — 2026-12-24 09:02 UTC
+
+- Isolated UAT keyboard focus is now **PASS**: the previous translucent outline was replaced with a solid `#244eb7` ring; live computed contrast against white is **7.37:1**. Frontend test **62/62**, lint and build passed after the change.
+- Owner's latest read-only guest output confirms the SFTP bind mount is `disabled`/`inactive` and unmounted. Manager `alerts.json` metadata reports 18,852,518 bytes, but the restricted SFTP tree cannot read it. No mount or production mutation was performed.
+- Narrator spoken output, production alert-backed downstream assertions and app-mediated live VM lifecycle remain NOT RUN/BLOCKED. Final recommendation remains **NOT READY**.
 
 ## Browser login accessibility — 2026-12-24 08:55 UTC
 

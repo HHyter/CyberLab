@@ -1,5 +1,12 @@
 # Kết quả tích hợp hạ tầng live
 
+### Owner SFTP diagnostic and browser focus correction — 2026-12-24 09:02 UTC
+
+- **PASS — owner-provided read-only guest evidence:** the alert bind-mount unit is `disabled` and `inactive`; `mount=not-mounted`. Manager-side source metadata reports `alerts.json` at **18,852,518 bytes**, mode `640`, owner/group `wazuh:wazuh`. The restricted SFTP view reports the file missing; directory traversal passes but file read fails.
+- **BLOCKED — source visibility:** the Collector cannot read the existing Manager alert history through its restricted SFTP view. No mount, Collector, cursor, policy or database state was changed from this diagnostic. A source-visible identity/EOF preflight and the owner-approved history-skip decision are required before an apply or new event.
+- **PASS — isolated UAT focus indicator:** current `cyberlab_test` login keyboard focus is visible with solid `rgb(36, 78, 183)` outline; calculated white-background contrast **7.37:1**. Frontend test 62/62, lint and build passed after the CSS change. This does not imply Narrator speech PASS.
+- **NOT RUN:** actual Narrator speech; alert-backed production Dashboard/Notification/Incident/Audit/CSV; app-mediated live VM lifecycle. M07–M14 remains **NOT READY** and not owner-accepted.
+
 ### Cursor recovery guard và owner Manager output — 2026-12-24 08:42 UTC
 
 - **PASS — Manager-side evidence:** ảnh owner gửi cho thấy các Manager process cần thiết đang chạy, `jsonout_output=yes`, `log_alert_level=3`; `alerts.json` và `alerts.log` tồn tại. Không hiển thị hoặc đọc raw alert payload trong lần này.

@@ -1,3 +1,9 @@
+## Focus indicator correction and SFTP owner evidence — 2026-12-24 09:02 UTC
+
+- Browser UAT on the isolated `cyberlab_test` runtime verified visible keyboard focus on the Sign in button. Replaced the old translucent outline with solid `#244eb7`; measured contrast against white is **7.37:1**. Frontend tests **62/62 PASS**, lint **PASS**, build **PASS** after the change. No form or database write occurred.
+- Owner's latest read-only Ubuntu output confirms the alerts bind mount unit remains `disabled`/`inactive` and `not-mounted`. Manager source metadata is **18,852,518 bytes**, mode `640`, owner/group `wazuh:wazuh`; the restricted SFTP tree has no `alerts.json`. Directory traversal passes, but file read fails. No mount or data was changed.
+- Production event ingestion remains blocked by source visibility and the pending one-time history-skip decision. Narrator speech and app-mediated VM lifecycle remain NOT RUN; M07–M14 remains NOT READY.
+
 ## Browser login accessibility smoke — 2026-12-24 08:55 UTC
 
 - Opened isolated UAT login at `127.0.0.1:5177/login` in a temporary in-app browser tab. UAT remains on `cyberlab_test`; no production tab or DB was touched.

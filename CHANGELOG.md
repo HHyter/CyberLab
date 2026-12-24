@@ -1,3 +1,9 @@
+## Browser focus contrast and Wazuh source diagnostic — 2026-12-24
+
+- Replaced the translucent keyboard focus outline with a solid high-contrast indicator and verified the live UAT Sign in button at 7.37:1 against white. Frontend tests 62/62, lint and production build passed after the CSS change.
+- Recorded the owner's read-only guest output: the SFTP bind mount remains disabled/inactive and unmounted; the 18,852,518-byte Manager alerts file is absent from the restricted SFTP view. No source payload, database, mount, policy or Collector state was changed.
+- Narrator speech, production event-chain acceptance and app-mediated VM lifecycle remain open; M07–M14 remains NOT READY.
+
 ## Browser UAT login accessibility — 2026-12-24
 
 - Verified the isolated UAT sign-in page's accessible labels, password input semantics and forward/reverse keyboard focus order without submitting credentials.

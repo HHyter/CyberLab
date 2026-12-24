@@ -30,6 +30,7 @@ import NotificationCenter from './features/notifications/NotificationCenter.jsx'
 import './styles/vertical-slice.css';
 import './styles/security.css';
 import './styles/workflows.css';
+import './styles/accessibility.css';
 
 const NAV = [
   { id: 'dashboard', path: '/dashboard', label: 'Overview', icon: LayoutDashboard, permission: 'inventory:read' },
