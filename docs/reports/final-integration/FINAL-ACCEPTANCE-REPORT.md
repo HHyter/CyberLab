@@ -1,6 +1,6 @@
 # Báo cáo nghiệm thu cuối M00–M14
 
-**Ngày:** 2026-12-24 15:26 UTC
+**Ngày:** 2026-12-24 17:24 UTC
 **Khuyến nghị:** **NOT READY**
 **Owner acceptance:** M03 và M04–M06 giữ `ACCEPTED`; M07–M10 và M11–M14 vẫn `PENDING`. Báo cáo này không tự nghiệm thu milestone.
 
@@ -532,3 +532,13 @@ Current-source UAT is reachable on loopback `5175/8012`, health is HTTP 200 and 
 - Guarded startup restored production UI/API on loopback `5173/8000`, with VM job, inventory, Wazuh Collector and metrics workers disabled by process-only overrides. Health/UI return 200 and OpenAPI has 78 paths. No migration was run.
 - Read-only production DB checks confirm `cyberlab/public`, `cyberlab_app`, loopback, revision `20261221_03`, 0 Wazuh alerts/linked incidents/linked notifications, and checkpoint `sftp-v3:source-not-created` at offset/file-size 0 with `degraded/source_unavailable`, last updated at 06:30 UTC. The current direct SFTP metadata probe succeeds but cannot see the file in the restricted view; the Collector is disabled in the current process, so the checkpoint error is stored historical state. No database row was changed.
 - The read-only Manager API reports two active agents. SFTP visibility, approved history-skip baseline, a fresh genuine event, downstream event-backed UI checks, Narrator speech and app-mediated VM lifecycle remain incomplete. M07–M14 remains **NOT READY**.
+
+## Tiếp tục live integration — 2026-12-24 17:24 UTC
+
+- **PASS — Windows Agent chẩn đoán chỉ đọc:** wrapper elevated báo `WazuhSvc=Running`, state file tồn tại, `client.keys` dài 106 byte, Agent 4.14.11; XML/config và FIM scope đều PASS. Nội dung key không được đọc/in ra, không restart service hoặc đổi cấu hình. Manager API vẫn báo Agent ID 001 disconnected.
+- **PENDING — đối chiếu key:** helper HMAC ban đầu gặp lỗi quote trước khi đọc key Manager. Đã sửa và xác minh lệnh SSH bằng file công khai cùng ID giả; chưa chạy đối chiếu key thật. Không bật force, xóa registration hoặc enroll lại Agent.
+- **PASS — UAT cô lập:** database guard chỉ đọc xác nhận `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, Alembic `20261221_03`, runtime không-superuser; Collector/jobs/metrics tắt. UI/API trên loopback `5177/8014` trả HTTP 200.
+- **BLOCKED — Browser:** Computer Use không kích hoạt được cửa sổ Chrome sau một lần refresh/retry; không điều hướng, đăng nhập hoặc gửi thao tác. Assertion UAT mới và Narrator chưa thực hiện trong lượt này. Các PASS Browser cũ vẫn là bằng chứng có ngày, không được mở rộng thành kiểm thử mới.
+- **PASS — production read-only:** PostgreSQL ở `cyberlab/public`, runtime `cyberlab_app`; 347 alert, 0 incident, 0 notification và 0 policy bật. Cursor khỏe/no-gap, `initial_history_skipped=true`, offset 19,218,693; source size 19,222,528. Phần đuôi 3,835 byte chưa phải JSON hoàn chỉnh. Không sửa DB/source/cursor, không tạo marker.
+- **Còn mở:** heartbeat Wazuh Agent; tail source chưa hoàn chỉnh và event thật mới; kiểm tra incident/notification sau event; Narrator; lifecycle VM qua app với VM/action được owner chọn; các assertion Browser tương tác; nghiệm thu M07–M14. Không mở M15.
+- **Khuyến nghị cuối:** **NOT READY**; không tự nghiệm thu.
