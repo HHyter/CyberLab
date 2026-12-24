@@ -340,3 +340,9 @@ Owner-run elevated diagnostics found repeated host-only duplicate-IP enrollment 
 - **PASS — responsive login at 390px:** viewport was temporarily set to 390×844. `documentElement.scrollWidth` and `clientWidth` were both 390, so no horizontal overflow was observed. Viewport was reset afterward.
 - **PASS — browser console:** no console errors were returned for the login page.
 - **NOT RUN — authenticated routes, role workflows, dialogs, notifications, CSV, simulations and Narrator:** no credentials were entered in this pass; these assertions remain separate. The browser tab is left at the UAT login page for owner continuation.
+
+## UAT health and anonymous protected-route check — 2026-12-24 17:56 UTC
+
+- **PASS — availability:** production API health at `127.0.0.1:8000`, UAT API health at `127.0.0.1:8014`, and UAT UI at `127.0.0.1:5177` each returned HTTP 200. All checked listeners are loopback-bound.
+- **PASS — anonymous authorization:** unauthenticated `GET /api/v1/users?page=1&page_size=20` on the UAT API returned HTTP 401. No cookie, credentials, database write or test fixture was sent.
+- **NOT RUN:** authenticated role workflows and interactive assertions remain NOT RUN; HTTP 401 proves only the anonymous boundary, not each role's permissions.

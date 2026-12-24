@@ -779,6 +779,35 @@ def test_collector_batch_deduplicates_atomically_and_quarantines_bad_lines(m07_e
         assert not hasattr(quarantined, "raw_payload")
         assert session.scalar(select(func.count()).select_from(SecurityAlert).where(SecurityAlert.manager_key == manager_key)) == 1
 
+    nul_start = malformed.next_offset
+    nul_tail = parse_json_lines(b"\x00" * 3_835, start_offset=nul_start)
+    with m07_environment.factory() as session:
+        result = persist_collector_batch(
+            session,
+            manager_key=manager_key,
+            expected_generation=source_generation,
+            expected_offset=nul_start,
+            source_generation=source_generation,
+            file_size=nul_tail.next_offset,
+            parse_result=nul_tail,
+            gap_detected=False,
+        )
+        assert result == {"alerts": 0, "quarantined": 1, "incidents": 0}
+        nul_quarantine = session.scalar(
+            select(SecurityQuarantine).where(
+                SecurityQuarantine.manager_key == manager_key,
+                SecurityQuarantine.reason == "nul_byte_in_record",
+            )
+        )
+        assert nul_quarantine is not None
+        assert (nul_quarantine.offset_start, nul_quarantine.offset_end) == (nul_start, nul_start + 3_835)
+        checkpoint = session.get(SecurityCheckpoint, manager_key)
+        assert checkpoint is not None and checkpoint.byte_offset == nul_start + 3_835
+        assert checkpoint.pending_line_bytes == 0 and checkpoint.pending_line_start is None
+        assert session.scalar(
+            select(func.count()).select_from(SecurityAlert).where(SecurityAlert.manager_key == manager_key)
+        ) == 1
+
 
 def test_collector_transaction_rolls_back_alert_and_cursor_together(m07_environment: M07Environment) -> None:
     manager_key = f"test-rollback-{uuid4().hex[:8]}"

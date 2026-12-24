@@ -97,6 +97,36 @@ def test_partial_and_finalized_truncated_lines_are_distinguished() -> None:
     assert [item.reason for item in finalized.quarantined] == ["truncated_line_at_rotation"]
 
 
+def test_unterminated_nul_tail_is_quarantined_without_modifying_source() -> None:
+    start_offset = 19_218_693
+    raw = b"\x00" * 3_835
+
+    result = parse_json_lines(raw, start_offset=start_offset)
+
+    assert not result.records
+    assert len(result.quarantined) == 1
+    item = result.quarantined[0]
+    assert item.reason == "nul_byte_in_record"
+    assert (item.offset_start, item.offset_end) == (start_offset, start_offset + len(raw))
+    assert item.digest_sha256 == hashlib.sha256(raw).hexdigest()
+    assert result.next_offset == start_offset + len(raw)
+    assert not result.discard_until_newline
+    assert result.pending_line_start is None
+    assert result.pending_line_bytes == 0
+    assert result.pending_line_digest is None
+
+
+def test_unterminated_valid_json_remains_pending() -> None:
+    raw = b'{"id":"partial-record"'
+
+    result = parse_json_lines(raw, start_offset=40)
+
+    assert not result.records
+    assert not result.quarantined
+    assert result.next_offset == 40
+    assert result.pending_line_start is None
+
+
 @pytest.mark.parametrize(
     ("level", "expected"),
     [(0, "low"), (4, "low"), (5, "medium"), (7, "medium"), (8, "high"), (11, "high"), (12, "critical"), (15, "critical"), (16, "unknown"), (None, "unknown")],

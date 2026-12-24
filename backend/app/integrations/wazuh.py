@@ -586,6 +586,28 @@ def parse_json_lines(
                     next_offset = start_offset + len(data)
                 cursor = len(data)
                 break
+            # A raw NUL byte cannot occur in a valid JSON text. Unlike an
+            # ordinary short tail, it cannot become a valid record by waiting
+            # for more bytes, so quarantine its metadata and advance past the
+            # observed bytes without modifying the source file.
+            if b"\x00" in tail:
+                previous = bytes.fromhex(pending_digest) if pending_digest else b""
+                digest = hashlib.sha256(previous + tail).hexdigest()
+                quarantined.append(
+                    QuarantinedLine(
+                        pending_start if pending_start is not None else next_offset,
+                        start_offset + len(data),
+                        digest,
+                        "nul_byte_in_record",
+                    )
+                )
+                next_offset = start_offset + len(data)
+                discard = False
+                pending_digest = None
+                pending_bytes = 0
+                pending_start = None
+                cursor = len(data)
+                break
             if len(tail) > max_line_bytes:
                 discard = True
                 pending_start = next_offset
