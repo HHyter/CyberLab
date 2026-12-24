@@ -299,3 +299,15 @@ The current-source UI responds at `http://127.0.0.1:5175/` (HTTP 200); its API a
 
 - Production and guarded UAT UI roots returned HTTP 200; backend `/api/v1/health` returned HTTP 200 on ports 8000 and 8014.
 - No Chrome window existed. A new Chrome window showed the locked Windows desktop; computer interaction stopped without opening a UAT URL, using credentials, or changing app state. No new Browser UAT assertions were run. The owner must unlock the desktop before interactive UAT can resume.
+
+## Live runtime refresh — 2026-12-24 15:45 UTC
+
+- **PASS — availability only:** production `/login` and API `/api/v1/health` return HTTP 200 on the loopback frontend/backend. The production Wazuh Manager API reports two active agents. The Collector is safely paused pending read-only SFTP source verification.
+- **NOT RUN — authenticated production Browser UAT:** no current Admin session was used, and no alert page or CSV export was inspected in a browser during this refresh. Existing database evidence for alerts 145/146 does not by itself prove browser rendering or export behavior.
+- The single existing policy remains disabled because its minimum-rule-level scope is global. Incident/notification effects, Narrator speech and app-mediated VM lifecycle remain **NOT RUN**; no owner acceptance is implied.
+
+## Wazuh event availability refresh — 2026-12-24 16:05 UTC
+
+- **PASS — production data is available for review:** the guarded Collector resumed from the existing no-gap cursor. PostgreSQL contains 347 alerts; the previously verified genuine FIM alerts 145/146 remain present. No authenticated browser session or CSV export was exercised in this refresh.
+- **BLOCKED — source tail:** 3,835 bytes at the current Wazuh file tail have no newline and do not parse as a complete JSON object; no source or cursor repair was made. Use existing alerts 145/146 for the browser assertion and do not create another marker until the tail is safely handled.
+- **NOT RUN:** authenticated alert details/CSV, incident/notification effects, Narrator speech and lifecycle. The global policy remains disabled; no simulated or manually inserted live evidence was used.

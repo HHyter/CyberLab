@@ -731,3 +731,21 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 - Verified the owner-activated alert bind mount is read-only, then applied the guarded production EOF baseline after the approved history-skip decision. Existing source history was skipped; no alert file was modified or deleted.
 - The already-approved benign FIM marker produced real alerts 145 and 146 in production. The read-only snapshot shows 305 alert rows, no incidents or notifications, one disabled policy, and a no-gap cursor at its latest observed EOF.
 - Production API/UI remain HTTP 200. The Manager VM is now stopped and one host sample was below the 4 GiB guest-start gate; the Collector is degraded on unavailable source. Downstream authenticated browser, incident/notification, Narrator and VM lifecycle acceptance remain open. No migration, M15, merge or owner acceptance occurred.
+
+### 2026-12-24 15:45 UTC — Collector paused for safe source verification
+
+- Started the dedicated Wazuh VM and confirmed the TLS-verified Manager API sees two active agents. The Manager remains on the installed 4.14.11 release.
+- Used the guarded production helper to pause the Wazuh Collector and restart only the tracked backend. The database guard and backend health passed; the frontend was not restarted.
+- Read-only production verification still shows 305 alerts, zero incidents/notifications, and the already-applied no-gap EOF cursor at 19,178,701 bytes. No cursor, alert, migration, network, or VM data was changed.
+- The post-reboot SFTP bind mount is inactive and needs an interactive sudo start before source/cursor verification can continue. No scoped auto-incident policy exists; downstream policy effects remain untested.
+
+### 2026-12-24 15:55 UTC — Wazuh guest recovery
+
+- Restarted only the exact `CyberLab-Wazuh` guest after a read-only inventory showed it had stopped. Pinned SSH, Manager service, API and both active agent states now pass.
+- Confirmed the SFTP bind mount remains inactive after boot. Production Collector remains paused; production alerts/cursor were rechecked read-only and unchanged. Owner sudo is still required to start the previously approved read-only mount.
+
+### 2026-12-24 16:05 UTC — guarded Wazuh Collector resume
+
+- Owner started the existing SFTP bind mount; the unit is active with a read-only filesystem. Read-only source identity and cursor offset match, so the previously applied baseline was reused without `--apply`.
+- Re-enabled the production Collector through the DB-guarded restart helper. It processed 39,992 bytes after the baseline and added 42 alerts; checkpoint is healthy/no-gap, with 305 earlier alerts preserved and 347 total. No incident or notification was created; policy remains disabled.
+- The 3,835-byte source tail after the last complete record has no newline and is not a complete JSON object. It remains untouched; the cursor is held at the last complete record while Browser UAT proceeds using existing genuine FIM alerts 145/146.

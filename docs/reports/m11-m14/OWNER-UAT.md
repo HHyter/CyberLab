@@ -616,3 +616,33 @@ Replace the three quoted placeholders with the local repository path and already
 - Read-only DB verification found one disabled policy, zero incidents and zero notifications. Do not enable the global minimum-level policy: it cannot target a single agent/rule and could create incidents for unrelated alerts. No incident or notification should be created manually or by direct SQL as a substitute for this acceptance evidence.
 - Narrator speech and app-mediated VM lifecycle remain NOT RUN. The Wazuh Manager VM is currently stopped. One host sample found 3.35 GiB available, below the active 4 GiB guest-start gate; no VM start was attempted. When the owner has restored at least 4 GiB available and the approved exact VM is ready, report that fact before the guest check continues. Do not start or change any other VM.
 - Current checkpoint: no source gap; the initial history was intentionally skipped. Collector is configured enabled, but it is degraded while the Manager guest is unavailable. No migration or production history import is needed or authorized.
+
+## Current owner UAT continuation — 2026-12-24 15:45 UTC
+
+- **PASS — Manager and host Agent:** pinned SSH and CA-verified Manager API identify Manager 4.14.11 and two active agents. The dedicated Wazuh guest is running.
+- **PASS — Collector safely paused:** the guarded production helper verified `cyberlab/public` / `cyberlab_app` / loopback, set only the local ignored Collector flag to false, restarted only the tracked backend, and confirmed health. The frontend was not restarted.
+- **PASS — existing production data:** read-only query shows 305 security alerts, no incidents or notifications, and the existing EOF cursor at 19,178,701 bytes with `initial_history_skipped=true` and no gap. Do not apply another cursor baseline.
+- **OWNER ACTION — restart the already-approved read-only source mount:** after guest restart the unit is disabled/inactive. In a regular host PowerShell, use the exact `ssh.exe` command below; SSH uses the pinned host key, and Ubuntu will prompt locally for sudo. Expected output is `ActiveState=active`, followed by `findmnt` options containing `ro`. This starts only the existing bind mount and verifies it; it does not start the Collector or change the source file.
+
+```powershell
+$key = Join-Path $env:USERPROFILE '.ssh\cyberlab-wazuh-admin-ed25519'
+$knownHosts = Join-Path $env:USERPROFILE '.ssh\known_hosts.cyberlab-wazuh'
+ssh.exe -i $key -o IdentitiesOnly=yes -o "UserKnownHostsFile=$knownHosts" -o HostKeyAlias=cyberlab-wazuh -o StrictHostKeyChecking=yes -tt <GUEST_SSH_USER>@<WAZUH_MANAGER_HOST_ONLY_IP> "sudo /bin/systemctl start 'var-lib-cyberlab\x2dwazuh\x2dsftp-var-ossec-logs-alerts.mount' && sudo /bin/systemctl show 'var-lib-cyberlab\x2dwazuh\x2dsftp-var-ossec-logs-alerts.mount' -p ActiveState -p UnitFileState --no-pager && sudo /usr/bin/findmnt -no TARGET,SOURCE,FSTYPE,OPTIONS --target /var/lib/cyberlab-wazuh-sftp/var/ossec/logs/alerts"
+```
+
+- Once the output is available, the next steps are a read-only SFTP/source-generation and existing-cursor comparison, then a guarded Collector restart. Do not use `--apply` again; the verified EOF baseline and live alert rows already exist. Do not enable the global incident policy or create a second marker as a substitute for a scoped policy.
+- **NOT RUN:** authenticated Dashboard/CSV, Narrator speech, app-mediated VM lifecycle, and incident/notification effects. M07–M14 remains **NOT READY**.
+
+## Wazuh guest recovery recheck — 2026-12-24 15:55 UTC
+
+- Read-only VMware inventory briefly showed no running guests after host SSH timed out. The verified dedicated Wazuh guest was restarted; pinned SSH and Manager API now pass with two active agents. The guest Manager service is active.
+- Collector remains disabled and the production cursor/data snapshot is unchanged. The mount is still `inactive`/`disabled`; the guest start does not activate it automatically.
+- The sudo mount command above is still the only owner action needed before source/cursor comparison. Send its output when complete; do not run `wazuh_cursor.py --apply` again.
+
+## Existing cursor and Collector recheck — 2026-12-24 16:05 UTC
+
+- Owner output confirms the existing mount is active and `ro`. Read-only source/cursor verification passed: matching source generation, matching offset, no gap. The initialization `--apply` was not repeated.
+- The guarded Collector restart passed and advanced the cursor from its verified baseline. Current production count is 347 alerts, zero incidents, zero notifications, with no enabled policies. Existing genuine FIM alerts 145/146 remain the browser-review target.
+- **Source integrity note:** 3,835 bytes remain after the last complete record without a newline; they do not parse as a full JSON object. The source file remains unchanged and the Collector cursor is not advanced over the tail. Do not create another marker until this is resolved.
+- **OWNER ACTION — authenticated Browser UAT:** sign in through `http://127.0.0.1:5173/login` using the normal Admin account, then tell me when the header shows Admin. Next we will inspect Security alerts for the existing FIM marker and export the alert CSV. Do not send a password in chat.
+- No policy was enabled because its current scope is global; incident/notification acceptance remains NOT RUN. Narrator and app-mediated lifecycle remain NOT RUN; M07–M14 is **NOT READY**.

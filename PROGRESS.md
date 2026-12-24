@@ -1054,3 +1054,25 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - **PASS:** project API/UI return HTTP 200 on loopback. Collector helper PowerShell parse and `-Disable -WhatIf` passed without a state change.
 - **BLOCKED:** Manager guest is stopped; available host RAM was 3.35 GiB in one sample, below the 4 GiB guest-start gate. Collector flag is enabled, but checkpoint is degraded with `source_unavailable`. No guest start was attempted.
 - **NOT RUN:** authenticated Dashboard alert review/CSV, notification and incident workflows, Narrator speech, and app-mediated VM lifecycle. No global auto-policy was enabled because it cannot be scoped to the approved alert. M07–M14 remains **NOT READY**; M03–M06 remains accepted; M15 is not started.
+
+### Live integration continuation — 2026-12-24 15:45 UTC
+
+- **PASS — controlled Collector pause:** the guarded production helper validated the read-only target `cyberlab/public`, runtime role `cyberlab_app`, and loopback, then restarted only the tracked backend with `CYBERLAB_SECURITY_COLLECTOR_ENABLED=false`. Backend health is OK; frontend was not restarted. No migration or database write was performed.
+- **PASS — Manager/Agent read-only check:** the pinned, CA-verified Wazuh API reports Manager 4.14.11 and two active agents (Manager and Windows host). The exact dedicated Wazuh VM is running.
+- **PASS — production state preserved:** a read-only query confirms 305 security alerts, zero incidents, zero notifications. The existing Wazuh cursor remains at byte offset and observed file size 19,178,701, `initial_history_skipped=true`, `gap_detected=false`; its current `source_unavailable` status reflects the SFTP bind mount being inactive after VM restart. No cursor or alert row changed.
+- **BLOCKED — SFTP mount reactivation:** the approved mount unit is disabled and not mounted after guest restart. Interactive Ubuntu sudo is required to start the exact read-only bind mount and verify `ro`; the Collector is safely paused while this owner step is pending.
+- **NOT RUN — authenticated Browser UAT and downstream incident/notification acceptance:** the production UI is reachable but no authenticated session was used. The only policy model is global by minimum rule level, so it cannot safely scope auto-incidents to one test agent/event; no policy was enabled and no incident/notification was fabricated. M07–M14 remains **NOT READY**.
+
+### Guest recovery recheck — 2026-12-24 15:55 UTC
+
+- After a later host SSH timeout, read-only VMware inventory showed no running VMs. The exact dedicated Wazuh guest was restarted using its verified VMX; no other VM was touched. Current pinned SSH and CA-verified Manager API pass, with two active agents on Wazuh 4.14.11.
+- The guest Manager service is active, but the approved SFTP bind mount is still disabled/inactive and not mounted. The production Collector remains paused; health endpoints and the previously verified production row/cursor snapshot are unchanged.
+- **OWNER ACTION:** enter Ubuntu sudo once to start the existing `bind,ro` mount, then return its `systemctl`/`findmnt` output. No production cursor apply, alert import, policy enablement, or additional marker occurred.
+
+### Collector resumed from the verified cursor — 2026-12-24 16:05 UTC
+
+- **PASS — source/cursor verification:** the read-only SFTP adapter confirms the source generation matches the existing production checkpoint, start offset matches, and no gap. The previously approved cursor baseline remained intact; no `--apply` was repeated.
+- **PASS — guarded Collector resume:** the helper rechecked `cyberlab/public` / `cyberlab_app` / loopback, set the ignored local Collector flag true, restarted only the tracked backend and confirmed health. The Collector processed 39,992 post-baseline bytes and added 42 alert records; total is now 347. Policy count, incidents and notifications remain zero.
+- **PASS — cursor integrity:** checkpoint is healthy, `initial_history_skipped=true`, `gap_detected=false`, at 19,218,693 with source observed at 19,222,528. Existing alert data and source file remain untouched.
+- **BLOCKED — incomplete source tail:** 3,835 bytes after the last complete record have no newline and do not parse as a complete JSON object. The Collector holds at the last complete byte; no source repair, cursor skip, or new marker was attempted. Existing genuine FIM alerts 145/146 remain available for read-only UI/CSV acceptance.
+- **NOT RUN:** authenticated Dashboard/CSV, Narrator, app-mediated VM lifecycle, and scoped incident/notification effects. Do not enable the global minimum-level policy; it cannot isolate one test alert. M07–M14 remains **NOT READY**.
