@@ -1,10 +1,10 @@
-## M07–M14 live integration continuation — 2026-12-24 18:02 UTC
+## M07–M14 live integration continuation — 2026-12-24 18:10 UTC
 
 - [x] Guarded read-only diagnosis confirmed the production Wazuh EOF tail is stable and consists of exactly 3,835 NUL bytes; source file and cursor were unchanged.
 - [x] Fix parser deadlock on impossible raw-NUL JSON tail by metadata-only quarantine; preserve ordinary incomplete JSON behavior.
 - [x] Run parser + PostgreSQL integration tests on the isolated test database (71 passed) and targeted Ruff (PASS).
 - [x] Verify production/UAT health and anonymous protected-route response without credentials or writes.
-- [ ] Deploy the parser correction through the guarded backend restart and verify the production quarantine record/cursor under exact target, generation, and lock checks.
+- [x] Deploy the parser correction through the guarded backend restart; verify the exact production quarantine range/hash, cursor at EOF, healthy/no-gap status, unchanged source and unchanged live alert counts.
 - [ ] Restore/verify Windows Agent heartbeat, create one new genuine FIM event, and verify its production event chain. No Agent key replacement or force enrollment was performed.
 - [ ] Finish authenticated Browser UAT, Narrator, and exact app-mediated VM lifecycle evidence; M07–M14 remains **NOT READY** pending these gates.
 

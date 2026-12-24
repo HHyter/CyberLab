@@ -1125,10 +1125,11 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - Browser UAT login: accessible names và Tab order PASS; required form chặn submit rỗng; viewport 390px không tràn ngang; console không lỗi. Không nhập credential nên authenticated route/role UAT vẫn NOT RUN.
 - Bổ sung allowlist parser cho `wazuh-agent.state`; test connected/disconnected/pending/malformed/duplicate đều PASS. Process hiện tại không elevated, nên chưa có giá trị state live. Manager API vẫn báo Agent disconnected; production tail 3,835 byte chưa hoàn chỉnh và không bị sửa/bỏ qua.
 
-### 2026-12-24 17:55–18:02 UTC — NUL tail, parser fix và guarded UAT check
+### 2026-12-24 17:55–18:10 UTC — NUL tail, parser fix và guarded UAT check
 
 - **PASS — source diagnosis chỉ đọc:** target `cyberlab/public`, runtime `cyberlab_app`, loopback; cursor healthy/no-gap, history skipped, offset `19,218,693`, observed EOF `19,222,528`. Hai lần đọc SFTP cách nhau 2 giây cho cùng 3,835 byte; cả 3,835 byte là NUL, không có newline, digest `4ae14eb90b51a09ae7287089b16f39dd2aca6b1786e693690f174c787fd37b15`. Không sửa source, cursor, policy hoặc DB.
-- **PASS — parser correction:** NUL thô trong tail chưa kết thúc giờ được quarantine metadata-only và cursor advances qua byte đã quan sát; partial JSON thường vẫn pending. Parser + PostgreSQL integration: **71 passed**, 1 deprecation warning; Ruff PASS. Chỉ test DB được dùng; chưa deploy correction lên production.
+- **PASS — parser correction and deployment:** NUL thô trong tail chưa kết thúc được quarantine metadata-only; partial JSON thường vẫn pending. Parser + PostgreSQL integration: **71 passed**, 1 deprecation warning; Ruff/Mypy PASS. Guarded backend restart passed exact production DB/process checks.
+- **PASS — production cursor/source:** exactly one quarantine row covers `19,218,693–19,222,528` and matches the tail hash. Cursor is healthy/no-gap at EOF `19,222,528`, source size/hash are unchanged, pending bytes 0; production counts remain 347 alerts / 0 incidents / 0 notifications / 0 enabled policies.
 - **PASS — anonymous UAT guard:** production/UAT health và UAT UI HTTP 200; UAT `/api/v1/users` không có session HTTP 401. Không gửi credential hoặc ghi dữ liệu.
-- **BLOCKED — live event:** Manager API vẫn báo Windows Agent disconnected. Production quarantine/cursor advancement chưa chạy, marker FIM mới chưa tạo, incident/notification chưa phát sinh. Không chỉnh file nguồn hoặc ép enrollment.
+- **BLOCKED — live event:** Manager API vẫn báo Windows Agent disconnected. Marker FIM mới chưa tạo; incident/notification chưa phát sinh. Không chỉnh file nguồn hoặc ép enrollment.
 - **NOT RUN:** authenticated UAT roles/dialogs/CSV, Narrator, VM lifecycle, new Agent FIM event và downstream incident/notification. M07–M14 remains **NOT READY**; M03–M06 remain accepted; M15 not started.

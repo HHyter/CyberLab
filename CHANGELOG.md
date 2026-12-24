@@ -786,9 +786,10 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 - Browser login subset PASS: labels, keyboard focus, empty required validation, responsive 390px và console. Authenticated workflows chưa chạy.
 - Diagnostic Agent thêm trường state status allowlisted; functional parser regression PASS. Wazuh Agent vẫn disconnected; không sửa live key/service/registration, source tail, policy, DB hoặc VM.
 
-### 2026-12-24 17:55–18:02 UTC — NUL tail handling and anonymous UAT check
+### 2026-12-24 17:55–18:10 UTC — NUL tail handling and anonymous UAT check
 
 - Parser now quarantines an unterminated tail containing raw NUL bytes using only reason, range and SHA-256 metadata; the Wazuh source file remains read-only. Ordinary partial JSON remains pending.
-- Parser and PostgreSQL integration regression: 71 passed; Ruff and whitespace check passed. No production deployment or cursor/database write was performed.
+- Parser and PostgreSQL integration regression: 71 passed; Ruff and Mypy passed. The guarded production backend restart passed the `cyberlab/public` target/process checks.
+- A single metadata-only quarantine row now records the 3,835-byte NUL tail, and the healthy/no-gap cursor is at EOF. The source range, digest and file size were read back unchanged. Alerts remain 347; incidents, notifications and enabled policies remain 0.
 - UAT and production health/UI checks returned HTTP 200; the unauthenticated UAT Users endpoint returned HTTP 401. Authenticated role UAT remains outstanding.
 - The stable production NUL tail and disconnected Windows Agent remain blockers for a new genuine live event. No incident or notification was fabricated.
