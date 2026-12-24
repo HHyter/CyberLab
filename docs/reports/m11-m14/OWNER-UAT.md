@@ -731,3 +731,7 @@ Audit production chỉ đọc xác nhận policy 1 (`min_rule_level=5`, `auto_in
 ## Kiểm tra lại đường truyền Agent
 
 Kiểm tra TCP qua host-only: port 1515 PASS, port 1514 FAIL. `WazuhSvc` chạy và cấu hình Agent hợp lệ; log gần nhất có lỗi enrollment do IP trùng và không kết nối được server. Guest read-only cho thấy Manager active, process `wazuh-remoted` và listener 1514, nhưng probe loopback thất bại. Chẩn đoán sudo cần mật khẩu; chưa có thay đổi dịch vụ hay cấu hình. **CHƯA NGHIỆM THU:** heartbeat Agent và event chain mới vẫn chưa được xác minh.
+
+## Browser UAT runner check
+
+`frontend/package.json` chỉ dùng Node built-in `node --test`; không có Playwright/Cypress/Selenium hoặc browser test runner đã cài. CUA Chrome activation thất bại ở lần thử trước, nên lượt này không có browser assertions mới. Không cài dependency. UAT server vẫn chạy, nhưng các assertion mới chỉ được đánh dấu đạt sau khi trình duyệt tương tác thực sự xác minh chúng.

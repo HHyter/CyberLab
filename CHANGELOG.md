@@ -810,3 +810,7 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 
 - Kiểm tra chỉ đọc trên host: `WazuhSvc` đang chạy, cấu hình Agent parse XML và đúng phạm vi FIM; TCP/1515 kết nối được nhưng TCP/1514 thất bại. Log Agent gần nhất ghi nhận enrollment bị từ chối do IP trùng và không kết nối được Manager.
 - SSH guest bằng identity đã pin xác nhận service Manager active, process `wazuh-remoted` tồn tại và có listener 1514; probe loopback TCP thất bại. `sudo -n` không có quyền, nên chưa xác minh được trạng thái daemon bằng `wazuh-control` hoặc đọc log có quyền root. Không restart service hay sửa cấu hình.
+
+### 2026-12-24 — rà soát runner Browser UAT
+
+- Xác nhận frontend chỉ có Node built-in tests, không có browser E2E runner hoặc dependency Playwright/Cypress/Selenium. Không cài package; Browser UAT hiện tại chưa chạy lại do CUA Chrome activation lỗi ở lần trước.

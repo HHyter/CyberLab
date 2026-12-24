@@ -581,3 +581,9 @@ Current-source UAT is reachable on loopback `5175/8012`, health is HTTP 200 and 
 - Host read-only cho thấy `WazuhSvc` đang chạy, cấu hình XML hợp lệ và đúng phạm vi FIM. TCP/1515 tới Manager mở; TCP/1514 không kết nối được. Log Agent gần nhất ghi từ chối enrollment do IP trùng và không kết nối được server.
 - Guest SSH chỉ đọc cho thấy Manager service active, process `wazuh-remoted` tồn tại và listener 1514; probe loopback tới 1514 thất bại. Chưa có sudo nên chưa thể lấy `wazuh-control status` hoặc log root. Không restart hay sửa registration.
 - **Kết luận nghiệm thu:** kết nối Agent chưa đạt. Cần kiểm tra bằng sudo trên guest và PowerShell Administrator để chẩn đoán listener/firewall/identity; sau đó xác minh heartbeat thật. Chưa đủ bằng chứng để kết luận nguyên nhân duy nhất.
+
+## Browser acceptance runner
+
+- Kiểm tra `frontend/package.json` xác nhận test hiện có dùng Node built-in runner; không có dependency/script Playwright, Cypress hoặc Selenium. Browser runner chưa được cài.
+- **NOT RUN:** Browser UAT trên source hiện tại. CUA activation thất bại ở lượt trước; không tạo test session mới và không cài package. UAT API/UI process đang listen không chứng minh tương tác trình duyệt đạt.
+- Giữ nguyên các Browser UAT PASS đã có evidence trước đó. Các assertion mới còn thiếu chưa được nghiệm thu.

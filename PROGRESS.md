@@ -1153,3 +1153,9 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - **PASS — host read-only:** `WazuhSvc` đang chạy ở chế độ Automatic; XML và phạm vi FIM đã xác minh. Host-only TCP/1515 tới Manager **PASS**, TCP/1514 **FAIL**. Log mới nhất ghi nhận IP trùng khi enrollment và không kết nối được server.
 - **BLOCKED — chẩn đoán guest có quyền:** SSH pinned thấy service Manager active, process `wazuh-remoted` tồn tại và listener 1514; phép thử loopback TCP 1514 thất bại. `sudo -n /var/ossec/bin/wazuh-control status` trả `sudo: a password is required`; chưa kiểm tra được trạng thái daemon/log có quyền root và không restart gì.
 - Agent 001 vẫn disconnected. Cần sudo trên guest và PowerShell Administrator trước khi sửa registration hoặc dịch vụ. Không thay firewall, key, VM, database hay Wazuh configuration.
+
+### 2026-12-24 — khả năng chạy Browser UAT tự động
+
+- **PASS — kiểm tra runner:** `frontend/package.json` chỉ khai báo Node built-in `node --test`; không có Playwright/Cypress/Selenium dependency, test script hay package đã cài. Đây không phải browser end-to-end runner.
+- **NOT RUN:** Browser UAT trên source hiện tại. Lần trước CUA không kích hoạt được Chrome sau khi refresh handle; lượt này không cài dependency và không tạo browser session mới. Các UAT đã có evidence trước đó giữ nguyên trạng thái.
+- Môi trường UAT local vẫn đang listen trên port 5177/8014 theo kiểm tra host. Cần phiên browser tương tác hoạt động để hoàn tất assertions còn lại; M07–M14 vẫn **NOT READY**.

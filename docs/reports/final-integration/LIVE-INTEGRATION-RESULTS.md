@@ -1166,3 +1166,9 @@ The release check found Wazuh 4.14.12 released 2026-12-21 and Wazuh 5.0.0 releas
 - **FAIL:** từ adapter host-only, TCP/1515 tới Manager kết nối được nhưng TCP/1514 thất bại.
 - **BLOCKED:** SSH guest với identity pin thấy Wazuh Manager service active, process `wazuh-remoted` còn tồn tại và socket 1514 đang listen; probe TCP loopback tới 1514 thất bại. `sudo -n /var/ossec/bin/wazuh-control status` cần mật khẩu sudo. Chưa có bằng chứng đủ để xác định listener, firewall hay registration là nguyên nhân gốc.
 - Không restart Manager/Agent, không thay registration, firewall, mạng, key hoặc cấu hình. Bước tiếp theo cần kiểm tra có sudo trên guest và PowerShell Administrator; sau đó xác minh Agent 001 connected trước khi xem xét event mới.
+
+## Khả năng Browser UAT tự động
+
+- **PASS — kiểm tra cấu hình frontend:** `frontend/package.json` khai báo `node --test` cho bộ test thành phần; không khai báo Playwright/Cypress/Selenium, cũng không có package browser runner trong `node_modules`.
+- **NOT RUN:** không có browser E2E assertions mới trong lượt này. CUA Chrome activation đã thất bại ở lượt trước; không cài dependency mới. Vite UAT/API vẫn listen trên `127.0.0.1:5177` / `127.0.0.1:8014`, nhưng HTTP availability không thay thế browser acceptance.
+- Cần browser session/runner hoạt động để hoàn thành các assertion còn thiếu; các dated UAT PASS trước đó không bị thay đổi.

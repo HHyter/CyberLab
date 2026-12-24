@@ -1017,3 +1017,8 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [x] Xác minh Agent service đang chạy, XML parse và FIM scope đúng; log mới có duplicate-IP enrollment và server-unavailable.
 - [ ] **BLOCKED:** guest service diagnostics cần sudo; `sudo -n` bị từ chối. Manager service active và listener 1514 tồn tại, nhưng loopback probe thất bại. Chưa restart hoặc sửa registration.
 - [ ] **NOT RUN:** khôi phục TCP/1514, xác minh Agent connected/heartbeat, rồi mới cân nhắc event production có phê duyệt riêng.
+
+### Browser UAT — runner hiện có
+
+- [x] Xác minh `frontend/package.json`: `npm test` chạy Node built-in tests, không phải browser E2E; không có Playwright/Cypress/Selenium dependency hoặc package cài sẵn.
+- [ ] **NOT RUN:** Browser UAT trên source hiện tại. CUA activation đã lỗi ở lần trước; chưa tạo browser run mới và không cài thêm dependency. Chạy lại khi browser automation/session tương tác dùng được; giữ nguyên các assertion đã PASS trước đây.
