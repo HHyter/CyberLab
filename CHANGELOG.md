@@ -772,3 +772,4 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 - Sửa lỗi quote của helper HMAC sau lần chạy thử: thay đoạn Python lồng bằng one-liner, parse lại thành công và xác minh lệnh SSH bằng dữ liệu công khai/dummy; chưa truy cập key thật.
 - Khởi động lại UAT cô lập sau khi guard xác nhận `cyberlab_test` target; UI/API loopback đều HTTP 200. Chẩn đoán live Agent và cursor production đều chỉ đọc; chưa tạo event mới hoặc đổi trạng thái production.
 - Xác minh lại guest và transport chỉ đọc: Ubuntu 24.04.5, storage đủ yêu cầu Manager, Manager active, host-only ports reachable; Agent TCP socket có nhưng API heartbeat vẫn disconnected. Không đổi VM/network/database.
+- Đối chiếu bảng socket chỉ đọc host/guest: session TCP/1514 thuộc process Wazuh Agent nhưng Manager API vẫn disconnected; chưa có heartbeat PASS.

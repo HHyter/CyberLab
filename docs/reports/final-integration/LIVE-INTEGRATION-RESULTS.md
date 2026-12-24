@@ -1112,3 +1112,7 @@ The release check found Wazuh 4.14.12 released 2026-12-21 and Wazuh 5.0.0 releas
 - **PASS — topology quan sát được:** `ens193` là host-only, `ens161` là NAT và default route đi qua NAT. Manager 1514 và API 55000 bind host-only; enrollment 1515 và SSH 22 bind mọi địa chỉ guest. Host-only TCP probes 22/1514/1515/55000 đều thành công. Full egress isolation không được xác nhận vì default route NAT còn hoạt động. Lệnh `sudo -n ufw status` cần sudo tương tác; firewall hiện tại chưa được recheck trong lượt này, còn output owner trước đó là evidence có ngày.
 - Windows có một TCP session từ tiến trình `wazuh-agent` tới Manager/1514, nhưng API vẫn báo Agent `disconnected`; socket tồn tại không thay thế heartbeat Wazuh đã xác thực. Đối chiếu client key chỉ đọc vẫn đang chờ.
 - Không khởi động/dừng VM, không đổi firewall/network, không ghi DB/cursor/source; không đo RAM theo chỉ đạo owner.
+
+## Đối chiếu session TCP Agent — 2026-12-24 17:33 UTC
+
+- Bảng socket chỉ đọc ở host và guest xác nhận cùng TCP/1514 session đã established thuộc process Windows `wazuh-agent`. Wazuh Manager API vẫn báo endpoint disconnected; kết nối TCP chưa chứng minh Agent đã xác thực hoặc có heartbeat. Không đọc Manager logs/key, không đổi service hay config. Tiếp tục đối chiếu HMAC trước khi chọn recovery.
