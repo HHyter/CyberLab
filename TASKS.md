@@ -1030,3 +1030,6 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [x] Regression fixture xác minh nonce, proof, Agent ID và name đến đúng vị trí; targeted PowerShell test **PASS**.
 - [x] Owner rerun helper sau fix: `KEY_MATCH=PASS`, xác nhận Agent ID/name/key khớp Manager record; không thay key/registration.
 - [ ] **BLOCKED:** Agent vẫn disconnected, TCP/1514 fail. Cần chẩn đoán trạng thái daemon/listener/UFW/log với sudo; chưa restart service.
+- [x] GET `/manager/status` qua credential Collector bị từ chối HTTP 403; giữ nguyên least-privilege roles, không mở rộng quyền API.
+- [x] Owner chạy lại HMAC verifier đã sửa: `KEY_MATCH=PASS`; Agent ID/name/key khớp Manager record. Không đổi key hoặc enrollment.
+- [ ] **BLOCKED:** Browser UAT hiện ở `http://127.0.0.1:5177/login`; cần owner đăng nhập tài khoản UAT để tiếp tục các assertion tương tác. Không đưa mật khẩu vào chat.

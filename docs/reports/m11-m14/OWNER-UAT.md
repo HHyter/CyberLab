@@ -739,3 +739,11 @@ Kiểm tra TCP qua host-only: port 1515 PASS, port 1514 FAIL. `WazuhSvc` chạy 
 ## Verifier HMAC và kết quả live — 2026-12-24 23:38 UTC
 
 Owner-run helper trước sửa trả `KEY_MATCH=BLOCKED reason=manager_key_read`. Lỗi thực tế là sai vị trí argv: Base64 source bị đọc như nonce và verifier dừng trước khi đọc key file. Helper đã sửa; regression test vị trí đối số **PASS**. Owner chạy lại và nhận **`KEY_MATCH=PASS`**, xác nhận key khớp. Agent vẫn disconnected do lỗi transport TCP/1514; không gửi key/mật khẩu.
+
+## Continuation — 2026-12-24 23:46 UTC
+
+- Owner reran the corrected HMAC verifier and confirmed `KEY_MATCH=PASS`; the Agent identity matches Manager ID/name/key. No key or registration was changed.
+- Collector-role `GET /manager/status` returns HTTP 403, so no additional API permissions were granted. Read-only Manager daemon/UFW/log diagnosis still requires interactive guest sudo.
+- UAT UI/API remain available on loopback at `http://127.0.0.1:5177/` and `http://127.0.0.1:8014/api/v1/health`. The current browser tab is at `/login`; no new authenticated assertion ran in this continuation. Owner sign-in is needed to resume Browser UAT.
+- The latest verified Agent transport remains disconnected with host TCP/1514 failing and TCP/1515 reachable. Do not interpret HMAC match as a heartbeat. No new production FIM event or policy change was made.
+- One host resource snapshot showed 5.69 GiB available RAM, 32% CPU load and 111.44 GiB free on D:. `CyberLab-Wazuh` was already running; no power operation occurred. M07–M14 remains **NOT READY**.

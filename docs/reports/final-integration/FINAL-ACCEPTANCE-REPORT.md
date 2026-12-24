@@ -594,3 +594,13 @@ Current-source UAT is reachable on loopback `5175/8012`, health is HTTP 200 and 
 - Helper hiện bỏ transport payload khỏi `sys.argv` trước khi chạy verifier và báo riêng challenge không hợp lệ. Targeted regression test **PASS**.
 - **PASS:** owner chạy lại helper đã sửa và nhận `KEY_MATCH=PASS`; Agent ID/name/key khớp Manager record. Không thay key hoặc registration.
 - **BLOCKED:** Agent vẫn disconnected và TCP/1514 thất bại. Cần sudo guest để xem trạng thái `wazuh-remoted`, socket, UFW và log; chưa restart/chỉnh dịch vụ.
+- **PASS — giữ least privilege:** role Collector nhận HTTP 403 cho `GET /manager/status`; không mở thêm quyền API. Manager daemon state vẫn cần kiểm tra guest bằng sudo.
+
+## Tiếp tục xác minh — 2026-12-24 23:46 UTC
+
+- **PASS — Agent identity:** owner rerun verifier đã sửa trả `KEY_MATCH=PASS`; ID/name/key khớp Manager record. Không thay key, registration, service hay cấu hình.
+- **PASS — least privilege:** Collector role nhận HTTP 403 cho `GET /manager/status`; không mở thêm quyền. Cần guest sudo để đọc daemon/UFW/log.
+- **BLOCKED — Agent transport:** bằng chứng mới nhất trước lượt này vẫn là Agent disconnected, TCP/1514 fail và TCP/1515 pass. HMAC match không xác nhận heartbeat hoặc khắc phục transport.
+- **NOT RUN — Browser UAT mới:** UAT tab hiển thị `/login`; chưa gửi credential hoặc thực hiện assertion tương tác. Cần owner đăng nhập vào tài khoản UAT để tiếp tục.
+- **PASS — hạ tầng đã chạy:** UAT API/UI listen trên loopback `127.0.0.1:8014/5177`. Một snapshot host ghi 5.69 GiB RAM khả dụng, CPU load 32%, ổ D còn 111.44 GiB. VM `CyberLab-Wazuh` đã chạy sẵn, không có lệnh start/stop.
+- **Khuyến nghị cuối:** **NOT READY**; event thật mới, downstream incident/notification/CSV, Browser UAT còn mở, Narrator và app-mediated VM lifecycle chưa hoàn thành.

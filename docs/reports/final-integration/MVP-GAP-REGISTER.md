@@ -370,3 +370,11 @@ Manager hiện đã trình bày trên TCP/1515 cert SHA-256 <current-Manager-cer
 - Host xác nhận `WazuhSvc` đang chạy, XML/scope hợp lệ, TCP/1515 tới Manager mở nhưng TCP/1514 thất bại; Agent log ghi duplicate-IP enrollment và mất kết nối.
 - Guest read-only xác nhận Manager service active, process `wazuh-remoted` tồn tại và listener 1514; TCP loopback probe thất bại. Không có sudo trong SSH batch nên chưa thể xác minh trạng thái nội bộ, firewall hiện hành hoặc log root.
 - **BLOCKED:** Agent 001 chưa kết nối; chưa thay key/registration hoặc restart service. Phải xác minh và khôi phục transport trước khi tiếp tục event chain thật.
+
+## Continuation — 2026-12-24 23:46 UTC
+
+- **PASS — HMAC identity:** owner-run corrected verifier returned `KEY_MATCH=PASS`; Agent ID/name/key match the Manager record. No identity or registration mutation occurred.
+- **PASS — least-privilege boundary:** Collector-role `GET /manager/status` is denied with HTTP 403; no API role expansion was made. Read-only daemon/UFW/log details still require guest sudo.
+- **BLOCKED — transport:** no new authenticated heartbeat is evidenced; the last verified host probes show TCP/1515 reachable and TCP/1514 failing. The key match rules out a Manager/Windows key mismatch but does not repair the transport.
+- **NOT RUN — Browser UAT continuation:** UAT is reachable on loopback and its current tab is at `/login`; no authenticated assertions were run in this continuation. Owner sign-in is needed to proceed.
+- One host resource snapshot showed 5.69 GiB available, 32% CPU load and 111.44 GiB free on D:. The exact `CyberLab-Wazuh` VM was already running; no VM start/stop action occurred. M07–M14 remains **NOT READY**.

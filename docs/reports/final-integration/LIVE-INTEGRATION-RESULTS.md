@@ -10,6 +10,16 @@ M07–M14 vẫn **NOT READY**. Production DB không đổi revision và cursor v
 - Đã sửa transport để bỏ Base64 argv trước `exec`, kiểm tra kích thước challenge và tách lỗi input khỏi lỗi đọc key. Regression fixture xác nhận nonce/proof/ID/name đến đúng vị trí: **PASS**.
 - Owner đã chạy lại helper sau fix và nhận **`KEY_MATCH=PASS`**: local Agent ID/name/key khớp Manager record. Không thay key hoặc registration.
 - Agent vẫn disconnected; TCP/1514 chưa kết nối được, trong khi TCP/1515 reachable. Cần chẩn đoán Manager daemon/socket/UFW/log bằng sudo; không restart hoặc chỉnh cấu hình trước khi có kết quả.
+- Read-only Wazuh API `GET /manager/status` trả **HTTP 403** với role Collector hiện tại; không nâng role để chẩn đoán. Output body không được in.
+
+## Owner HMAC confirmation and Browser UAT handoff — 2026-12-24 23:46 UTC
+
+- **PASS — live identity check:** owner reran the corrected strict-SSH HMAC verifier and returned `KEY_MATCH=PASS`. Agent ID/name/key match the Manager record; no key, registration, service, or configuration was changed.
+- **PASS — least privilege:** Collector identity receives HTTP 403 for read-only `GET /manager/status`. No API permission was broadened; daemon/UFW/log diagnosis still requires guest sudo.
+- **PASS — runtime/resources snapshot:** production and isolated UAT processes are listening on loopback, including UAT API/UI `127.0.0.1:8014/5177`. Host snapshot: 5.69 GiB RAM available, 32% CPU load, 111.44 GiB free on D:. `CyberLab-Wazuh` was already running; no VM power operation was issued. This is a single host snapshot and is not a stability claim.
+- **NOT RUN — new Browser UAT assertions:** current UAT tab is visibly at `/login`; no credentials or forms were submitted. Owner sign-in is needed before authenticated assertions can continue. Earlier dated UAT PASS evidence remains unchanged.
+- **BLOCKED — live Agent/event chain:** key identity matches, but the latest verified Manager state remains disconnected and host TCP/1514 fails while TCP/1515 succeeds. No new FIM marker or production policy change was made. The prior one-event authorization is not reused.
+- **Conclusion:** M07–M14 remains **NOT READY**. Production database, cursor, policy, Wazuh source, network, firewall, Agent service and VM state were not changed in this continuation.
 
 ### Owner SFTP diagnostic and browser focus correction — 2026-12-24 09:02 UTC
 
