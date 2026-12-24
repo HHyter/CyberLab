@@ -1,8 +1,8 @@
 # Browser UAT — tiến độ và evidence
 
-**Cập nhật:** 2026-12-24 16:27 UTC
+**Cập nhật:** 2026-12-24 18:10 UTC
 
-**Trạng thái:** IN PROGRESS; chưa phải nghiệm thu owner. Existing role/dialog/CSV/simulation/keyboard/responsive and isolated login focus evidence stays dated PASS and was not repeated. Production UI/API at `127.0.0.1:5173/8000` return HTTP 200, and the production database contains two genuine FIM alert records from the approved FIM marker. No authenticated production browser session was used in this checkpoint, so alert display and event-specific CSV remain **NOT RUN**. Actual Narrator speech remains NOT RUN.
+**Trạng thái:** IN PROGRESS; chưa phải nghiệm thu owner. Existing role/dialog/CSV/simulation/keyboard/responsive and isolated login-focus evidence stays dated PASS and was not repeated. Production UI/API at `127.0.0.1:5173/8000` return HTTP 200, and production still contains the two previously verified genuine FIM alert records. The recent no-credential refresh verified only the anonymous UAT Users API denial; it did not repeat the existing role matrix. A new post-reconnect event, its event-specific production UI/CSV checks and local export-file confirmation remain open. Actual Narrator speech and app-mediated VM lifecycle remain NOT RUN.
 
 ## Focus indicator correction — 2026-12-24 09:02 UTC
 
@@ -345,4 +345,4 @@ Owner-run elevated diagnostics found repeated host-only duplicate-IP enrollment 
 
 - **PASS — availability:** production API health at `127.0.0.1:8000`, UAT API health at `127.0.0.1:8014`, and UAT UI at `127.0.0.1:5177` each returned HTTP 200. All checked listeners are loopback-bound.
 - **PASS — anonymous authorization:** unauthenticated `GET /api/v1/users?page=1&page_size=20` on the UAT API returned HTTP 401. No cookie, credentials, database write or test fixture was sent.
-- **NOT RUN:** authenticated role workflows and interactive assertions remain NOT RUN; HTTP 401 proves only the anonymous boundary, not each role's permissions.
+- **NOT RUN in this refresh:** authenticated role workflows and interactive assertions were not repeated; their prior dated UAT results remain PASS. HTTP 401 proves only the anonymous boundary, not each role's permissions.

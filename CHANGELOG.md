@@ -791,5 +791,5 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 - Parser now quarantines an unterminated tail containing raw NUL bytes using only reason, range and SHA-256 metadata; the Wazuh source file remains read-only. Ordinary partial JSON remains pending.
 - Parser and PostgreSQL integration regression: 71 passed; Ruff and Mypy passed. The guarded production backend restart passed the `cyberlab/public` target/process checks.
 - A single metadata-only quarantine row now records the 3,835-byte NUL tail, and the healthy/no-gap cursor is at EOF. The source range, digest and file size were read back unchanged. Alerts remain 347; incidents, notifications and enabled policies remain 0.
-- UAT and production health/UI checks returned HTTP 200; the unauthenticated UAT Users endpoint returned HTTP 401. Authenticated role UAT remains outstanding.
+- UAT and production health/UI checks returned HTTP 200; the unauthenticated UAT Users endpoint returned HTTP 401. Prior dated isolated role/interaction UAT remains PASS and was not repeated. The new event-specific production UI/CSV flow remains outstanding.
 - The stable production NUL tail and disconnected Windows Agent remain blockers for a new genuine live event. No incident or notification was fabricated.

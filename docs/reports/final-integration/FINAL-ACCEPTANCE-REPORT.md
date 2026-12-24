@@ -1,6 +1,6 @@
 # Báo cáo nghiệm thu cuối M00–M14
 
-**Ngày:** 2026-12-24 17:33 UTC
+**Ngày:** 2026-12-24 18:10 UTC
 **Khuyến nghị:** **NOT READY**
 **Owner acceptance:** M03 và M04–M06 giữ `ACCEPTED`; M07–M10 và M11–M14 vẫn `PENDING`. Báo cáo này không tự nghiệm thu milestone.
 
@@ -552,3 +552,13 @@ Current-source UAT is reachable on loopback `5175/8012`, health is HTTP 200 and 
 ## Đối chiếu TCP Agent — 2026-12-24 17:33 UTC
 
 - Bảng socket read-only phía host và guest xác nhận cùng một TCP/1514 session thuộc tiến trình Windows `wazuh-agent`. Manager API vẫn báo endpoint disconnected; transport reachability chưa chứng minh xác thực Agent/heartbeat. Chưa đọc Manager log hay key material, không thay service/cấu hình. Tiếp tục bằng đối chiếu HMAC trước khi chọn recovery.
+
+## NUL-tail correction and live deployment — 2026-12-24 17:55–18:10 UTC
+
+- **PASS — root cause and code correction:** two guarded pinned-SFTP reads returned the same 3,835-byte EOF tail, all NUL with no newline. The JSONL parser previously held this impossible JSON fragment indefinitely. It now records only a `nul_byte_in_record` reason, exact range and digest in the existing quarantine transaction, advances past the observed bytes, and still leaves ordinary partial JSON pending.
+- **PASS — software verification:** parser + PostgreSQL integration tests ran against isolated `cyberlab_test`: **71 passed**, one existing Starlette/httpx deprecation warning. Targeted Ruff and Mypy passed.
+- **PASS — production deployment and integrity:** the guarded backend helper verified `cyberlab/public`, runtime `cyberlab_app`, loopback and the tracked port-8000 process, then restarted only that backend. Health returned OK; frontend was not restarted. One quarantine row covers `19,218,693–19,222,528`, matching the captured digest; cursor is healthy/no-gap at EOF `19,222,528`, with zero pending bytes. A read-only SFTP reread confirmed the original 3,835 NUL bytes and file size are unchanged. Production alert/incidents/notifications/enabled-policy counts remain `347/0/0/0`.
+- **PASS — UAT anonymous guard:** production and isolated UAT health/UI returned HTTP 200; unauthenticated UAT Users API returned HTTP 401. No credentials or UAT records were submitted.
+- **BLOCKED — new real endpoint event:** Wazuh Manager API still reports Windows Agent 001 disconnected. No new FIM marker, incident or notification was created. The authorized event chain cannot pass until the endpoint has an authenticated heartbeat.
+- **NOT RUN in this refresh:** prior dated isolated Admin/Analyst/Operator/Viewer, safeguards, CSV endpoint/download, notification-empty-state, simulation and responsive assertions remain PASS and were not repeated. Remaining gates are the event-specific production UI/CSV chain and local export-file confirmation, Narrator speech, and app-mediated lifecycle on an owner-approved VM. Overall recommendation remains **NOT READY**; no owner acceptance is implied.
+- **Git:** `e2b32168dcf14825cf0e609e56d959ed7f1a3891` and `1ac050bda0cefa4f9a8b60636210b2483903477f` are pushed to `origin/feature/final-live-integration`; local and remote feature HEAD match and working tree is clean. `origin/main` is one commit ahead of the common ancestor; it was not merged or rewritten.
