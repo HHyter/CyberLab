@@ -27,7 +27,7 @@ if ($mutations.Count -gt 0) {
 foreach ($required in @(
     'RandomNumberGenerator', 'HMACSHA256', 'hmac.compare_digest',
     'StrictHostKeyChecking=yes', 'UserKnownHostsFile=', 'HostKeyAlias=cyberlab-wazuh',
-    '/var/ossec/etc/client.keys', "KEY_MATCH=PASS", 'KEY_MATCH=BLOCKED reason=manager_key_read'
+    '/var/ossec/etc/client.keys', "KEY_MATCH=PASS", "KEY_MATCH=FAIL"
 )) {
     if (-not $source.Contains($required)) {
         throw "FAIL: the verifier is missing required safety or comparison behavior: $required."
@@ -42,7 +42,7 @@ if (-not $remotePythonMatch.Success) {
 }
 $pythonPath = Join-Path (Split-Path -Parent $scriptsRoot) 'backend\.venv\Scripts\python.exe'
 if (Test-Path -LiteralPath $pythonPath -PathType Leaf) {
-    $remotePythonMatch.Groups[1].Value | & $pythonPath -c 'import ast,sys; t=ast.parse(sys.stdin.read()); calls=[n for n in ast.walk(t) if isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id==chr(101)+chr(120)+chr(101)+chr(99)]; assert len(calls)==1 and calls[0].args and isinstance(calls[0].args[0],ast.Constant) and isinstance(calls[0].args[0].value,str); ast.parse(calls[0].args[0].value)'
+    $remotePythonMatch.Groups[1].Value | & $pythonPath -c 'import ast,sys; ast.parse(sys.stdin.read())'
     if ($LASTEXITCODE -ne 0) {
         throw 'FAIL: embedded Manager verifier is not valid Python.'
     }

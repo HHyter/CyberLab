@@ -77,7 +77,7 @@ if (-not (Test-Path -LiteralPath $sshKey -PathType Leaf) -or
 # This one-shot challenge-response passes only a random nonce and its HMAC
 # verifier over pinned SSH. The manager returns PASS/FAIL only; neither key,
 # key hash, nonce, nor verifier is printed by this script.
-$remotePython = 'import sys,hmac,hashlib; from pathlib import Path; a=sys.argv[1:]; n=bytes.fromhex(a[0]); p=a[1]; aid=a[2]; name=a[3]; exec("try:\n lines=[x.strip().split() for x in Path(\"/var/ossec/etc/client.keys\").read_text(encoding=\"utf-8\").splitlines() if x.strip()]\n m=[x for x in lines if len(x)>0 and x[0]==aid]\n ok=len(m)==1 and len(m[0])==4 and m[0][1]==name and hmac.compare_digest(hmac.new(m[0][3].encode(\"utf-8\"),n,hashlib.sha256).hexdigest(),p)\n print(\"KEY_MATCH=PASS\" if ok else \"KEY_MATCH=FAIL\")\nexcept Exception:\n print(\"KEY_MATCH=BLOCKED reason=manager_key_read\")\n sys.exit(3)")'
+$remotePython = 'import sys,hmac,hashlib; from pathlib import Path; a=sys.argv[1:]; n=bytes.fromhex(a[0]); p=a[1]; aid=a[2]; name=a[3]; lines=[x.strip().split() for x in Path("/var/ossec/etc/client.keys").read_text(encoding="utf-8").splitlines() if x.strip()]; m=[x for x in lines if len(x)>0 and x[0]==aid]; ok=len(m)==1 and len(m[0])==4 and m[0][1]==name and hmac.compare_digest(hmac.new(m[0][3].encode("utf-8"),n,hashlib.sha256).hexdigest(),p); print("KEY_MATCH=PASS" if ok else "KEY_MATCH=FAIL")'
 $remoteCommand = "sudo /usr/bin/python3 -c '$remotePython' $nonceHex $proofHex $ManagerAgentId $AgentName"
 $sshArgs = @(
     '-o', 'ConnectTimeout=8',

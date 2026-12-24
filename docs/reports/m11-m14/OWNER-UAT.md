@@ -708,4 +708,4 @@ $agentName = '<WINDOWS_AGENT_NAME>'
   -AgentName $agentName
 ```
 
-Helper cần quyền Administrator để đọc file key local và hỏi sudo Ubuntu qua SSH identity đã pin nghiêm ngặt. Helper tạo challenge ngẫu nhiên mới rồi so sánh HMAC trong bộ nhớ. Kết quả chỉ là `KEY_MATCH=PASS`, `KEY_MATCH=FAIL` hoặc `KEY_MATCH=BLOCKED`; helper không in key, hash key, challenge hay proof và không đổi file, registration, service hoặc cấu hình. Nếu không PASS, dừng và chỉ gửi trạng thái đó; không xóa key hoặc bật Manager force.
+Helper cần quyền Administrator để đọc file key local và hỏi sudo Ubuntu qua SSH identity đã pin nghiêm ngặt. Helper tạo challenge ngẫu nhiên mới rồi so sánh HMAC trong bộ nhớ. Kết quả so sánh là `KEY_MATCH=PASS` hoặc `KEY_MATCH=FAIL`; local preflight có thể trả `KEY_MATCH=BLOCKED`. Helper không in key, hash key, challenge hay proof và không đổi file, registration, service hoặc cấu hình. Nếu lệnh dừng vì SSH/sudo/Python error, gửi riêng loại lỗi hoặc dòng lỗi an toàn, không gửi key hay mật khẩu. Không xóa key hoặc bật Manager force.

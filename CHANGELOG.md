@@ -769,3 +769,4 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 - Reviewed the Windows Agent install recovery guard: it refuses non-empty `client.keys`, so the partial-install installer is not a reconnect path for the registered endpoint. No retry or identity change occurred.
 - Thêm helper HMAC chỉ đọc để xác minh key Windows hiện tại có khớp registration trên Manager hay không mà không lộ nội dung key. Kiểm thử PowerShell và cú pháp Python lồng đều PASS; chưa chạy live do cần quyền nâng cao.
 - Artifact diagnostic do chủ dự án gửi vẫn chứa bản ghi định dạng PowerShell cũ; các dòng timeout TCP/1514 và IP trùng không xác nhận trạng thái key/config hiện tại. Helper mới chỉ đọc và chưa chạy trên production.
+- Sửa lỗi quote của helper HMAC sau lần chạy thử: thay đoạn Python lồng bằng one-liner, parse lại thành công và xác minh lệnh SSH bằng dữ liệu công khai/dummy; chưa truy cập key thật.
