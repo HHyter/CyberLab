@@ -1133,3 +1133,11 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - **PASS — anonymous UAT guard:** production/UAT health và UAT UI HTTP 200; UAT `/api/v1/users` không có session HTTP 401. Không gửi credential hoặc ghi dữ liệu.
 - **BLOCKED — live event:** Manager API vẫn báo Windows Agent disconnected. Marker FIM mới chưa tạo; incident/notification chưa phát sinh. Không chỉnh file nguồn hoặc ép enrollment.
 - **NOT RUN in this refresh:** earlier dated isolated role/dialog/CSV/simulation/responsive UAT evidence remains PASS; it was not repeated. Remaining gates: new Agent FIM event and event-specific production UI/CSV chain, local production CSV file-save confirmation, Narrator, and app-mediated VM lifecycle. M07–M14 remains **NOT READY**; M03–M06 remain accepted; M15 not started.
+
+### 2026-12-24 18:19 UTC — tiếp tục kiểm tra chỉ đọc
+
+- **PASS:** production và UAT UI/API đều HTTP 200; exact `CyberLab-Wazuh` đã chạy sẵn, không có thao tác bật/tắt VM. Một mẫu RAM báo 6.25 GiB trống; không kết luận độ ổn định và không dùng làm lý do khởi động guest.
+- **PASS:** SSH pinned xác nhận Manager active, alerts bind path `ro`, guest còn khoảng 44 GiB trên root volume; NAT vẫn là default route. Không xác nhận full egress isolation.
+- **PASS:** production DB `cyberlab/public`, `cyberlab_app`, loopback; cursor healthy/no-gap, history skipped, offset và source size đều 19,222,528, SFTP có 0 byte mới; counts `347/0/0/0` (alerts/incidents/notifications/enabled policies).
+- **BLOCKED:** Wazuh Agent 001 disconnected. Current PowerShell process không elevated; owner-run HMAC attempt có syntax error nên không có kết quả đối chiếu key. Helper hiện hành vượt qua hai regression PowerShell cục bộ; không thay key/service/registration.
+- **BLOCKED:** Chrome activation thất bại sau một lần refresh handle; lượt này không có browser action. **NOT RUN:** event mới, downstream incident/notification, local CSV save, Narrator và app-mediated VM lifecycle. M07–M14 vẫn **NOT READY**.

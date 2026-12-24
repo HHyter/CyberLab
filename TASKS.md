@@ -993,3 +993,13 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [ ] **BLOCKED — browser alert/CSV acceptance:** Admin must inspect the existing marker alerts and export CSV in the production browser; do not create another marker.
 - [ ] **BLOCKED — incident/notification acceptance:** the available rule-level policy is global and cannot be restricted to this agent/rule. Do not enable it or create synthetic/manual rows. Resolve with a specifically scoped product decision.
 - [ ] **BLOCKED — Wazuh guest availability:** Manager VM is stopped; one host sample was 3.35 GiB available, below the 4 GiB start gate. Narrator and app-mediated lifecycle also remain NOT RUN.
+
+### M07–M14 live continuation — 2026-12-24 18:19 UTC
+
+- [x] Read-only verify production/UAT health and exact running VM inventory; no VM power action.
+- [x] Read-only verify pinned guest Manager active, alert path `ro`, disk headroom and observed NAT default route; do not claim complete egress isolation.
+- [x] Read-only verify production cursor at EOF 19,222,528, source generation match, no gap/pending bytes, and 347 alerts / 0 incidents / 0 notifications / 0 enabled policies.
+- [x] Run targeted HMAC-verifier and elevated-diagnostic PowerShell regressions; both PASS.
+- [ ] **BLOCKED:** Wazuh Agent 001 is disconnected. Fresh live key-match needs an elevated Windows process and interactive guest sudo; no key/registration/service changes were attempted.
+- [ ] **BLOCKED:** current Chrome window activation failed twice; no new browser action or acceptance evidence was recorded.
+- [ ] **NOT RUN:** a second genuine production marker, event-specific incident/notification chain, local CSV file-save confirmation, Narrator speech and app-mediated VM lifecycle. Do not reuse the prior one-event approval or enable the broad policy. M07–M14 remains NOT READY; M15 is not started.

@@ -1,6 +1,6 @@
 # Kế hoạch tích hợp live M07–M14
 
-**Trạng thái:** Đang triển khai theo các cổng đã duyệt; không tự nghiệm thu. Cập nhật 2026-12-24 15:26 UTC: read-only alert mount and guarded production EOF baseline passed; one approved benign FIM marker produced real alerts 145/146 and 305 alert rows exist in `cyberlab`. The current production DB read shows 0 incidents, 0 notifications and one disabled policy. Wazuh Manager VM is now stopped; host had 3.35 GiB available in one sample (below the current 4 GiB start gate), so no start was attempted. The Collector remains configured enabled but is degraded on unavailable source. Production UI/API respond HTTP 200. Authenticated browser workflow, Narrator, VM lifecycle and owner acceptance remain open. M03–M06 remain accepted; M07–M14 are not accepted; M15 is not started.
+**Trạng thái:** M07–M14 chưa nghiệm thu. Cập nhật 2026-12-24 18:19 UTC: Wazuh Manager guest đã chạy sẵn; production/UAT UI/API HTTP 200; production cursor healthy/no-gap tại EOF 19,222,528 và không có byte mới. Agent Windows disconnected; không tạo marker thứ hai, không bật policy toàn cục, không chạy VM lifecycle hoặc đánh dấu acceptance. M03–M06 accepted; M15 chưa bắt đầu.
 
 ## Current live status — 2026-12-23 16:00 UTC
 
@@ -202,3 +202,11 @@ The Windows Wazuh Agent is now independently verified active on Manager 4.14.11.
 - **Completed live gates:** owner confirmed the alert mount active and read-only; the guarded cursor baseline skipped existing history at verified EOF; one approved marker generated real alerts 145/146 and the Collector persisted them. Production snapshot: 305 alerts, 0 incidents, 0 notifications, one disabled policy. No DB migration or source deletion occurred.
 - **Current availability:** `vmrun list` is empty and one host RAM sample showed 3.35 GiB available. This is below the goal's 4 GiB guest-start gate. Manager ports are unreachable, while the production app UI/API remain healthy on loopback. The Collector is configured enabled and reports source unavailable; persisted cursor remains at its verified offset with no gap.
 - **Remaining acceptance:** authenticated browser review of the already-ingested alert and its CSV; a scoped way to exercise incident/notification creation without the current global policy; Narrator speech; safe app-mediated lifecycle on a specifically approved test VM; final owner review. Do not repeat the marker, enable the global threshold policy, import history, or start a VM while the stated resource gate fails.
+
+### Read-only continuation checkpoint — 2026-12-24 18:19 UTC
+
+- The exact `CyberLab-Wazuh` VM was already running; no power action was issued. A single host sample showed 6.25 GiB available, but the VM-start gate was not invoked. Production and isolated UAT UI/API health checks returned HTTP 200.
+- Strict pinned SSH confirmed Manager active and the SFTP alerts path mounted `ro` (the systemd unit status query said inactive; `findmnt` is the source-of-truth for the actual mount). NAT is still the guest default route; do not claim complete network isolation.
+- Read-only production cursor check confirms `cyberlab/public`, `cyberlab_app`, healthy/no-gap at EOF 19,222,528, history skipped, zero pending bytes, and no bytes after the cursor. Counts remain 347 alerts / 0 incidents / 0 notifications / 0 enabled policies.
+- Manager API still reports the Windows endpoint disconnected. No second marker or broad policy activation was performed. Local HMAC helper tests pass, but no live key-match result exists because the current process lacks Administrator elevation and the owner-run attempt returned a Python syntax error.
+- Chrome activation failed after one refreshed-window retry; no Browser UAT occurred in this refresh. Existing UAT evidence remains dated and unchanged. Narrator, second event, incident/notification chain, file-save confirmation, lifecycle test, and owner acceptance remain open; M07–M14 is **NOT READY**.

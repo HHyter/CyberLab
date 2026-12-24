@@ -1,6 +1,6 @@
 # Unified M07–M14 owner UAT checklist
 
-**Status:** PARTIAL, latest evidence refresh 2026-12-24 08:28 UTC. Strict pinned SSH succeeds to the running Ubuntu guest; Wazuh Manager is active and the CA-verified API previously confirmed the Windows Agent active on 4.14.11. At 19:22, a read-only root-side summary found 6,743 valid JSON alert lines and five records referencing the approved FIM directory. The SFTP bind-mount ordering repair is applied, but its unit is deliberately disabled and inactive; the SFTP view remains unmounted. A current host-side read-only probe still reports the source missing to the restricted SFTP reader. Production PostgreSQL was not changed in this recheck; the last verified state had 0 alerts, incidents and notifications, with the original `source-not-created` cursor at offset 0. No historical alert data has been ingested. A guarded one-time cursor tool and PostgreSQL regression tests are ready; its read-only preflight remains blocked until SFTP visibility is intentionally restored. Inbound remains limited to VMnet1; full egress isolation is not claimed. Narrator, application-mediated lifecycle and owner acceptance remain pending.
+**Status:** PARTIAL, latest verified read-only continuation 2026-12-24 18:19 UTC. Wazuh Manager and the read-only alert source are reachable; production cursor is healthy at EOF and the guarded UAT/production HTTP health checks pass. Windows Agent 001 is disconnected. No new event, policy activation, Browser UAT action, Narrator check, VM lifecycle action, or database mutation occurred in the latest refresh. Details below include historical evidence; the 18:19 section supersedes older snapshots.
 
 **UAT runtime refresh:** isolated API/UI on loopback `8014/5177` were restored after read-only port checks found them stopped. Startup verified `cyberlab_test/m12_test_164f760d21a644baa506437ee4b6ab8a`, Alembic `20261221_03`, non-superuser runtime and read-only DB guard; Collector was explicitly disabled. Health, login page and API proxy returned 200. No production DB or prior UAT acceptance data was changed.
 
@@ -715,3 +715,11 @@ Sau lỗi quoting từ phiên bản lệnh trước, helper hiện base64-transp
 ## Trạng thái Browser UAT mới nhất — 2026-12-24 17:24 UTC
 
 Môi trường cô lập hiện được khởi động lại tại `http://127.0.0.1:5177/`; API health là `http://127.0.0.1:8014/api/v1/health`. Guard đọc-only đã xác nhận `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, Collector/jobs/metrics tắt và runtime không-superuser. Cả hai listener chỉ bind loopback và trả HTTP 200. Công cụ điều khiển không kích hoạt được cửa sổ Chrome sau một lần refresh/retry; chưa đăng nhập hoặc thực hiện thao tác UAT mới trong trình duyệt. Các PASS UAT cũ vẫn giữ nguyên; Narrator và VM lifecycle qua UI còn NOT RUN.
+
+## Read-only continuation — 2026-12-24 18:19 UTC
+
+- Production and isolated UAT health/UI GETs returned HTTP 200. No login, form submission, or UAT mutation was performed. Existing dated role/interaction UAT results remain unchanged.
+- `vmrun list` shows the exact `CyberLab-Wazuh` VM already running; no power action occurred. Strict pinned SSH confirmed Manager active and `findmnt` reported the alerts bind path `ro`; the guest still has NAT as its default route.
+- Production read-only query confirms 347 alerts, 0 incidents, 0 notifications, 0 enabled policies; cursor is healthy at EOF 19,222,528 with no pending bytes and the pinned SFTP read found no additional bytes.
+- Agent 001 remains disconnected. Do not reuse the previous one-event production approval for another marker or enable the global policy. The current process is not Administrator, so the owner-only HMAC check/any identity recovery remains open.
+- Current Chrome activation failed twice after refreshing the returned window handle. No Browser UAT assertions ran. Narrator and app-mediated lifecycle remain NOT RUN; M07–M14 is **NOT READY**.

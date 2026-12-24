@@ -793,3 +793,10 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 - A single metadata-only quarantine row now records the 3,835-byte NUL tail, and the healthy/no-gap cursor is at EOF. The source range, digest and file size were read back unchanged. Alerts remain 347; incidents, notifications and enabled policies remain 0.
 - UAT and production health/UI checks returned HTTP 200; the unauthenticated UAT Users endpoint returned HTTP 401. Prior dated isolated role/interaction UAT remains PASS and was not repeated. The new event-specific production UI/CSV flow remains outstanding.
 - The stable production NUL tail and disconnected Windows Agent remain blockers for a new genuine live event. No incident or notification was fabricated.
+
+### 2026-12-24 18:19 UTC — Read-only continuation evidence
+
+- Rechecked production/UAT loopback health, the already-running Wazuh guest, pinned SSH guest facts, production cursor/source alignment and Manager agent inventory without writes.
+- Production cursor is healthy at EOF with zero new SFTP bytes; current snapshot remains 347 alerts, 0 incidents, 0 notifications, and 0 enabled policies. Agent 001 remains disconnected.
+- Focused PowerShell HMAC-verifier and elevated diagnostic tests pass. No live key comparison or enrollment change occurred; current process is not elevated.
+- Chrome activation failed after a refreshed-window retry; no browser action was performed. M07–M14 remains NOT READY; no M15, migration, VM operation, or owner acceptance was performed.
