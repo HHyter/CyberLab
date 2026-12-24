@@ -1,14 +1,21 @@
 # Báo cáo nghiệm thu cuối M00–M14
 
-**Ngày:** 2026-12-24 09:02 UTC
+**Ngày:** 2026-12-24 15:26 UTC
 **Khuyến nghị:** **NOT READY**
 **Owner acceptance:** M03 và M04–M06 giữ `ACCEPTED`; M07–M10 và M11–M14 vẫn `PENDING`. Báo cáo này không tự nghiệm thu milestone.
 
-## Current correction — 2026-12-24 09:02 UTC
+## Current correction — 2026-12-24 15:26 UTC
 
-- Isolated UAT keyboard focus is now **PASS**: the previous translucent outline was replaced with a solid `#244eb7` ring; live computed contrast against white is **7.37:1**. Frontend test **62/62**, lint and build passed after the change.
-- Owner's latest read-only guest output confirms the SFTP bind mount is `disabled`/`inactive` and unmounted. Manager `alerts.json` metadata reports 18,852,518 bytes, but the restricted SFTP tree cannot read it. No mount or production mutation was performed.
-- Narrator spoken output, production alert-backed downstream assertions and app-mediated live VM lifecycle remain NOT RUN/BLOCKED. Final recommendation remains **NOT READY**.
+- Isolated UAT keyboard focus remains **PASS**: the solid `#244eb7` ring measured **7.37:1** against white; the related frontend tests, lint and build passed at the earlier recorded checkpoint.
+- The owner later activated the read-only alert mount and approved skipping existing history. The guarded production cursor baseline and one genuine FIM event passed; details and exact alert IDs are recorded below. The Wazuh Manager VM is currently stopped, so this is not a claim that the source is available now.
+- Authenticated browser evidence for the real alerts/CSV, incident and notification workflow, Narrator speech, and app-mediated live VM lifecycle remain **NOT RUN/BLOCKED**. Final recommendation remains **NOT READY**.
+
+## Wazuh production continuation — 2026-12-24 15:26 UTC
+
+- Owner confirmed the Wazuh alerts bind mount active with read-only options. After explicit approval to skip existing history, the guarded EOF baseline applied at offset 18,889,025; verification confirmed matching observed EOF, history skipped, no gap and no quarantine.
+- The one approved genuine FIM marker was persisted as Wazuh alerts 145 and 146 (levels 5 and 7). The latest read-only production snapshot shows 305 alerts, 0 incidents, 0 notifications and one disabled policy. No migration or legacy history import occurred.
+- Production API/UI are healthy (HTTP 200). The Wazuh guest is currently stopped; the latest single host RAM sample was 3.35 GiB, below the 4 GiB guest-start gate. The Collector is enabled but its source is unavailable; its cursor did not rewind and no gap is recorded.
+- Authenticated browser detail/CSV evidence, incident and notification workflow, Narrator speech, and app-mediated VM lifecycle remain **NOT RUN**. The current global threshold policy was not enabled, and no extra event or synthetic record was created. M07–M14 remains **NOT READY** and owner acceptance remains pending.
 
 ## Browser login accessibility — 2026-12-24 08:55 UTC
 

@@ -1,6 +1,7 @@
 [CmdletBinding(SupportsShouldProcess = $true)]
 param(
-  [switch]$Enable
+  [switch]$Enable,
+  [switch]$Disable
 )
 
 $ErrorActionPreference = 'Stop'
@@ -14,10 +15,14 @@ $PidFile = Join-Path $ProjectRoot 'logs\backend.pid'
 $Port = 8000
 $FlagName = 'CYBERLAB_SECURITY_COLLECTOR_ENABLED'
 
-if (-not $Enable) {
-  Write-Output 'NO_CHANGE: rerun with -Enable after reviewing the approved production scope.'
+if ($Enable -and $Disable) { throw 'Choose only one of -Enable or -Disable.' }
+if (-not $Enable -and -not $Disable) {
+  Write-Output 'NO_CHANGE: pass -Enable or -Disable after reviewing the approved production scope.'
   exit 0
 }
+$DesiredEnabled = [bool]$Enable
+$DesiredValue = ([string]$DesiredEnabled).ToLowerInvariant()
+$ModeName = if ($DesiredEnabled) { 'enable' } else { 'disable' }
 
 if (-not (Test-Path -LiteralPath $Python -PathType Leaf) -or -not (Test-Path -LiteralPath $EnvFile -PathType Leaf)) {
   throw 'Required CyberLab backend files are missing; no changes were made.'
@@ -106,7 +111,7 @@ foreach ($Record in Get-Content -LiteralPath $PidFile) {
 if ($ListenerId -notin $VerifiedBackendIds) { throw 'The port owner is not a current tracked backend process; no changes were made.' }
 $VerifiedBackendIds = @($VerifiedBackendIds | Sort-Object -Unique)
 
-if (-not $PSCmdlet.ShouldProcess('CyberLab backend on loopback port 8000', 'Enable the Wazuh Collector and restart only the tracked backend')) {
+if (-not $PSCmdlet.ShouldProcess('CyberLab backend on loopback port 8000', "$ModeName the Wazuh Collector and restart only the tracked backend")) {
   Write-Output 'NO_CHANGE=WhatIf_or_declined'
   exit 0
 }
@@ -155,7 +160,7 @@ $OldBackendStopped = $false
 $NewBackend = $null
 $LastStartedBackendId = 0
 try {
-  Set-CollectorFlag -Lines $OriginalEnvLines -Value 'true'
+  Set-CollectorFlag -Lines $OriginalEnvLines -Value $DesiredValue
   $FlagChanged = $true
   $OldBackendStopped = $true
   foreach ($ProcessId in $VerifiedBackendIds) { Stop-Process -Id $ProcessId -ErrorAction Stop }
@@ -168,7 +173,7 @@ try {
   if (-not $Released) { throw 'The tracked backend did not release port 8000.' }
 
   $Stamp = [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ')
-  $NewBackend = Start-ProjectBackend -CollectorEnabled $true -LogSuffix $Stamp
+  $NewBackend = Start-ProjectBackend -CollectorEnabled $DesiredEnabled -LogSuffix "$ModeName-$Stamp"
   $NewIds = @($NewBackend.StartedId, $NewBackend.ListenerId) | Sort-Object -Unique
   $NewRecords = @()
   foreach ($ProcessId in $NewIds) {
@@ -179,7 +184,7 @@ try {
   Set-Content -LiteralPath $PidFile -Value $NewRecords -Encoding ascii
   Write-Output 'RESULT=PASS'
   Write-Output 'DATABASE_TARGET=cyberlab/public runtime=cyberlab_app loopback=true'
-  Write-Output 'COLLECTOR_FLAG=true'
+  Write-Output "COLLECTOR_FLAG=$DesiredValue"
   Write-Output 'BACKEND_HEALTH=ok'
   Write-Output 'FRONTEND_RESTARTED=false'
   Write-Output 'SECRETS_PRINTED=false'

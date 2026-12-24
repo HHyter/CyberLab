@@ -725,3 +725,9 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 
 - Corrected the read-only SFTP bind-mount unit ordering that caused a boot-time cycle with `local-fs.target`; added a guarded guest repair wrapper that backs up and validates the exact unit, disables automatic activation and does not start the mount.
 - Local focused regression (19), Bash syntax, PowerShell parse and `git diff --check` pass. Owner sudo is still required to apply the unit correction. Historical source catch-up remains gated; no production data or mount state was changed.
+
+### 2026-12-24 15:26 UTC — production Wazuh source and cursor
+
+- Verified the owner-activated alert bind mount is read-only, then applied the guarded production EOF baseline after the approved history-skip decision. Existing source history was skipped; no alert file was modified or deleted.
+- The already-approved benign FIM marker produced real alerts 145 and 146 in production. The read-only snapshot shows 305 alert rows, no incidents or notifications, one disabled policy, and a no-gap cursor at its latest observed EOF.
+- Production API/UI remain HTTP 200. The Manager VM is now stopped and one host sample was below the 4 GiB guest-start gate; the Collector is degraded on unavailable source. Downstream authenticated browser, incident/notification, Narrator and VM lifecycle acceptance remain open. No migration, M15, merge or owner acceptance occurred.

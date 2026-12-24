@@ -973,5 +973,13 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [x] Confirm the owner-provided Manager output: JSON alert output enabled at level 3; `alerts.json` and `alerts.log` exist in the guest-root view.
 - [x] Use strict pinned SSH read-only checks to confirm the mount unit is inactive/enabled, the SFTP target is unmounted with no alert file, and the current-boot journal records an ordering cycle with `local-fs.target`.
 - [x] Implement a corrected mount unit template and fail-closed repair helper; validate focused tests, Bash syntax, PowerShell parser and diff whitespace.
-- [ ] **BLOCKED — owner interactive sudo:** run `prepare-wazuh-sftp-mount-ordering.ps1`; it backs up/corrects the inactive unit, disables auto-start and reloads systemd but does not mount it.
-- [ ] **BLOCKED — bounded production cursor plan:** do not expose the existing file while the cursor remains at byte zero; historical alert lines may be ingested. Genuine event remains FAIL/not verified; downstream assertions remain NOT RUN.
+- [x] Owner applied the corrected mount ordering and confirmed the alert bind mount active with `ro` options; automatic mount activation remains disabled.
+- [x] Owner approved skipping all existing history. Guarded production preflight/apply/verify set cursor to the verified EOF; no history was imported, and one approved genuine marker produced alerts 145/146.
+
+### Current live acceptance gates — 2026-12-24 15:26 UTC
+
+- [x] Verify production target/cursor and real FIM ingestion in read-only PostgreSQL checks: `cyberlab/public`, runtime `cyberlab_app`, 305 alerts, no gap, `initial_history_skipped=true`.
+- [x] Check guarded Collector helper syntax and the `-Disable -WhatIf` path without changing runtime state.
+- [ ] **BLOCKED — browser alert/CSV acceptance:** Admin must inspect the existing marker alerts and export CSV in the production browser; do not create another marker.
+- [ ] **BLOCKED — incident/notification acceptance:** the available rule-level policy is global and cannot be restricted to this agent/rule. Do not enable it or create synthetic/manual rows. Resolve with a specifically scoped product decision.
+- [ ] **BLOCKED — Wazuh guest availability:** Manager VM is stopped; one host sample was 3.35 GiB available, below the 4 GiB start gate. Narrator and app-mediated lifecycle also remain NOT RUN.

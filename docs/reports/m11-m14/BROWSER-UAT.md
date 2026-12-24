@@ -1,8 +1,8 @@
 # Browser UAT — tiến độ và evidence
 
-**Cập nhật:** 2026-12-24 09:02 UTC
+**Cập nhật:** 2026-12-24 15:26 UTC
 
-**Trạng thái:** IN PROGRESS; chưa phải nghiệm thu owner. Current-source isolated UAT UI/API at `127.0.0.1:5177/8014` return HTTP 200; the UAT database target/schema is `cyberlab_test` / `m12_test_164f760d21a644baa506437ee4b6ab8a` at revision `20261221_03`, with workers/Collector disabled. Existing role, dialog, CSV, simulation, keyboard and responsive PASS evidence is retained without repetition. A current-source Admin login/Dashboard and keyboard navigation to the Roles matrix also passed. Actual Narrator speech remains NOT RUN.
+**Trạng thái:** IN PROGRESS; chưa phải nghiệm thu owner. Existing role/dialog/CSV/simulation/keyboard/responsive and isolated login focus evidence stays dated PASS and was not repeated. Production UI/API at `127.0.0.1:5173/8000` return HTTP 200, and the production database contains real alerts 145/146 from the approved FIM marker. No authenticated production browser session was used in this checkpoint, so alert display and event-specific CSV remain **NOT RUN**. Actual Narrator speech remains NOT RUN.
 
 ## Focus indicator correction — 2026-12-24 09:02 UTC
 
@@ -10,6 +10,14 @@
 - In the isolated UAT login at `http://127.0.0.1:5177/login`, Tab moved focus to Sign in. The live DOM reported `outline-color: rgb(36, 78, 183)`, solid style and a visible 2.4 CSS-pixel computed width. The calculated contrast against white is **7.37:1**. The screenshot showed the ring around the focused button.
 - After the CSS correction: `npm.cmd test` **62/62 PASS**, `npm.cmd run lint` **PASS**, and `npm.cmd run build` **PASS**. No credentials were entered, no form submitted, and no UAT or production DB write occurred.
 - **NOT RUN:** actual Narrator speech/announcements. This check verified the login button on the current UAT source; it does not claim owner acceptance or spoken screen-reader conformance.
+
+## Production alert and CSV acceptance remains open — 2026-12-24 15:26 UTC
+
+- **PASS — app availability only:** production UI `http://127.0.0.1:5173/` and API `http://127.0.0.1:8000/api/v1/health` return HTTP 200.
+- **PASS — database evidence only:** a read-only production query confirms the approved genuine Wazuh marker produced alerts 145/146. This is not a browser acceptance assertion.
+- **NOT RUN — authenticated browser:** no current Admin browser session was available for this checkpoint. Do not infer Dashboard, detail, Audit or CSV behavior from the database query.
+- **NOT RUN — downstream policy workflow:** there are 0 incidents and 0 notifications, and the only policy is disabled. The current rule-level policy is global, so no policy was enabled and no extra event or record was created.
+- Existing isolated UAT PASS assertions remain unchanged. Narrator speech and app-mediated VM lifecycle remain NOT RUN; no owner acceptance is implied.
 
 ## Current-source login accessibility smoke — 2026-12-24 08:55 UTC
 

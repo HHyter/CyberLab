@@ -1046,3 +1046,11 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - **PASS — current Wazuh API/Agent:** the read-only Manager API reports 2/2 agents active. Windows `WazuhSvc` and PostgreSQL 18 are Running; Manager ports 1514/1515 respond.
 - **FAIL — event source remains unavailable to collection:** a read-only production database query confirms `cyberlab/public`, `cyberlab_app`, loopback, zero Wazuh alerts, linked incidents and linked notifications. Checkpoint is `sftp-v3:source-not-created`, offset/file-size 0, `status=degraded`, stored `error=source_unavailable` last updated at 06:30 UTC, and `initial_history_skipped=false`. A current direct SFTP metadata probe succeeds but reports the file absent in the restricted view. The Collector is disabled in the current production process, so the stored checkpoint error is not being refreshed.
 - No Wazuh cursor, alert, policy, mount, network, VM or production data was changed. The application side of the event chain, Narrator speech and selected app-mediated VM lifecycle remain incomplete; M07–M14 remains **NOT READY**.
+
+### Live integration checkpoint — 2026-12-24 15:26 UTC
+
+- **PASS:** owner-provided alert bind mount is active/read-only. The guarded production EOF baseline skipped 18,889,025 existing bytes and verified cursor offset equals observed size with `initial_history_skipped=true`, no gap and no quarantine.
+- **PASS:** the single approved benign FIM marker generated Wazuh alerts 145/146 (levels 5/7); a read-only PostgreSQL snapshot confirms 305 alerts in `cyberlab`, 0 incidents, 0 notifications, one disabled policy, and cursor 19,178,701/19,178,701 with no gap. No history was imported.
+- **PASS:** project API/UI return HTTP 200 on loopback. Collector helper PowerShell parse and `-Disable -WhatIf` passed without a state change.
+- **BLOCKED:** Manager guest is stopped; available host RAM was 3.35 GiB in one sample, below the 4 GiB guest-start gate. Collector flag is enabled, but checkpoint is degraded with `source_unavailable`. No guest start was attempted.
+- **NOT RUN:** authenticated Dashboard alert review/CSV, notification and incident workflows, Narrator speech, and app-mediated VM lifecycle. No global auto-policy was enabled because it cannot be scoped to the approved alert. M07–M14 remains **NOT READY**; M03–M06 remains accepted; M15 is not started.
