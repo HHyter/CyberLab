@@ -325,3 +325,9 @@ The current-source UI responds at `http://127.0.0.1:5175/` (HTTP 200); its API a
 ## Agent reconnect diagnostic — 2026-12-24 23:27 +07
 
 Owner-run elevated diagnostics found repeated host-only duplicate-IP enrollment rejections after earlier TCP/1514 timeouts. The exact conflicting Manager record is not established yet. WazuhSvc remains running and no Windows/Manager configuration or registration was modified. Continue with the read-only Manager agent inventory below; do not remove an agent or re-enroll until reviewed.
+
+## Khởi động lại UAT cô lập — 2026-12-24 17:24 UTC
+
+- Khởi động backend UAT có guard đã vượt qua kiểm tra database chỉ đọc trên `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, role không-superuser và Collector tắt. Frontend/backend đều trả HTTP 200; listener chỉ bind `127.0.0.1` ở cổng 5177 và 8014.
+- Computer Use không kích hoạt được cửa sổ Chrome vừa mở (`failed to activate captured window`) sau khi làm mới danh sách cửa sổ và thử lại một lần. Không điều hướng URL, đăng nhập, gửi form, tải file hoặc đổi trạng thái app. Không tính lần khởi động này là assertion Browser UAT.
+- Các kết quả role, CRUD, CSV endpoint/audit, keyboard và responsive đã ghi ngày trước giữ nguyên. Narrator và VM lifecycle qua app vẫn **NOT RUN**.

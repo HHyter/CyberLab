@@ -221,3 +221,11 @@ Owner-run elevated diagnostics show repeated TCP/1514 timeouts and duplicate hos
 - Helper HMAC và kiểm tra cú pháp/an toàn Python lồng đều PASS trên máy phát triển. Cần quyền Administrator Windows để đọc key local và sudo Ubuntu tương tác để đối chiếu với key trên Manager. Helper chưa chạy trên production; chưa có thay đổi khôi phục nào.
 - Lần chạy helper đầu tiên thất bại ở cú pháp do quoting lồng giữa `exec`, PowerShell và OpenSSH. Đã bỏ `exec`, kiểm tra cú pháp PowerShell/Python và chạy thử đúng dạng SSH với `/etc/hostname` cùng ID giả; nhận `KEY_MATCH=FAIL` như dự kiến. Không đọc file key thật hoặc thay đổi live.
 - **BLOCKED — heartbeat Agent:** Manager vẫn báo bản ghi Windows bị ngắt kết nối. Chỉ tiếp tục sau khi có tóm tắt elevated mới và kết quả đối chiếu key; không bật force, xóa registration, xóa/enrollment lại key hoặc restart service dựa trên artifact cũ.
+
+### Cập nhật chẩn đoán và UAT — 2026-12-24 17:24 UTC
+
+- **PASS — chẩn đoán Windows:** Agent Running, state file có, độ dài file key 106, Wazuh 4.14.11; XML/config và FIM scope đều PASS. Không thao tác key/service.
+- **PENDING — đối chiếu HMAC:** lệnh đầu gặp lỗi quote, chưa đọc file key trên Manager. Cách quote đã sửa và xác nhận bằng file công khai/dummy; chưa chạy lại với key thật.
+- **PASS — UAT cô lập khả dụng:** database guard xác nhận đúng `cyberlab_test` và schema/revision; Collector tắt; UI/API cổng 5177/8014 trả HTTP 200, chỉ bind loopback.
+- **BLOCKED — tự động hóa UAT tương tác:** Chrome không kích hoạt được sau một lần refresh/retry; không có thao tác browser nào xảy ra. Narrator, assertion account-flow mới và VM lifecycle qua app vẫn chưa được xác minh.
+- **PASS — production chỉ đọc:** 347 alert, không có incident/notification/policy bật; cursor ở record hoàn chỉnh cuối cùng với 3,835 byte đuôi chưa hoàn chỉnh. Không ghi source, cursor, DB hoặc tạo FIM marker.
