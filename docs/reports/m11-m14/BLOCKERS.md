@@ -198,3 +198,12 @@ Guest/Manager remains available through pinned SSH. Host-only 1514/1515/55000 pa
 ## Windows Agent enrollment conflict — 2026-12-24 16:27 UTC
 
 Owner-run elevated diagnostics show repeated TCP/1514 timeouts and duplicate host-only IP enrollment rejections, while Manager API/UI report the Windows Agent disconnected. The exact Manager registration conflict is not yet known. Next is a read-only Manager `agent_control -l` plus filtered log check using pinned SSH and interactive sudo. No client key, Manager record, service, network or configuration was changed.
+
+## Current Windows Agent and source blockers — 2026-12-24 16:43 UTC
+
+- **PASS — conflict inventory resolved read-only:** Manager lists only the local Manager and one disconnected Windows Agent. Its logs report the same host-only address as duplicate and explicitly retain the existing Windows registration because forced replacement is disabled. There is no evidence of a second registered agent with that IP.
+- **BLOCKED — Agent identity/session recovery:** the current Windows Agent heartbeat remains disconnected. Automatic force replacement is intentionally off. No key, Manager registration or service was changed. Wazuh 4.14 replacement guidance allows removal or configured force; neither is approved for this recovery. Refresh the elevated diagnostic through the corrected plain-text serializer before deciding whether a non-destructive existing-key recovery is possible.
+- **PASS — diagnostic helper correction:** stable non-secret key/value output now replaces captured PowerShell formatting records. The focused regression passed; the existing ignored diagnostic file predates this fix and remains stale.
+- **BLOCKED — source tail/new event:** production cursor remains at the last complete Wazuh JSON record; a 3,835-byte tail is not newline-terminated and not a complete JSON object. No skip, source repair, cursor advance, or new marker was performed.
+- **NOT RUN — incident/notification event assertion:** policy remains disabled because its minimum-level scope applies broadly. Existing genuine alert, Dashboard and CSV endpoint/audit evidence is recorded; downloaded-file save remains unverified.
+- **NOT RUN — Narrator and real app-mediated VM lifecycle:** no desktop listening check or VM action occurred in this update.

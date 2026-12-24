@@ -32,5 +32,9 @@ if ($source -notmatch 'AgentServiceStatus' -or
     $source -notmatch 'AgentVersion') {
     throw 'FAIL: the diagnostic does not report the non-secret service/install metadata needed for recovery review.'
 }
+if ($source -match '\|\s*Format-List' -or
+    $source -notmatch 'diagnosticSummary\.PSObject\.Properties') {
+    throw 'FAIL: diagnostic output is not serialized as stable plain key/value lines.'
+}
 
-Write-Output 'PASS: Windows Agent diagnostic parses, summarizes logs, validates the approved config scope, requires Administrator, and contains no service/file/network mutation command.'
+Write-Output 'PASS: Windows Agent diagnostic parses, serializes stable key/value metadata, summarizes logs, validates the approved config scope, requires Administrator, and contains no service/file/network mutation command.'

@@ -104,7 +104,7 @@ catch {
     $agentVersion = 'READ_FAILED'
 }
 
-[pscustomobject]@{
+$diagnosticSummary = [pscustomobject]@{
     AgentServiceStatus = $agentServiceStatus
     StateFilePresent = $stateFilePresent
     ClientKeysLength = $clientKeysLength
@@ -117,7 +117,14 @@ catch {
     TopLevelSections = $sections
     ApprovedScopeMatch = $approvedScopeStatus
     CurrentConfigSha256 = $currentConfigSha256
-} | Format-List
+}
+
+# Format-List emits formatting records when this script is called from another
+# PowerShell script and its output is redirected to a file. Serialize stable,
+# non-secret fields as plain key/value lines instead.
+$diagnosticSummary.PSObject.Properties | ForEach-Object {
+    '{0}={1}' -f $_.Name, $_.Value
+}
 
 try {
     . (Join-Path $PSScriptRoot 'wazuh-windows-agent-config.ps1')

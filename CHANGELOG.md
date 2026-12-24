@@ -755,3 +755,9 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 - Recorded production browser verification of existing genuine Wazuh FIM alert records, Dashboard counts, filtered CSV response/audit, empty incident/notification states, and Admin sign-out.
 - Recorded current Windows Agent disconnection and the incomplete Wazuh source tail as blockers. No alert, incident, notification, policy, source, cursor, network or VM data was changed; expected login/export audit entries were written.
 - Owner-run read-only diagnostics recorded the Agent's TCP/1514 timeouts and duplicate host-only IP enrollment rejections. An unattended Manager check could not pass interactive sudo; the read-only conflict inventory remains pending.
+
+### 2026-12-24 16:43 UTC — Manager Agent conflict and diagnostic output
+
+- Owner's pinned-SSH read-only inventory resolved the duplicate-IP diagnosis: only the local Manager and one disconnected Windows Agent are listed; the Manager explicitly retains the existing Windows registration because forced replacement is disabled. No force change, key operation or registration removal occurred.
+- Fixed the elevated Agent diagnostic's nested PowerShell output serialization and added a focused regression. The existing ignored diagnostic capture predates the fix; a fresh read-only capture is required for current protected service/config metadata.
+- Production alert/cursor state, source bytes, policy, database, network and VM states were not changed. M07–M14 remains **NOT READY**.

@@ -676,3 +676,18 @@ ssh.exe -o ConnectTimeout=8 -i $key -o IdentitiesOnly=yes -o "UserKnownHostsFile
 ```
 
 Send only that output. Do not delete the Manager record, clear Windows `client.keys`, alter UFW, or force re-enrollment. We will identify the exact conflict and then use the already approved Agent deployment scope for a targeted correction if needed.
+
+## Manager inventory result — 2026-12-24 16:43 UTC
+
+The read-only command completed over pinned SSH. It listed exactly two records: the local Manager and one disconnected Windows Agent at the same host-only address that appears in the enrollment warning. The filtered log explicitly says the Manager will not remove the existing Windows registration because the force option is disabled. The conflicting record is therefore the existing Windows registration itself; no other duplicate record appeared. Machine-specific identifier and address are omitted from this tracked report.
+
+No removal or re-enrollment was attempted. Wazuh 4.14 troubleshooting lists removal or an eligible Manager force policy as replacement paths; CyberLab deliberately keeps force disabled. Do not use either path without a new explicit scope decision. The project has not read or printed the key material.
+
+The local diagnostic wrapper output was then found to be stale and partly unusable: the nested diagnostic piped an object through `Format-List`, so the redirected file began with PowerShell format records. That defect is fixed in source and the focused regression passes. The existing ignored output file predates the fix. To refresh read-only status, run this on the host in an elevated PowerShell (it overwrites only the ignored diagnostic report, not Agent config or service):
+
+```powershell
+Set-Location '<LOCAL_PROJECT_ROOT>'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\logs\uat\diagnose-wazuh-agent-elevated.ps1
+```
+
+Expected output begins with `DIAGNOSTIC_SAVED=PASS`; inspect the generated text only for service status, state-file presence, key-file length, config hash/scope and redacted log summary. Do not copy any key contents or credential into chat. This refresh is evidence collection only; it does not repair or restart the Agent.

@@ -1091,3 +1091,11 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - A noninteractive pinned-SSH attempt to run the read-only Manager inventory was blocked because `sudo -n` has no cached authorization. No password was sent or stored, and no Manager command ran. No keys, Manager registrations, firewall, service or Agent configuration were changed.
 - The next step is read-only `agent_control -l` plus a filtered Manager log tail via pinned SSH and interactive sudo.
 - The existing source tail remains incomplete; no new marker or incident policy was created. M07–M14 remains **NOT READY**.
+
+### Manager inventory and diagnostic correction — 2026-12-24 16:43 UTC
+
+- Owner's interactive pinned-SSH read-only inventory lists only the local Manager and one disconnected Windows Agent. Manager log says that same record is retained because forced replacement is disabled. The collision record is now identified; no registration was deleted or force policy enabled.
+- Fixed the nested Windows Agent diagnostic to emit stable, non-secret `key=value` lines instead of PowerShell formatting objects. Focused regression **PASS**. The previous ignored diagnostic output predates this fix; a new elevated read-only capture is needed before deciding any Agent recovery.
+- No Windows service/config/client key, Manager file/config, firewall, database, Collector cursor, source alert, policy or VM state changed.
+- Production evidence remains 347 alerts with genuine FIM records visible in Dashboard and CSV response/audit; local downloaded-file save is unverified. Notifications/incidents remain empty with policy disabled. Cursor tail remains 3,835 incomplete bytes. No second marker or broad policy was used.
+- **BLOCKED/NOT RUN:** Agent heartbeat recovery; clean elevated diagnostic refresh; event chain after a new event; Narrator; app-mediated lifecycle. M07–M14 remains **NOT READY**; M03–M06 remain accepted; M15 is not started.
