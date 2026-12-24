@@ -1,6 +1,6 @@
 # Báo cáo nghiệm thu cuối M00–M14
 
-**Ngày:** 2026-12-24 08:22 UTC
+**Ngày:** 2026-12-24 08:28 UTC
 **Khuyến nghị:** **NOT READY**
 **Owner acceptance:** M03 và M04–M06 giữ `ACCEPTED`; M07–M10 và M11–M14 vẫn `PENDING`. Báo cáo này không tự nghiệm thu milestone.
 
@@ -500,3 +500,9 @@ Current-source UAT is reachable on loopback `5175/8012`, health is HTTP 200 and 
 
 - Guarded startup restored only the isolated UAT API/UI on `127.0.0.1:8014/5177`. The read-only target guard passed for `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, Alembic `20261221_03`, and non-superuser runtime; Collector was disabled. Health, login page and Vite API proxy returned HTTP 200.
 - No application assertion was repeated and no production data was touched. Previously recorded Browser PASS items stand as dated evidence; actual Narrator speech remains **NOT RUN**. The overall recommendation remains **NOT READY**.
+
+## Production runtime and cursor recheck — 2026-12-24 08:28 UTC
+
+- Guarded startup restored production UI/API on loopback `5173/8000`, with VM job, inventory, Wazuh Collector and metrics workers disabled by process-only overrides. Health/UI return 200 and OpenAPI has 78 paths. No migration was run.
+- Read-only production DB checks confirm `cyberlab/public`, `cyberlab_app`, loopback, revision `20261221_03`, 0 Wazuh alerts/linked incidents/linked notifications, and checkpoint `sftp-v3:source-not-created` at offset/file-size 0 with `degraded/source_unavailable`, last updated at 06:30 UTC. The current direct SFTP metadata probe succeeds but cannot see the file in the restricted view; the Collector is disabled in the current process, so the checkpoint error is stored historical state. No database row was changed.
+- The read-only Manager API reports two active agents. SFTP visibility, approved history-skip baseline, a fresh genuine event, downstream event-backed UI checks, Narrator speech and app-mediated VM lifecycle remain incomplete. M07–M14 remains **NOT READY**.
