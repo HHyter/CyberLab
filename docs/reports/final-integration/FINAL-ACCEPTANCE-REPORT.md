@@ -1,5 +1,12 @@
 # Báo cáo nghiệm thu cuối M00–M14
 
+## Cập nhật bằng chứng guest sau restart — 2026-12-25 11:01 UTC
+
+- Ảnh console do owner gửi xác nhận `wazuh-manager` active sau restart, TCP/1514 listen trên host-only với queue `0/128`; UFW active và chỉ có inbound allow từ host-only Windows đến guest trên TCP/22, 55000, 1514, 1515.
+- Truy vấn runtime chỉ đọc xác nhận production `cyberlab/public` / `cyberlab_app` / loopback, Agent 001 active, cursor healthy/no-gap ở EOF `8,142,684`, không còn byte nguồn sau cursor. Alembic head gần nhất là `20261221_03`; không chạy migration.
+- Production và UAT UI/API đều HTTP 200; UAT target là `cyberlab_test`. Alert count hiện 8,958 (tăng 9 so với snapshot 10:52), nên không áp dụng nhãn quiet-window cho snapshot mới. Có 1 incident, 1 notification, 0 policy bật.
+- Inbound firewall scope đã được xác minh. Full egress isolation vẫn **NOT VERIFIED** vì UFW allow outbound và default route đi qua VMware NAT. Narrator, VM/action lifecycle cụ thể do owner chọn và owner acceptance vẫn mở; RAM không còn là gate theo chỉ đạo owner. Khuyến nghị M07–M14 vẫn **NOT READY**.
+
 ## Production data-plane quiet-window verification — 2026-12-25 10:52 UTC
 
 - **PASS — read-only production guard:** `cyberlab/public`, runtime `cyberlab_app`, loopback; Alembic head verified by `db_migrate --target app --verify-head` as `20261221_03`.

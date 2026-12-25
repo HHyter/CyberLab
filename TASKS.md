@@ -1,8 +1,16 @@
+## 2026-12-25 11:01 UTC — UFW/runtime follow-up
+
+- [x] Verify owner-provided Manager restart/listener evidence and active UFW inbound scope: host-only Windows to TCP/22, 55000, 1514, 1515; deny inbound by default.
+- [x] Recheck production DB target, Agent, cursor and production/UAT liveness read-only; no migration or direct DB write.
+- [ ] **GAP — outbound isolation:** outbound is allowed and VMware NAT is the default route; full egress isolation is not proven.
+- [ ] **OPEN — live VM lifecycle:** owner must name one exact non-vulnerable VM and action; RAM is not a gate per owner instruction. No job has been sent.
+- [ ] Narrator speech and M07–M14 owner acceptance remain open. No M15.
+
 ## 2026-12-25 10:52 UTC — Production collector recheck
 
 - [x] Verify exact production DB target/runtime and Alembic head `20261221_03` in read-only mode.
 - [x] Verify checkpoint healthy/no-gap/history-skipped, Windows Agent active, and 8,949 alerts stable across two snapshots 35 seconds apart.
-- [ ] Keep open the exact VM/action approval plus stable ≥4 GiB host RAM gate, current interactive UFW rule verification, NAT egress-isolation gap, Narrator speech and project-owner acceptance.
+- [ ] At this historical snapshot, UFW was not yet verified; superseded by owner-provided confirmation at 11:01 UTC. Keep the exact VM/action, NAT egress-isolation gap, Narrator speech and project-owner acceptance open.
 
 ## 2026-12-25 10:47 UTC — Guest/network verification
 

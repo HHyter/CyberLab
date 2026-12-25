@@ -1,5 +1,12 @@
 # Sổ đăng ký khoảng trống MVP M00–M14
 
+## UFW and runtime follow-up — 2026-12-25 11:01 UTC
+
+- **CLOSED — inbound firewall evidence gap:** owner-provided guest-console output verifies active UFW, default deny incoming, allow outgoing, forwarding disabled, and only four host-only inbound rules on `ens193` for TCP/22, 55000, 1514 and 1515. The same output shows Manager active and TCP/1514 queue `0/128` after owner restart.
+- **GAP — outbound isolation:** VMware NAT remains the guest's default route and UFW allows outbound traffic. No egress-isolation claim or network change.
+- **PASS — production service/data recheck:** runtime target `cyberlab/public`, role `cyberlab_app`, loopback; Agent 001 active; source cursor healthy/no-gap at EOF `8,142,684`. Production and isolated UAT UI/API returned HTTP 200. Alert aggregate is 8,958 (nine more than 10:52), 1 incident, 1 notification, 0 enabled policies.
+- **OPEN — lifecycle/Narrator/acceptance:** owner still needs to select one exact non-vulnerable VM and lifecycle action. RAM is not a gate per later owner instruction. Narrator speech and M07–M14 owner acceptance remain open; no M15.
+
 ## Recheck network boundary and lifecycle gate — 2026-12-25 10:47 UTC
 
 - **PASS — guest identity/runtime:** pinned SSH host identity, Ubuntu 24.04.5 LTS, active Manager, read-only alert mount and 43 GiB free on the Manager volume.

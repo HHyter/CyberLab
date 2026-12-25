@@ -1,3 +1,10 @@
+## 2026-12-25 11:01 UTC — UFW và runtime sau Manager restart
+
+- **PASS — owner screenshot:** Manager active, TCP/1514 host-only `0/128`; UFW active với deny inbound, allow outbound, forwarding disabled và đúng bốn rule inbound host-only TCP/22/55000/1514/1515.
+- **PASS — runtime read-only:** `cyberlab/public`, `cyberlab_app`, loopback; Agent 001 active; cursor healthy/no-gap tại EOF `8,142,684`, pending 0. Production/UAT UI và API HTTP 200.
+- Alert count 8,958, tăng 9 so với snapshot 10:52; 1 incident, 1 notification, 0 enabled policies. Không gọi snapshot mới là quiet-window.
+- Egress isolation còn chưa xác minh (outbound allow + default route VMware NAT). RAM không còn là gate theo chỉ đạo owner; thao tác VM vẫn cần owner chọn chính xác VM/action. Narrator và owner acceptance còn mở; M07–M14 **NOT READY**, M15 chưa mở.
+
 ## 2026-12-25 10:52 UTC — production DB/Collector recheck
 
 - **PASS — DB guard/head:** read-only connection confirms `cyberlab/public`, `cyberlab_app`, loopback; `db_migrate --target app --verify-head` reports `20261221_03`.

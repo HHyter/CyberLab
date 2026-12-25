@@ -1,5 +1,13 @@
 # Kết quả tích hợp hạ tầng live
 
+## Owner-provided UFW and post-restart recheck — 2026-12-25 11:01 UTC
+
+- **PASS — Manager/firewall evidence:** ảnh console owner gửi sau lần restart hiển thị `wazuh-manager` active và listener TCP/1514 trên địa chỉ host-only của guest với hàng đợi `0/128`. UFW đang active, mặc định deny inbound, allow outbound, không forward. Bốn luật inbound được liệt kê chỉ cho nguồn host-only Windows vào guest trên `ens193`, TCP/22, 55000, 1514 và 1515.
+- **PASS — production data-plane recheck:** truy vấn chỉ đọc xác nhận `cyberlab/public`, role `cyberlab_app`, loopback. Alembic head gần nhất đã xác minh là `20261221_03`; không chạy migration. Wazuh Agent 001 (`cyberlab-windows-host`) active, version 4.14.11, keepalive `2026-12-25T11:01:00Z`. Cursor `healthy`, `gap=false`, lịch sử ban đầu đã bỏ qua, offset khớp EOF `8,142,684`, pending `0`; lần đọc source tại offset không có byte mới.
+- **PASS — app liveness:** production UI/API và isolated UAT UI/API trả HTTP 200; UAT vẫn dùng `cyberlab_test`. DB hiện có 8,958 alert, 1 incident, 1 notification và 0 policy bật. Con số alert tăng 9 so với quiet-window snapshot 10:52; do đó snapshot mới này không được mô tả là quiet. Chẩn đoán hiện tại không ghi DB hoặc đổi policy.
+- **PARTIAL — egress isolation:** UFW cho phép outbound và guest vẫn có default route qua VMware NAT. Inbound host-only đã được xác nhận, nhưng không chứng minh full egress isolation. Không đổi firewall, route, listener hoặc VM configuration.
+- **Còn mở:** Narrator speech thực tế; một thao tác lifecycle qua ứng dụng cho VM và action cụ thể do owner chọn; owner acceptance. Theo chỉ đạo mới nhất của owner, không dùng phép đo RAM làm gate. Chưa gửi lifecycle job, không cài/nâng Wazuh, không migrate DB, không mở M15. M07–M14 vẫn **NOT READY**.
+
 ## Production DB/Collector quiet-window recheck — 2026-12-25 10:52 UTC
 
 - **PASS — target and migration history:** a read-only runtime query confirms `cyberlab/public`, role `cyberlab_app`, loopback; `db_migrate --target app --verify-head` confirms supported head `20261221_03`. No migration was run.

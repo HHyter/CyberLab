@@ -1,5 +1,12 @@
 # M07 — Chuẩn bị VM Wazuh riêng
 
+## Owner-provided firewall evidence and runtime recheck — 2026-12-25 11:01 UTC
+
+- Owner-provided guest-console output confirms `wazuh-manager` active after restart; TCP/1514 listens on the host-only address with queue `0/128`.
+- UFW is active, default deny incoming/allow outgoing/forwarding disabled. The only listed inbound rules are restricted to the Windows host-only source and `ens193`, TCP/22, 55000, 1514 and 1515. VMware NAT remains the default route, so full egress isolation is not proven.
+- Read-only production validation confirms database `cyberlab/public`, runtime role `cyberlab_app`, loopback; Wazuh Agent 001 active at 4.14.11; cursor healthy/no-gap at EOF with no pending bytes. Production and isolated UAT API/UI health returned HTTP 200.
+- The alert count is now 8,958, nine higher than the 10:52 snapshot; no current quiet-window claim. RAM is not a gate per the owner's later instruction. Owner selection of an exact VM/action, Narrator speech and M07–M14 acceptance remain open.
+
 ## Guest and inbound-boundary recheck — 2026-12-25 10:47 UTC
 
 - Read-only pinned SSH confirms Ubuntu Server 24.04.5 LTS amd64; Manager service active; 2 vCPU/3.8 GiB guest RAM; root LV 55 GiB with 43 GiB free on `/var/ossec`; public host key fingerprint matches the previously reviewed value.

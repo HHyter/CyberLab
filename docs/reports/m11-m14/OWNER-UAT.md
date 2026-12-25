@@ -1,12 +1,19 @@
 # Unified M07–M14 owner UAT checklist
 
+## UFW and runtime follow-up — 2026-12-25 11:01 UTC
+
+- **PASS — owner guest-console evidence:** owner-provided output shows `wazuh-manager` active after restart and TCP/1514 listening on the guest host-only address with `Recv-Q=0`, `Send-Q=128`. UFW is active with default deny incoming, allow outgoing, routed disabled. The only listed inbound rules are host-only source to guest on `ens193` for TCP/22, 55000, 1514 and 1515.
+- **PASS — read-only application state:** production API/UI and isolated UAT API/UI returned HTTP 200. The production runtime guard is `cyberlab/public` / `cyberlab_app` / loopback; Agent 001 is active; source cursor is healthy/no-gap at EOF with no pending bytes. Current aggregate: 8,958 alerts, 1 incident, 1 notification, 0 enabled policies. Nine alerts arrived after the 10:52 quiet-window sample, so the newer interval is not called quiet.
+- **GAP — egress:** outbound remains allowed and VMware NAT remains the guest default route. Inbound host-only scope is confirmed; full egress isolation is not. No firewall or route edit was made.
+- **Still open:** owner must select one exact VM and lifecycle action for app-mediated verification; no job has been submitted. The owner explicitly directed that RAM measurement not be used as a gate. Narrator speech and M07–M14 owner acceptance remain open.
+
 ## Production FIM browser evidence and remaining owner assertions — 2026-12-25 10:32 UTC
 
 - **PASS — production browser evidence:** authenticated Admin session at `http://127.0.0.1:5173` showed Alert `8521`, its detail, Incident `1` linked to the alert, the matching unread notification, and a successful `security.incident.auto_create` audit with `alert_id=8521`.
 - **PASS — production export:** Medium CSV downloaded and checked as 39 data rows / 5,763 bytes, with alert `8521` exactly once; SHA-256 `816513DDAF302D4ABC10BA0D37630037B0EE1C7132129031E15CA48C7C84BCA8`. The export audit succeeded. The notification was left unread.
 - Owner reports being in the Dashboard on isolated UAT port `5177`. Keep test and production sessions/data distinct; UAT data is not production evidence. These browser checks do not mean the owner has accepted M07–M14.
-- **BLOCKED — app-mediated VM lifecycle:** the latest host preflight at 10:47 UTC found 2.54 GiB available, below this goal's stable ≥4 GiB gate, and no exact VM/action was selected. Do not queue a job. To resume, the owner must select one exact non-vulnerable VM/action; then verify three host-memory samples at or above 4 GiB, sign into the production Admin UI, submit that single confirmed action and verify job result, observed state and audit. If the gate falls below 4 GiB, defer.
-- **NOT RUN — current UFW rule list:** no sudo credential was used by this read-only automation. Owner can run `sudo /usr/sbin/ufw status verbose` inside the Wazuh guest and provide the output to verify current active status/rules; do not edit rules as part of this check. Host-only TCP reachability and NAT-address failure were independently observed from Windows.
+- **OPEN — app-mediated VM lifecycle:** no exact VM/action has been selected and no lifecycle job was queued. The owner must select one non-vulnerable VM and exact action before that live operation. RAM is not a gate per the owner's later instruction.
+- **PASS — current UFW rule list:** owner-provided guest-console output at 11:01 UTC verifies active UFW, default deny inbound/allow outbound/forwarding disabled, and only host-only inbound rules for TCP/22, 55000, 1514 and 1515. Full egress isolation is still unverified because outbound is allowed and the guest uses VMware NAT.
 - **NOT RUN — Narrator speech:** an actual spoken result was not captured. On UAT `5177`, the owner can listen to the page heading, Notifications button and panel after opening it, then report which names/states are spoken and whether focus is managed correctly. The accessibility tree is not speech evidence.
 - M07–M14 is not owner-accepted; M15 stays unopened.
 

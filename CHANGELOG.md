@@ -1,3 +1,10 @@
+## 2026-12-25 11:01 UTC — xác minh UFW inbound và Wazuh runtime
+
+- Ghi nhận ảnh console owner gửi: `wazuh-manager` active sau restart; listener TCP/1514 host-only có queue `0/128`; UFW active, deny inbound, allow outbound, forwarding disabled, chỉ mở inbound host-only TCP/22/55000/1514/1515.
+- Read-only check xác nhận `cyberlab/public`, `cyberlab_app`, loopback; Agent 001 active; cursor healthy/no-gap tại EOF `8,142,684`; production/UAT API và UI HTTP 200.
+- Alert total hiện 8,958, tăng 9 so với snapshot 10:52; do đó không gắn nhãn quiet-window cho snapshot hiện tại. Có 1 incident, 1 notification, 0 enabled policies.
+- Ghi rõ outbound/NAT egress isolation vẫn chưa được bảo đảm. Không thay firewall/network, DB, policy hoặc VM power. RAM không còn là gate theo chỉ đạo owner; thao tác lifecycle vẫn cần owner chọn VM/action cụ thể. M07–M14 **NOT READY**, M15 chưa mở.
+
 ## 2026-12-25 10:52 UTC — xác minh DB/Collector sau kiểm tra guest
 
 - `db_migrate --target app --verify-head` PASS ở `20261221_03`; read-only DB guard xác nhận `cyberlab/public`, `cyberlab_app`, loopback.
