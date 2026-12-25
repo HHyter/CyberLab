@@ -1278,3 +1278,8 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [x] Revalidate persisted genuine alert 8521 relationships and existing filtered CSV audit using read-only production queries; preserve the previous browser evidence without exporting again.
 - [ ] **NOT RUN:** owner Narrator speech and app-mediated lifecycle; exact safe VM/action and the ≥4 GiB three-sample host gate remain required.
 - [ ] **OPEN:** M07–M14 owner acceptance; do not start M15.
+## 2026-12-25 17:34 UTC — UAT/live follow-up
+
+- [x] Record owner-provided Manager restart, listener and host-only UFW screenshot evidence.
+- [x] Verify the open UAT Dashboard shows five VM records and five linked assets in the isolated test environment.
+- [ ] Keep Narrator speech, exact owner-selected VM/action for live lifecycle, and M07–M14 owner acceptance open; do not begin M15.

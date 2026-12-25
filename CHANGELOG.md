@@ -1028,3 +1028,8 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 - Không tạo marker/policy, không migrate hoặc thay đổi database, Wazuh, network hay VM. Alert tăng thêm chưa được phân loại là FIM.
 - Ghi lại headroom của host: 15,19 GiB RAM nhìn thấy, 2,71 GiB trống, CPU load 43%, D: còn 111,04 GiB. Không khởi động thêm VM Wazuh 5.0 vì thiếu RAM trống theo mức tối thiểu 8 GB.
 - Read-only follow-up xác nhận Collector production tự bắt kịp hai source records và cursor về EOF; 12 alert mới nhất là Manager status, không có `syscheck`. Không tạo FIM event/policy mới.
+## 2026-12-25 17:34 UTC — cập nhật bằng chứng Manager và UAT
+
+- Ghi nhận ảnh owner gửi: Manager active sau restart; 1514 nghe trên host-only; UFW deny inbound mặc định và giới hạn 22/55000/1514/1515 theo host-only trên ens193. Không sửa firewall/listener.
+- Ghi nhận Dashboard UAT hiện thấy 5 VM và 5 asset đã link trong `cyberlab_test`; không coi là inventory production.
+- Narrator, lifecycle qua ứng dụng theo VM/action cụ thể và owner acceptance vẫn mở; M07–M14 chưa READY, M15 chưa mở.

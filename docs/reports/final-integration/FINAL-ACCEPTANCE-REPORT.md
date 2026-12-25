@@ -892,3 +892,9 @@ Current-source UAT is reachable on loopback `5175/8012`, health is HTTP 200 and 
 - The latest six alert rows are Manager status rules `5501/5502/5715`, level 3/low, all `syscheck=false`; they are not FIM evidence.
 - **PASS — persisted genuine FIM chain:** alert `8521` is from the real Windows Agent/SFTP source, rule `554`, medium/level 5, with a `syscheck` record. Read-only joins show one incident, one linked notification and one successful auto-create audit. One successful filtered alerts CSV audit records 39 rows; the prior browser/download evidence confirms alert `8521` appeared once in that CSV.
 - No new event, policy, export, database write, cursor apply, Wazuh change or VM operation was issued. Final owner gates remain Narrator speech, an owner-selected safe VM/action with required host resources, and explicit owner acceptance. M07–M14 remains **NOT READY**.
+
+### Owner-provided Manager/UFW and isolated UAT refresh — 2026-12-25 17:34 UTC
+
+- **PASS — screenshot evidence:** owner-provided guest console shows Manager active after restart, host-only TCP/1514 listening with accept queue `0/128`, and UFW active with default deny inbound, allow outbound, forwarding disabled, and only the approved host-only inbound rules for TCP/22, 55000, 1514 and 1515 on `ens193`. No listener or firewall configuration was changed during this refresh.
+- **PASS — UAT read:** the authenticated isolated Dashboard at `127.0.0.1:5177` shows five VMs (1 running, 3 stopped, 1 suspended) and five linked assets. These rows are from `cyberlab_test`; they do not establish production inventory state.
+- **OPEN / NOT READY:** Narrator spoken output, app-mediated lifecycle with one exact owner-selected safe VM/action, and owner acceptance. No new event, export, policy, production write, cursor apply, or VM operation was performed. M15 is unopened.

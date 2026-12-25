@@ -1419,3 +1419,8 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - **PASS — phân loại:** sáu alert mới nhất là status rules `5501/5502/5715` của Manager, low severity, `syscheck=false`; không tính chúng là FIM.
 - **PASS — event chain đã có:** alert thật `8521` từ Windows Agent/SFTP, rule `554`, level 5/medium, có `syscheck`; truy vấn chỉ đọc xác nhận 1 incident, 1 notification và 1 auto-create audit liên kết. Audit CSV cho một lần export thành công, filter severity, 39 dòng; browser/download evidence trước đó xác nhận alert 8521 xuất hiện một lần trong CSV.
 - Không phát sinh export/API mutation, alert, policy, ghi DB trực tiếp, apply cursor hay VM operation. Narrator, lifecycle qua ứng dụng và owner acceptance còn mở; M07–M14 **NOT READY**.
+## 2026-12-25 17:34 UTC — owner screenshot và UAT dashboard
+
+- [x] Ghi nhận ảnh owner gửi: Manager active sau restart; TCP/1514 lắng nghe trên host-only; UFW active, deny inbound, allow outbound, forwarding disabled, chỉ có rule host-only 22/55000/1514/1515 trên ens193.
+- [x] Đọc Dashboard UAT `5177`: 5 VM (1 running, 3 stopped, 1 suspended), 5 asset và tất cả đã link; đây là `cyberlab_test`, không phải production evidence.
+- [ ] Narrator speech, exact VM/action được owner chọn cho lifecycle qua ứng dụng, và owner acceptance còn mở. M07–M14 **NOT READY**; M15 chưa mở.

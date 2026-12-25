@@ -7,6 +7,12 @@
 - **GAP — egress:** outbound remains allowed and VMware NAT remains the guest default route. Inbound host-only scope is confirmed; full egress isolation is not. No firewall or route edit was made.
 - **Still open:** owner must select one exact VM and lifecycle action for app-mediated verification; no job has been submitted. The owner explicitly directed that RAM measurement not be used as a gate. Narrator speech and M07–M14 owner acceptance remain open.
 
+## Owner screenshot and current UAT dashboard — 2026-12-25 17:34 UTC
+
+- **PASS — owner-provided screenshot:** confirms Manager active after restart, host-only TCP/1514 listener (`0/128` queue), active UFW with default-deny inbound, outbound allow, routed forwarding disabled, and inbound TCP/22, 55000, 1514, 1515 restricted to the host-only source on `ens193`. This is screenshot evidence; no additional shell command or configuration change was performed in this refresh.
+- **PASS — current UAT view:** the authenticated Dashboard at `127.0.0.1:5177` shows five VMs (one running, three stopped, one suspended) and five assets, all linked. These are isolated `cyberlab_test` records, not production evidence.
+- **Still open:** actual Narrator spoken output, exact owner-selected safe VM/action for an app-mediated lifecycle operation, and explicit M07–M14 acceptance. The Dashboard view did not trigger a lifecycle job or data mutation.
+
 ## Production FIM browser evidence and remaining owner assertions — 2026-12-25 10:32 UTC
 
 - **PASS — production browser evidence:** authenticated Admin session at `http://127.0.0.1:5173` showed Alert `8521`, its detail, Incident `1` linked to the alert, the matching unread notification, and a successful `security.incident.auto_create` audit with `alert_id=8521`.
