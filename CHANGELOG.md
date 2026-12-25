@@ -1,3 +1,9 @@
+## Local production runtime restored — 2026-12-25 05:45 UTC
+
+- Khởi động lại giao diện/API local sau khi guarded DB-role/target check PASS.
+- Process-only overrides giữ Collector, VM worker, inventory sync và metrics tắt; `.env` và production data không thay đổi.
+- Production và isolated UAT endpoints trả HTTP 200; M07–M14 vẫn NOT READY.
+
 ## Wazuh heartbeat and UAT evidence — 2026-12-25 05:41 UTC
 
 - Ghi nhận Agent 001 hoạt động trở lại qua Manager API và kết nối TCP/1514 đã được thiết lập, không cần restart hoặc đổi identity.

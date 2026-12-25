@@ -1,3 +1,9 @@
+## Production loopback runtime restored — 2026-12-25 05:45 UTC
+
+- Restored production UI/API at `127.0.0.1:5173/8000` with `scripts/start.ps1`. The production DB target/least-privilege guard passed.
+- Process-only overrides disabled Collector, VM job worker, inventory sync and metrics; `.env` was not changed. Production UI/API and isolated UAT UI/API are HTTP 200.
+- No production database/cursor/source write or VM action occurred. Keep Collector off while the source generation differs from the checkpoint. M07–M14 remains NOT READY.
+
 ## Wazuh reconnect and isolated Browser UAT — 2026-12-25 05:41 UTC
 
 - Owner-run pinned Manager API now reports Agent 001 `active` with a fresh heartbeat. A read-only guest snapshot shows an established TCP/1514 connection and listener queue `0/128`; no service/configuration change was made.

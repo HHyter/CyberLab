@@ -4,6 +4,11 @@
 **Khuyến nghị:** **NOT READY**
 **Owner acceptance:** M03 và M04–M06 giữ `ACCEPTED`; M07–M10 và M11–M14 vẫn `PENDING`. Báo cáo này không tự nghiệm thu milestone.
 
+## Runtime hiện hành — 2026-12-25 05:45 UTC
+
+- **PASS — production and UAT services:** production UI/API and isolated UAT UI/API return HTTP 200 on loopback (`5173/8000` and `5177/8014`). Production was started with process-only overrides disabling Collector, VM job worker, inventory sync and metrics; `backend/.env` was not changed. The production API's least-privilege database guard passed at startup.
+- No production migration, source/cursor change, Collector run, VM operation or database write was performed to restore these services. The app endpoints can still serve authenticated requests, so production live-write acceptance remains separate and pending.
+
 ## Live gate recheck — 2026-12-25 04:10 UTC
 
 - **PASS — production database read-only guard:** current connection target remains `cyberlab/public` as `cyberlab_app` over loopback. Cursor remains healthy at EOF `19,222,528`, with no gap, no pending bytes and history skipped. Production counts remain 347 alerts, 0 incidents, 0 notifications and 0 enabled policies.
