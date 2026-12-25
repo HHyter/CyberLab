@@ -859,3 +859,9 @@ Current-source UAT is reachable on loopback `5175/8012`, health is HTTP 200 and 
 - **BLOCKED — app-mediated VM lifecycle:** no exact VM/action is selected. A single host sample showed 2.58 GiB available, below the active goal's ≥4 GiB across three stable samples required before guest start. No VM action or new guest start occurred.
 - **Version/support:** the [4.x release index](https://documentation.wazuh.com/current/release-notes/index-4x.html) lists Wazuh 4.14.12 after the installed 4.14.11-1; the [5.0 release notes](https://documentation.wazuh.com/current/release-notes/release-5-0-0.html) list 5.0.0 separately. The existing 4.14 installation and prior signature verification are retained; no package/repository changes occurred. Current [5.0 Manager requirements](https://documentation.wazuh.com/current/installation-guide/wazuh-manager/index.html) specify 8 GB/4 cores, which this guest does not meet. Public references reviewed do not establish a specific 4.14 end-of-support date.
 - **Recommendation:** still **NOT READY FOR ACCEPTANCE** until remaining lifecycle and Narrator/owner acceptance gates are resolved. M15 remains unopened.
+
+### Latest state check — 2026-12-25 11:23 UTC
+
+- **PASS — guarded reads:** PostgreSQL target `cyberlab/public`, loopback, runtime `cyberlab_app`; 8,979 alerts / 1 incident / 1 notification / 0 enabled policies. Cursor is healthy/no-gap/history-skipped at EOF `8,161,940`, pending 0; source has no bytes after the cursor.
+- **PASS — Agent/API:** the CA-verified API lists Agent 001 active at `11:23:00Z`; the pinned guest read confirms Manager `4.14.11-1` active and read-only alerts mount.
+- **NOT RUN/BLOCKED:** do not classify the 12-record aggregate increase since the previous snapshot as FIM without per-record evidence. No marker/policy was created. VM lifecycle remains unrun; host RAM sample is 2.71 GiB, below the ≥4 GiB/three-sample start gate. Narrator spoken output remains unverified.

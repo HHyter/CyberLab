@@ -1004,3 +1004,9 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 - Bổ sung UAT responsive 390px và keyboard Escape/focus restoration cho Notifications; không đổi unread state.
 - Narrator speech và app-mediated live VM lifecycle vẫn chưa nghiệm thu; giữ trạng thái M07–M14 NOT READY.
 - Không chạy migration, không thay đổi package/Wazuh/DB/cursor/policy, không bật/tắt hoặc đổi trạng thái VM.
+
+## 2026-12-25 11:23 UTC — xác minh Agent và cursor chỉ đọc
+
+- Preflight read-only xác nhận production `cyberlab/public`, cursor healthy/no-gap ở EOF `8,161,940`, 8.979 alerts, 1 incident, 1 notification; không có bytes sau cursor.
+- CA-verified Manager API trả Agent 001 active; pinned SSH xác nhận Manager 4.14.11-1 và alert SFTP mount read-only.
+- Không tạo marker/policy, không migrate hoặc thay đổi database, Wazuh, network hay VM. Alert tăng thêm chưa được phân loại là FIM.

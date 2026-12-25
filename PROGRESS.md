@@ -1386,3 +1386,9 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - **PASS — UAT bổ sung:** 390px không tràn ngang; Escape đóng Notifications và trả focus về trigger, unread không đổi. **NOT RUN:** Narrator speech vì không có targetable window/audio capture.
 - **BLOCKED — VM lifecycle:** chưa có VM/action không-vulnerable cụ thể được chọn; một snapshot RAM host là 2.58 GiB, dưới ngưỡng goal yêu cầu ≥4 GiB ổn định trong ba mẫu trước khi start guest. Không thao tác VM.
 - M07–M14 tiếp tục **NOT READY**; M03–M06 accepted; M15 chưa mở. Không thay đổi package, firewall, route, Wazuh config, Collector cursor, production data hoặc VM state.
+
+### 2026-12-25 11:23 UTC — cập nhật production chỉ đọc
+
+- **PASS:** preflight transaction read-only xác nhận `cyberlab/public`, loopback, `cyberlab_app`; 8.979 alerts / 1 incident / 1 notification / 0 policy bật. Cursor healthy/no-gap/history-skipped ở EOF `8,161,940`, pending 0, source không có byte mới.
+- **PASS:** API qua CA trả hai agent; Windows Agent 001 active lúc `11:23:00Z`. `configured_unverified` là nhãn tĩnh độ đầy đủ cấu hình trước live probe; lời gọi API có xác thực CA đã thành công. SSH host key pin vẫn PASS; Manager `4.14.11-1` active; alert source mount read-only.
+- **BLOCKED:** host RAM hiện 2,71 GiB trong một mẫu, dưới gate ổn định ≥4 GiB qua ba mẫu. Một VMware Wazuh VM đang chạy sẵn; Kali VirtualBox dừng. Không phát lệnh lifecycle. Các alert tăng thêm chưa được phân loại thành FIM; không ghi event/policy mới.

@@ -579,3 +579,9 @@ Manager hiện đã trình bày trên TCP/1515 cert SHA-256 <current-Manager-cer
 - **PASS — isolated UAT:** 390px responsive layout and notification Escape/focus restoration were verified without writes. Narrator speech remains NOT RUN because no usable Narrator window/audio capture was available.
 - **BLOCKED — lifecycle acceptance:** no exact non-vulnerable VM/action is selected; latest host RAM sample was 2.58 GiB, below the current goal's stable ≥4 GiB/three-sample gate for starting a guest. No lifecycle operation occurred.
 - **Overall:** M07–M14 remains **NOT READY**; M03–M06 accepted; M15 unopened. No production write, migration, network edit, package upgrade or VM power change occurred.
+
+## Latest read-only verification — 2026-12-25 11:23 UTC
+
+- **PASS:** production preflight transaction is read-only and confirms `cyberlab/public`, loopback and `cyberlab_app`. Counts are 8,979 alerts / 1 incident / 1 notification / 0 enabled policies. Cursor remains healthy/no-gap/history-skipped at EOF `8,161,940`, pending 0, no newer source bytes.
+- **PASS:** direct CA-verified Manager API lists Windows Agent 001 active through `11:23:00Z`; Manager package `4.14.11-1` is active over strict pinned SSH and source view is `ro`.
+- **OPEN:** aggregate alerts increased, but this sample did not independently classify those records as FIM; no new marker or policy was created. App-mediated lifecycle and Narrator speech remain NOT RUN. Host RAM is 2.71 GiB in one sample, below the active start gate.

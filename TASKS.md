@@ -1266,3 +1266,5 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [ ] **NOT RUN:** owner Narrator spoken-output assertion; AX tree is not speech evidence.
 - [ ] **NOT RUN:** app-mediated lifecycle job. Exact safe VM/action is not selected and the latest one-sample RAM value is below the active three-sample ≥4 GiB start gate.
 - [ ] **OPEN:** owner acceptance for M07–M14; no acceptance inferred and M15 remains unopened.
+- [x] Refresh production read-only cursor/aggregate and CA-verified Agent status at 11:23 UTC; record the new EOF and active heartbeat without creating a marker.
+- [ ] **NOT RUN:** classify the aggregate alert increase as FIM; no per-record inspection was part of this metadata-only check.
