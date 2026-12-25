@@ -1293,3 +1293,9 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 
 - [x] Confirm 4.14.12 release status and compare 5.0 architecture/sizing with the existing guest; preserve 4.14.11 deployment.
 - [ ] Owner-run, read-only inspection of the live Manager `<ciphers>` value; do not infer or change it before inspection.
+
+## 2026-12-25 17:49 UTC — Browser UAT and owner gates
+
+- [x] Record that physical Escape interrupted the browser automation before the isolated UAT URL loaded; no assertions or application writes were made.
+- [ ] Finish Narrator listening check and select one safe VM plus one exact app-mediated lifecycle action; require three stable ≥4 GiB samples before any guest start.
+- [ ] Obtain owner acceptance after remaining evidence is verified; do not open M15.

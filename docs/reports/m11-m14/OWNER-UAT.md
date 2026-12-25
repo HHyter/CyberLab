@@ -945,3 +945,9 @@ Owner-run helper trước sửa trả `KEY_MATCH=BLOCKED reason=manager_key_read
 
 - **PASS — production read-only:** guarded metadata query confirms the 12 alerts in the reviewed window are Manager status rules `5501/5502/5715`, all `syscheck=false`; raw payloads and descriptions were not selected. Current cursor is healthy at EOF `8,175,928`, with no pending/source-tail bytes.
 - This does not create a new FIM assertion. Existing genuine event-chain evidence remains the only event-specific production evidence; Narrator, selected lifecycle job and owner acceptance remain open.
+
+## Browser UAT continuation interrupted — 2026-12-25 17:49 UTC
+
+- Computer Use opened a new Chrome tab but was stopped by physical Escape before navigating to `http://127.0.0.1:5177`. No login, test assertion, form submission, or application/database write occurred. This is not evidence that the UAT session is currently open.
+- Existing Browser UAT PASS evidence remains valid as dated evidence; no checks were repeated. Actual Narrator speech and a specific owner-selected safe VM/action remain outstanding. Before starting any guest, obtain three stable host samples with at least 4 GiB available, as required by the active goal.
+- The Manager `<ciphers>` setting also remains NOT VERIFIED. The owner can run the read-only pinned-SSH command documented above and share only the returned `<ciphers>` line; no credential should be sent.

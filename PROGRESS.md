@@ -1435,3 +1435,9 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - [x] Official docs confirm 4.14.12 is one patch ahead of deployed 4.14.11; no update performed. Public release index gives no explicit 4.14 EOL date.
 - [x] 5.0 alternative assessed: Indexer-backed new deployment, Manager minimum 8 GB/4 cores; current 3.8 GiB/2-vCPU guest and no-Indexer topology are incompatible.
 - [ ] Actual `<ciphers>` value remains **NOT VERIFIED** because pinned SSH `sudo -n` requires interactive sudo. No config was changed.
+
+## 2026-12-25 17:49 UTC — Browser UAT continuation
+
+- [x] Attempted to resume isolated UAT in a new Chrome tab; physical Escape interrupted automation before `127.0.0.1:5177` loaded. No UI assertion or application write occurred.
+- [ ] Narrator spoken output, exact owner-selected lifecycle VM/action, three stable ≥4 GiB host samples before any guest start, and M07–M14 owner acceptance remain open.
+- No UI/software tests were rerun; previous PASS evidence was retained. M15 remains unopened.

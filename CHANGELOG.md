@@ -1043,3 +1043,8 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 
 - Official docs list 4.14.12 after installed 4.14.11; 5.0.0 requires Indexer-backed new deployment and Manager minimum 8 GB/4 cores. Không nâng cấp/cài thêm.
 - Wazuh 4.14.12 changes authd default cipher, but existing configuration persists. Current `<ciphers>` requires sudo read and remains NOT VERIFIED; no config change.
+
+## 2026-12-25 17:49 UTC — Browser UAT attempt interrupted
+
+- Computer Use was stopped by physical Escape while preparing an isolated UAT tab, before the UAT URL loaded. No login, form submission, application action, or new UAT assertion occurred. Existing dated PASS evidence remains unchanged.
+- Narrator speech, owner-selected app-mediated VM lifecycle, and owner acceptance remain open; M15 remains unopened.

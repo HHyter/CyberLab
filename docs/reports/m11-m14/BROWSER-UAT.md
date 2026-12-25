@@ -416,3 +416,8 @@ Owner-run elevated diagnostics found repeated host-only duplicate-IP enrollment 
 - **NOT RUN — new browser assertions:** Computer Use could enumerate one Chrome window titled `New Tab - Google Chrome`, but activation failed. A refreshed window selection and one retry failed the same way. No keys, clicks, navigation, form input or mutation were sent.
 - Earlier dated role, CRUD, CSV, notification, responsive and keyboard evidence remains valid. This failed automation attempt does not change those results and does not verify the currently reported UAT Dashboard session.
 - **OPEN:** owner-run Narrator spoken-output assertion and app-mediated real-VM lifecycle remain outstanding; lifecycle also requires the selected safe VM/action and the active host resource gate.
+
+## UAT continuation interrupted — 2026-12-25 17:49 UTC
+
+- The browser automation was stopped by physical Escape before the UAT URL loaded. No UAT page was inspected, no form or control was used, and no data changed in this attempt.
+- Previously recorded PASS assertions were not repeated. Narrator speech and the real app-mediated VM lifecycle assertion remain NOT RUN; M07–M14 is not ready for owner acceptance.
