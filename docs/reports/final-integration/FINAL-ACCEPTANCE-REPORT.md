@@ -662,3 +662,10 @@ Current-source UAT is reachable on loopback `5175/8012`, health is HTTP 200 and 
 - **PASS — production state integrity:** read-only SQL confirms `cyberlab/public`, `cyberlab_app`, 347 alerts, zero incidents/notifications/enabled policies, and a healthy history-skipped cursor exactly at EOF `19,222,528`. Pinned SFTP returned zero new bytes. No database/source/cursor write occurred.
 - **PASS — UAT availability only:** isolated UAT health/OpenAPI/UI return HTTP 200 on loopback. Prior Admin Dashboard/Notification/CSV assertions remain PASS for `cyberlab_test`, not production evidence.
 - **Recommendation remains NOT READY:** no post-cursor genuine event or downstream production workflow, Narrator speech, app-mediated lifecycle, or final owner acceptance has been completed.
+
+## Owner-run Wazuh transport diagnosis — 2026-12-25 04:31 UTC
+
+- Manager status confirms the required daemons are running and the warning/error journal has no entries. Root-readable Manager log reports repeated `Duplicate IP` enrollment requests for existing Agent 001 and says force replacement is disabled. TCP/1514 remains bound to the host-only address with a full `129/128` accept queue; TCP/1515 is listening.
+- Owner-run Windows elevated diagnostics show `WazuhSvc=Running`, Agent state disconnected, approved configuration scope PASS, and prior HMAC key identity PASS. The local Agent log records duplicate-IP enrollment and TCP/1514 timeouts.
+- **FAIL:** Agent transport is not accepted. **BLOCKED:** the available read-only output does not identify why `wazuh-remoted` is not draining the accept queue. The internal Wazuh remote message queue and the kernel TCP accept backlog are distinct; no tuning was performed. No registration deletion, force re-enrollment, key change, service restart, network/firewall change, database/source/cursor write or new event occurred.
+- Final recommendation remains **NOT READY**. A connected Agent heartbeat, genuine post-cursor event chain, remaining Browser UAT/Narrator, app-mediated VM lifecycle and owner acceptance remain outstanding.

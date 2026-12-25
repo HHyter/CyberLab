@@ -238,3 +238,9 @@ The Windows Wazuh Agent is now independently verified active on Manager 4.14.11.
 - **PASS — production cursor:** read-only preflight xác nhận `cyberlab/public`/`cyberlab_app`, 347 alerts, 0 incidents, 0 notifications, 0 policy bật; cursor ở EOF `19,222,528`, no-gap, không byte mới.
 - **PASS — app availability:** production 8000/5173 và UAT 8014/5177 trả HTTP 200. UAT startup guard xác nhận schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, runtime non-superuser; Collector/job workers tắt. Production Collector, VM job worker, inventory sync và metrics worker cũng được ép tắt trong lần khởi động.
 - Không restart Wazuh, không đổi config/firewall, không tạo event hoặc ghi production database. Event chain, Narrator, VM lifecycle qua ứng dụng và owner acceptance vẫn mở.
+
+### Owner-run sudo transport diagnosis — 2026-12-25 04:31 UTC
+
+- Manager daemon status and recent journal were read with interactive sudo. Required daemons are running and the warning/error journal is empty. Manager log shows duplicate-IP enrollment rejection for existing Agent 001 while force replacement is disabled.
+- Windows elevated diagnostics show `WazuhSvc=Running`, state disconnected, XML/scope PASS, prior key HMAC match PASS, and local duplicate-IP/TCP-1514 timeout errors. The host-only TCP/1514 kernel accept queue remains `129/128`.
+- Diagnosis is partial: the rejected repeated enrollment is established, but the remoted accept-loop cause is not. Preserve Agent 001 and its key. Do not enable force, re-enroll, restart services, change firewall/network, or create another event based on this evidence alone. The next read-only check should capture `wazuh-remoted` process/thread state, socket counts and only allowlisted `<remote>` settings; no full configuration or keys should be emitted.

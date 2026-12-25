@@ -784,3 +784,10 @@ Owner-run helper trước sửa trả `KEY_MATCH=BLOCKED reason=manager_key_read
 - **PASS — production cursor chỉ đọc:** 347 alerts, 0 incidents/notifications/enabled policies; cursor healthy/no-gap ở EOF `19,222,528`, source có 0 byte mới.
 - **PASS — loopback runtime:** production API/UI và UAT API/UI trả HTTP 200. UAT guard xác minh database `cyberlab_test`, schema hiện hành, revision `20261221_03`, runtime non-superuser; Collector/job workers tắt. Production background Collector, VM job worker, inventory sync và metrics worker được ép tắt khi khởi động.
 - Chưa có thao tác ghi database production, nguồn Wazuh, firewall, route hay VM trong lượt này. Chưa lặp Browser UAT PASS; Narrator, event chain production và VM lifecycle qua ứng dụng còn thiếu.
+
+## Owner-run transport diagnostics — 2026-12-25 04:31 UTC
+
+- **PASS — read-only Manager status:** Wazuh Manager and expected standalone daemons are running; `journalctl -p warning..alert` returned no entries. Listener TCP/1514 remains host-only but its queue is `129/128`; TCP/1515 is active.
+- **FAIL — Agent connection:** Manager `authd` repeatedly reports that enrollment from the host-only IP duplicates Agent 001 and refuses to remove/replace the existing registration because force is disabled. The Windows elevated diagnostic reports Agent service Running, state disconnected, XML/scope PASS and previous HMAC key comparison PASS. Windows Agent log records duplicate-IP and 1514 timeout errors.
+- This confirms repeated auto-enrollment rejection and the transport failure, but not the cause of the full TCP accept queue. No service restart, enrollment/key/registration change, firewall change, policy/event, or database/source/cursor write occurred.
+- **Next verification:** capture process/thread state and a narrow, allowlisted read of only `<remote>` connection settings and kernel socket limits. Do not paste configuration files or keys. Keep the Agent registration unchanged; do not enable force or delete/re-enroll Agent 001.

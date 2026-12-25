@@ -1255,3 +1255,11 @@ The release check found Wazuh 4.14.12 released 2026-12-21 and Wazuh 5.0.0 releas
 - **PASS — production read-only:** DB guard là `cyberlab/public`/`cyberlab_app`; 347 alerts, 0 incidents, 0 notifications, 0 policy bật. Cursor no-gap/healthy tại EOF `19,222,528`; SFTP đọc 0 byte mới. Không import hoặc ghi.
 - **PASS — runtime:** production API/UI `8000/5173` và isolated UAT API/UI `8014/5177` trả 200. UAT target là `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`; Collector/workers tắt. Production Collector/job/metrics/inventory workers cũng tắt trong tiến trình vừa khởi động.
 - Event thật mới, downstream production, Narrator, VM lifecycle qua ứng dụng và owner acceptance vẫn chưa hoàn tất.
+
+### Owner-run Manager và Agent diagnostic — 2026-12-25 04:31 UTC
+
+- **PASS — Manager process evidence:** lệnh chỉ đọc có sudo xác nhận Manager và các daemon cần cho standalone collection (modules, monitor, logcollector, remoted, syscheckd, analysisd, execd, db, authd, API) đang chạy. Journal `warning..alert` không có dòng mới.
+- **FAIL — TCP/1514:** listener host-only vẫn có `Recv-Q=129`, `Send-Q=128`; Agent chưa có heartbeat. TCP/1515 tiếp tục lắng nghe và authd ghi các lần từ chối `Duplicate IP` cho bản ghi Agent 001; log nói force replacement đang tắt và bản ghi cũ không bị xóa.
+- **PASS — Agent identity/scope:** artifact chẩn đoán elevated trên Windows báo service Running, state `disconnected`, XML parse và approved FIM scope đều PASS. HMAC identity match `PASS` đã được owner xác nhận trước đó. Windows log mới nhất đồng thời ghi duplicate-IP enrollment và timeout TCP/1514.
+- **Root-cause boundary:** bằng chứng xác nhận auto-enrollment đang lặp và bị Manager từ chối vì duplicate IP; nó chưa giải thích vì sao `wazuh-remoted` không rút hàng đợi accept. Không bật force, xóa/tạo lại Agent, đổi client key, tăng queue, restart Manager/Agent hay đổi firewall. Cần một snapshot read-only của process/thread/socket và cấu hình remote allowlist trước khi chọn sửa chữa.
+- **Không có live write:** không có thao tác trên production PostgreSQL, cursor, Collector, policy, nguồn alert, network, firewall hoặc VM; chưa tạo event mới. Chuỗi event-backed production và các UAT còn mở vẫn **NOT READY**.

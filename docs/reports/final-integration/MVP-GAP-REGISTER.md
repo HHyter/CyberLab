@@ -411,3 +411,10 @@ Manager hiện đã trình bày trên TCP/1515 cert SHA-256 <current-Manager-cer
 - **PASS — DB/cursor chỉ đọc:** production target `cyberlab/public`, 347 alerts và không có incident/notification/policy đang bật; cursor healthy/no-gap ở EOF `19,222,528` và source không có byte mới.
 - **PASS — runtime:** production và UAT loopback surfaces trả 200; UAT đúng `cyberlab_test` và revision `20261221_03`, Collector/workers tắt. Production background workers cũng tắt ở tiến trình hiện tại.
 - Event chain thật mới, Narrator, VM lifecycle qua ứng dụng và owner acceptance vẫn open. M07–M14 chưa READY; M15 chưa mở.
+
+## Owner-run Agent transport diagnostic — 2026-12-25 04:31 UTC
+
+- Owner-run sudo read-only output confirms required Wazuh Manager daemons are running and the recent systemd warning/error journal is empty. `wazuh-remoted` still listens on host-only TCP/1514 with kernel accept queue `129/128`; authd is listening on TCP/1515.
+- The Manager log repeatedly rejects automatic enrollment for existing Agent 001/IP because force replacement is disabled; it explicitly keeps the old record. Windows elevated diagnostic reports `WazuhSvc=Running`, `AgentStateStatus=disconnected`, valid XML and approved FIM scope. The previously verified HMAC match remains PASS. Windows log has both duplicate-IP enrollment rejection and TCP/1514 connection timeouts.
+- **FAIL/BLOCKED:** this establishes repeated rejected auto-enrollment and a saturated 1514 listener, but not why `wazuh-remoted` is not draining its TCP accept queue. No force, deletion, key rotation, restart, configuration or firewall change was made. Do not create another event until a connected heartbeat and safe source tail are verified.
+- Wazuh 4.14 reference says the agent enrollment `enabled` setting controls enrollment, and Manager force settings can replace an existing record. Any change must preserve Agent 001 and its matching key. Treat Wazuh internal `remote queue_size` separately from the OS TCP listen backlog; no queue tuning is justified by the present evidence.

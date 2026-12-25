@@ -756,6 +756,12 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 - Recorded current Windows Agent disconnection and the incomplete Wazuh source tail as blockers. No alert, incident, notification, policy, source, cursor, network or VM data was changed; expected login/export audit entries were written.
 - Owner-run read-only diagnostics recorded the Agent's TCP/1514 timeouts and duplicate host-only IP enrollment rejections. An unattended Manager check could not pass interactive sudo; the read-only conflict inventory remains pending.
 
+### 2026-12-25 04:31 UTC — Wazuh Manager/Agent diagnostics
+
+- Owner supplied interactive-sudo, read-only Manager status and logs: required Manager daemons are active, the systemd warning/error journal is empty, and authd rejects repeated enrollment for existing Agent 001 as duplicate IP while keeping the registration because forced replacement is disabled.
+- Elevated Windows diagnostics show WazuhSvc Running but Agent disconnected; XML/FIM scope and earlier HMAC identity checks pass. Agent logs show repeated duplicate-IP enrollment and TCP/1514 timeouts. Manager TCP/1514 accept backlog remains full (`129/128`).
+- Diagnosis remains incomplete because the output does not show why `wazuh-remoted` is not draining the TCP backlog. No service restart, Agent removal/re-enrollment, key change, force setting, firewall/network change, production DB/source/cursor write, or new FIM event occurred. M07–M14 remains NOT READY.
+
 ### 2026-12-24 16:43 UTC — Manager Agent conflict and diagnostic output
 
 - Owner's pinned-SSH read-only inventory resolved the duplicate-IP diagnosis: only the local Manager and one disconnected Windows Agent are listed; the Manager explicitly retains the existing Windows registration because forced replacement is disabled. No force change, key operation or registration removal occurred.

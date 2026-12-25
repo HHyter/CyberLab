@@ -1036,3 +1036,10 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [x] Read-only transport recheck: `WazuhSvc=Running`, guest Manager `active`, host TCP/1514 FAIL and TCP/1515 PASS. Listener snapshot reports 1514 queue 129/128; root logs are still needed before diagnosing or changing service.
 - [x] Production read-only preflight: guarded target `cyberlab/public`/`cyberlab_app`/loopback, 347/0/0/0 counts, healthy history-skipped cursor at EOF 19,222,528, and zero new SFTP bytes. No production write.
 - [x] Browser UAT on guarded `cyberlab_test`: Admin Dashboard, Notification Center live/close with unread count preserved, local CSV download, and successful `report.export` audit with 2,408 UAT rows. Do not treat UAT rows as production Wazuh events.
+
+### Owner-run transport diagnostic — 2026-12-25 04:31 UTC
+
+- [x] Chạy root read-only Manager status/log/listener inspection bằng sudo tương tác. Required daemons active; warning/error journal empty; Manager auth log confirms duplicate-IP enrollment rejection and preserves Agent 001 because force replacement is disabled.
+- [x] Owner-run elevated Windows diagnostic confirms WazuhSvc Running, state disconnected, config XML and FIM scope PASS; prior HMAC ID/name/key comparison PASS. Agent log includes duplicate-IP enrollment rejection and TCP/1514 timeout.
+- [ ] **FAIL/BLOCKED:** TCP/1514 accept queue remains `129/128`; the root cause of `wazuh-remoted` not draining it is unresolved. Do not enable force, delete/re-enroll Agent 001, change keys, restart services or alter firewall from this evidence alone.
+- [ ] **NOT RUN:** production post-cursor event and Dashboard → Notification → Incident → Audit → CSV chain; Narrator speech; app-mediated VM lifecycle. Preserve current production data/cursor and M03–M06 acceptance. M07–M14 remains NOT READY; M15 stays unopened.
