@@ -404,3 +404,9 @@ Owner-run elevated diagnostics found repeated host-only duplicate-IP enrollment 
 - **PASS — notification keyboard dismissal:** the existing Notifications panel was opened and Escape closed it; focus returned to the Notifications trigger and unread state stayed unchanged. No mark-read or other UAT mutation occurred.
 - **NOT RUN — screen reader speech:** Narrator did not expose a targetable window and the available audio capture could not record system output. AX names/focus are not a substitute for speech. Keep this assertion open for owner-run Narrator verification.
 - Existing role, CRUD, CSV and other interaction PASS results were not repeated. App-mediated live VM lifecycle remains outside browser PASS evidence.
+
+## Browser window access retry — 2026-12-25 11:35 UTC
+
+- **NOT RUN — new browser assertions:** Computer Use could enumerate one Chrome window titled `New Tab - Google Chrome`, but activation failed. A refreshed window selection and one retry failed the same way. No keys, clicks, navigation, form input or mutation were sent.
+- Earlier dated role, CRUD, CSV, notification, responsive and keyboard evidence remains valid. This failed automation attempt does not change those results and does not verify the currently reported UAT Dashboard session.
+- **OPEN:** owner-run Narrator spoken-output assertion and app-mediated real-VM lifecycle remain outstanding; lifecycle also requires the selected safe VM/action and the active host resource gate.

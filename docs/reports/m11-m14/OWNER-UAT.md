@@ -920,3 +920,10 @@ Owner-run helper trước sửa trả `KEY_MATCH=BLOCKED reason=manager_key_read
 - **Owner-run Narrator assertion remains open:** on the UAT Dashboard, start Windows Narrator, navigate by Tab to the page heading/Notifications button, open the notification panel, and listen for the panel heading and controls. Record what Narrator actually speaks; do not infer speech from the browser accessibility tree.
 - **Live lifecycle gate remains open:** no exact non-vulnerable VM and action was selected. The active goal requires at least 4 GiB available across three stable host samples before any new guest start; the last available snapshot was one sample at 2.58 GiB. No VM power action was taken.
 - **Live environment snapshot:** production head `20261221_03`, 8,967 alerts / 1 incident / 1 notification / 0 enabled policies; Agent 001 active; cursor healthy/no-gap at EOF `8,150,949`, no pending bytes. No production mutation was made in this revalidation.
+
+## Latest live/browser gate refresh — 2026-12-25 11:35 UTC
+
+- **PASS — live read-only checks:** production target `cyberlab/public`, runtime `cyberlab_app`, loopback; 8,991 alerts / 1 incident / 1 notification / 0 enabled policies. Cursor is healthy/no-gap/history-skipped at EOF `8,173,112`, with no pending bytes. CA-verified Manager API reports Windows Agent 001 active at `11:34:59Z`.
+- Owner-provided console screenshot shows Manager active after restart and UFW inbound default deny with host-only scoped rules. A separate pinned SSH read confirms port 1515 listens on all IPv4 interfaces while its UFW ingress rule is scoped to host-only; no network or firewall change was made.
+- Production/UAT APIs and UI roots return HTTP 200. The latest Chrome automation attempt could not activate its window and sent no input.
+- **Owner actions remain:** use Narrator on the isolated UAT Dashboard and record the spoken heading/button/panel labels; select one non-vulnerable VM and a specific app-mediated lifecycle action. The active goal requires three stable host readings at or above 4 GiB before starting any guest. Do not infer owner acceptance from these operational checks.

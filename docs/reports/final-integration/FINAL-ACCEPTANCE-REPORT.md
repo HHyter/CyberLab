@@ -872,3 +872,10 @@ Current-source UAT is reachable on loopback `5175/8012`, health is HTTP 200 and 
 - **PASS — Collector catch-up:** the read-only cursor probe observed two complete source records after EOF; after five seconds the production checkpoint had advanced, alert count increased from 8,982 to 8,985 and pending bytes returned to zero. This demonstrates the existing Collector is running against the real source.
 - **PASS — safe metadata review:** the latest 12 alerts are Wazuh Manager agent 000 status rules `5501`, `5502`, `5715`; none has `syscheck`. Do not count these rows as the required FIM event. The previously approved genuine FIM event chain remains the event acceptance evidence.
 - No collector restart/enable, production marker or policy change was performed. The already-running Collector wrote three genuine Manager-status alerts while catching up; no direct DB write was issued by the verifier.
+
+### Latest read-only revalidation — 2026-12-25 11:35 UTC
+
+- **PASS:** guarded production read reports 8,991 alerts, one incident, one notification, zero enabled policies; cursor healthy/no-gap/history-skipped at EOF `8,173,112`, pending bytes 0. Agent 001 is active by the CA-verified Manager API; the latest observed keepalive is `11:34:59Z`.
+- **PASS with exposure note:** Manager is active; 1514 and 55000 bind host-only. Port 1515 binds all IPv4 addresses, while the owner-provided UFW evidence limits inbound enrollment to the host-only interface/address under default-deny inbound. No listener/firewall change was made.
+- **PASS:** production and UAT API health plus both UI roots return HTTP 200. Chrome activation failed twice, so no new Browser UAT assertion ran.
+- **Still NOT READY:** Narrator spoken output, app-mediated VM lifecycle and owner acceptance remain open. The active lifecycle start gate remains three stable host samples at or above 4 GiB and an exact owner-selected safe VM/action. M15 remains unopened.

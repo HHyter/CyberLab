@@ -1270,3 +1270,7 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [x] **RESOLVED at 11:24 UTC:** metadata review shows the latest 12 alerts are Manager status rules `5501/5502/5715`, with zero `syscheck`; do not count them as a new FIM event.
 - [x] Record host RAM/CPU/D: capacity for the future Wazuh 5.0 alternative; mark the additional guest infeasible at the current 2.71 GiB free-memory snapshot.
 - [x] Verify the already-running Collector advanced to EOF and drained the observed source tail after the two-record read-only preflight.
+- [x] Refresh read-only production cursor, Agent heartbeat, Manager/listener state and loopback health at 11:35 UTC; record the wildcard bind on 1515 separately from the host-only UFW rule.
+- [x] Record Chrome activation failure without sending UI input; preserve earlier dated Browser UAT PASS evidence.
+- [ ] **NOT RUN:** owner Narrator speech and app-mediated lifecycle; exact safe VM/action and the ≥4 GiB three-sample host gate remain required.
+- [ ] **OPEN:** M07–M14 owner acceptance; do not start M15.

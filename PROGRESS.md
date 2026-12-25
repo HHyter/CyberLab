@@ -1399,3 +1399,10 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - **PASS:** preflight trước thấy 2 record hoàn chỉnh sau cursor `8,164,753`; khoảng 5 giây sau, cursor production đã tiến tới EOF `8,167,567`, pending 0, tổng alert tăng 8.982 → 8.985. Đây là bằng chứng Collector đang ingest nguồn thật; không bật/restart worker.
 - **PASS:** metadata 12 alert mới nhất chỉ gồm Manager agent 000, rules `5501/5502/5715`, không có `syscheck`. Không tính đây là FIM. Raw payload không được chọn/hiển thị.
 - FIM event-chain PASS trước đó vẫn là evidence riêng; lần này không tạo marker/policy và không có direct DB write từ verifier. Collector nền đã persist ba alert trạng thái Manager thật khi bắt kịp source.
+
+### 2026-12-25 11:35 UTC — revalidation Wazuh và cổng nghiệm thu
+
+- **PASS — production read-only:** `cyberlab/public`, `cyberlab_app`, loopback; 8.991 alert / 1 incident / 1 notification / 0 policy bật. Cursor healthy/no-gap/history-skipped ở EOF `8,173,112`, pending 0. So với 11:24, tổng tăng sáu alert khi Collector nền tiến tới EOF; không phân loại chúng là FIM.
+- **PASS — Agent/Manager:** API qua CA báo Agent 001 active lúc `11:34:59Z`; SSH pin báo Manager active. Listener 1514 và API 55000 bind host-only; 1515 bind mọi IPv4 nhưng UFW owner xác nhận chỉ cho inbound từ host-only. Không đổi cấu hình.
+- **PASS — local services:** production/UAT API health và UI roots HTTP 200. Chrome activation thất bại sau một lần làm mới handle; không gửi input và không có assertion UAT mới.
+- **NOT RUN:** Narrator speech và app-mediated lifecycle; chưa có lựa chọn VM/action cụ thể và gate bắt buộc là ≥4 GiB qua ba mẫu ổn định. M07–M14 **NOT READY**, M03–M06 accepted, M15 chưa mở.

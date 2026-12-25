@@ -1,3 +1,9 @@
+## 2026-12-25 11:35 UTC — Wazuh/live revalidation
+
+- Cập nhật bằng chứng read-only: production cursor healthy ở EOF `8,173,112`, Agent 001 active, Manager active, các API/UI loopback trả HTTP 200.
+- Ghi rõ TCP/1515 bind wildcard nhưng UFW giới hạn ingress theo host-only; không thay listener hoặc firewall.
+- Ghi nhận Chrome activation thất bại mà không gửi input; Narrator, VM lifecycle và owner acceptance còn mở. M07–M14 **NOT READY**; M15 chưa mở.
+
 ## 2026-12-25 11:01 UTC — xác minh UFW inbound và Wazuh runtime
 
 - Ghi nhận ảnh console owner gửi: `wazuh-manager` active sau restart; listener TCP/1514 host-only có queue `0/128`; UFW active, deny inbound, allow outbound, forwarding disabled, chỉ mở inbound host-only TCP/22/55000/1514/1515.
