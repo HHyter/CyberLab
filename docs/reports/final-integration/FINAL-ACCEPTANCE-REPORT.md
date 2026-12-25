@@ -1,6 +1,6 @@
 # Báo cáo nghiệm thu cuối M00–M14
 
-**Ngày cập nhật:** 2026-12-25 04:10 UTC
+**Ngày cập nhật:** 2026-12-25 04:14 UTC
 **Khuyến nghị:** **NOT READY**
 **Owner acceptance:** M03 và M04–M06 giữ `ACCEPTED`; M07–M10 và M11–M14 vẫn `PENDING`. Báo cáo này không tự nghiệm thu milestone.
 
@@ -9,6 +9,13 @@
 - **PASS — production database read-only guard:** current connection target remains `cyberlab/public` as `cyberlab_app` over loopback. Cursor remains healthy at EOF `19,222,528`, with no gap, no pending bytes and history skipped. Production counts remain 347 alerts, 0 incidents, 0 notifications and 0 enabled policies.
 - **BLOCKED — Wazuh guest availability:** `vmrun list` reports zero running VMs and pinned SSH timed out. The exact-VM guarded start script returned `VM_START=BLOCKED reason=Administrator_required` before a VM command; no RAM samples or VM start occurred in this process.
 - The prior 02:51 Agent transport failure still requires a live guest to diagnose. No FIM marker, Wazuh policy, cursor, production database, network, or VM state was changed in this recheck. Overall recommendation remains **NOT READY**.
+
+## Kiểm tra lại cổng guest — 2026-12-25 04:14 UTC
+
+- **BLOCKED — khởi động Wazuh guest:** owner chạy script guarded từ PowerShell Administrator. Script báo `Available RAM fell below the 4 GiB guest-start gate` và thoát trước `vmrun start`; output không kèm số liệu từng mẫu RAM.
+- Không đổi VM power state, Manager/Agent, database/cursor, Collector, policy, alert source, firewall hay network. Không lặp polling RAM.
+- Bằng chứng production read-only lúc 04:10 vẫn là 347 alerts, 0 incidents, 0 notifications, 0 policy đang bật; cursor healthy/no-gap tại EOF `19,222,528`, không byte mới. Bằng chứng UAT cô lập Dashboard/Notification/CSV vẫn PASS, nhưng không phải evidence production.
+- **Khuyến nghị vẫn NOT READY.** Agent transport, event thật mới và chuỗi downstream production, Narrator, lifecycle qua ứng dụng và owner acceptance còn mở. Không mở M15.
 
 ## Functional acceptance update — 2026-12-25 02:51 UTC
 
