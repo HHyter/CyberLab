@@ -1,10 +1,18 @@
 # Báo cáo nghiệm thu cuối M00–M14
 
-**Cập nhật evidence gần nhất:** 2026-12-25 06:52 UTC
+**Cập nhật evidence gần nhất:** 2026-12-25 07:10 UTC
 
 **Khuyến nghị M07–M14:** **NOT READY**
 
 **Owner acceptance:** M03–M06 đã nghiệm thu; M07–M14 chưa được owner nghiệm thu; M15 chưa mở.
+
+## Revalidation — 2026-12-25 07:10 UTC
+
+- **PASS — VMware state detection and UI availability:** after adding the missing local VMX root to ignored runtime configuration, read-only hypervisor smoke reports complete VMware inventory with `CyberLab-Wazuh` running and three VMware VMs stopped; VirtualBox inventory is complete with Kali suspended. Current-source isolated UAT refresh shows Start/Resume controls for the appropriate states, including unlinked VMs. No real lifecycle command was submitted.
+- **PASS — isolated UAT target:** API `127.0.0.1:8014` is guarded to `cyberlab_test/m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`; Collector and VM job worker are disabled. The provider refresh wrote only isolated UAT inventory/audit observations.
+- **FIX/PASS — WebSocket transaction lifecycle:** a long-lived notification socket had retained a read-only auth transaction. The endpoint now ends that transaction after each authorization check. Full M07 PostgreSQL tests **38/38 PASS**, focused Ruff/Mypy **PASS**, and hypervisor tests **43/43 PASS**; post-restart UAT connections have no `idle in transaction` session.
+- **Still NOT RUN:** production genuine FIM event with event-specific Dashboard/Notification/Incident/Audit/CSV assertions, production CSV local save, actual Narrator speech, and an app-mediated lifecycle job on a precisely selected VM/action. M07–M14 remains **NOT READY** pending these gates and owner acceptance; M03–M06 stay accepted; M15 stays unopened.
+- Production database/cursor/policy, network and Wazuh configuration were not changed. No VMware or VirtualBox power state changed.
 
 ## Revalidation — 2026-12-25 06:52 UTC
 

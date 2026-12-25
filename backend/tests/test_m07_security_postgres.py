@@ -2191,6 +2191,33 @@ def test_notification_websocket_enforces_origin_session_and_revalidation(m07_env
     assert notification_hub.connection_count == 0
 
 
+def test_notification_websocket_ends_auth_read_transactions(m07_environment: M07Environment, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A live notification socket must not hold an idle PostgreSQL transaction."""
+    from app.realtime import websocket as realtime_websocket
+
+    monkeypatch.setattr(realtime_websocket, "REVALIDATE_SECONDS", 0.01)
+    headers = _login(m07_environment, m07_environment.admin_username)
+
+    def idle_read_transactions() -> int:
+        with m07_environment.runtime_engine.connect() as connection:
+            return int(
+                connection.scalar(
+                    text(
+                        "SELECT count(*) FROM pg_stat_activity "
+                        "WHERE application_name='cyberlab-m07-test-runtime' "
+                        "AND state='idle in transaction'"
+                    )
+                )
+            )
+
+    with m07_environment.client.websocket_connect("/ws/events", headers=headers) as websocket:
+        assert idle_read_transactions() == 0
+        heartbeat = websocket.receive_json()
+        assert heartbeat["type"] == "heartbeat"
+        assert idle_read_transactions() == 0
+    assert notification_hub.connection_count == 0
+
+
 def test_notification_fixture_commit_to_websocket_latency_sample(m07_environment: M07Environment) -> None:
     """Measure isolated fixture delivery without implying a live Wazuh SLA."""
     headers = _login(m07_environment, m07_environment.admin_username)

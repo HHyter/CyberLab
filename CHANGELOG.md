@@ -1,3 +1,9 @@
+## 2026-12-25 07:10 UTC — VM inventory và notification transaction cleanup
+
+- Sửa transaction lifecycle cho WebSocket auth revalidation; thêm PostgreSQL test chứng minh socket idle/heartbeat không giữ transaction mở.
+- Sửa cấu hình hypervisor local bị ignore để discovery bao gồm VMX root của CyberLab-Wazuh; UAT hiển thị chính xác 3 VMware stopped, 1 VMware running và VirtualBox suspended.
+- Regression: M07 PostgreSQL **38/38 PASS**, Ruff/Mypy **PASS**, hypervisor **43/43 PASS**. Không đổi production data hoặc trạng thái VM.
+
 ## 2026-12-25 06:52 UTC — Wazuh live revalidation
 
 - Cập nhật evidence Manager/Agent, production DB/source cursor và isolated UAT Audit view.

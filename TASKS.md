@@ -1,3 +1,11 @@
+## Verification checkpoint — 2026-12-25 07:10 UTC
+
+- [x] Sửa local ignored VMware inventory roots; smoke chỉ đọc nhận diện đầy đủ trạng thái 5 VM thật, không đổi power state.
+- [x] Làm mới provider inventory trong isolated UAT `cyberlab_test`; xác minh ba VMware stopped, `CyberLab-Wazuh` running và Kali suspended/Resume, không yêu cầu asset link.
+- [x] Sửa transaction cleanup cho notification WebSocket; M07 PostgreSQL **38/38 PASS**, Ruff/Mypy PASS, hypervisor regression **43/43 PASS**, UAT runtime không còn `idle in transaction`.
+- [ ] Chờ phê duyệt mới trước khi tạo FIM marker production/bật policy global; sau đó xác minh tuyến production theo event thật.
+- [ ] Hoàn tất CSV local-save, Narrator speech, lifecycle action trên VM được chọn và owner acceptance. M07–M14 **NOT READY**; không mở M15.
+
 ## Verification checkpoint — 2026-12-25 06:52 UTC
 
 - [x] Confirm Wazuh Agent 001 active through CA-verified Manager API; record the owner-provided live Manager listener snapshot without changing service state.

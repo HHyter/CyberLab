@@ -1,5 +1,13 @@
 # Kết quả tích hợp hạ tầng live
 
+## Revalidation — 2026-12-25 07:10 UTC
+
+- **PASS — provider discovery chỉ đọc:** cấu hình local-only VMX roots đã được làm mới; smoke ghi nhận VMware inventory complete gồm `CyberLab-Wazuh` running và 3 VMware stopped, VirtualBox inventory complete với Kali suspended. Không gọi lifecycle command.
+- **PASS — current-source UAT:** sau DB/schema guard, restart chỉ API UAT `8014` trên `cyberlab_test/m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`; Collector/job worker tắt. UI `5177/vms` refresh hiển thị trạng thái và Start/Resume đúng cho các VM unlinked. Chỉ UAT provider observation/audit thay đổi.
+- **FIX/PASS — socket transaction:** notification WebSocket trước đây giữ read transaction trong thời gian chờ; đã rollback transaction sau mỗi lần xác thực. PostgreSQL WebSocket test 2/2 PASS; hypervisor regression 43/43 PASS; sau restart không còn kết nối UAT idle-in-transaction.
+- **NOT RUN / OPEN:** không gửi Start/Resume/Shutdown/Suspend trên VM thật. Production FIM event và event-specific Dashboard/Notification/Incident/Audit/CSV vẫn cần gate riêng; Narrator speech và local CSV save còn mở. Owner chưa nghiệm thu M07–M14.
+- Production database/cursor/policy và production API không bị thay đổi trong lần này; M03–M06 vẫn ACCEPTED, M15 chưa mở.
+
 ## Revalidation — 2026-12-25 06:52 UTC
 
 - **PASS — Agent/Manager:** CA-verified Manager API reports Agent 001 active on Wazuh 4.14.11, last keepalive `2026-12-25T06:52:29Z`. Owner-provided read-only guest output reports `wazuh-manager` active, `NRestarts=0`, 27 `wazuh-remoted` threads, TCP/1514 accept queue `0/128`, and one established host-only TCP connection. This supersedes earlier transport snapshots only; it does not explain the prior queue saturation.

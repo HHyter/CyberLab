@@ -1,3 +1,10 @@
+## VMware state và WebSocket cleanup — 2026-12-25 07:10 UTC
+
+- **PASS — read-only host discovery + UAT:** bổ sung VMX root cục bộ còn thiếu trong `backend/.env` bị Git ignore. `hypervisor_smoke` nay xác nhận inventory VMware hoàn chỉnh: 1 running (`CyberLab-Wazuh`), 3 stopped; VirtualBox inventory hoàn chỉnh với Kali suspended. Không chạy lệnh đổi trạng thái VM.
+- **PASS — giao diện UAT hiện hành:** guard xác nhận `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`. Khởi động lại riêng API UAT `8014`, Collector/job worker tắt; bấm Refresh providers trên `5177/vms`. UI hiển thị đúng 3 VMware stopped với Start, Manager running, Kali suspended với Resume. Các VM chưa link asset vẫn có action phù hợp. Ghi inventory/audit chỉ vào schema UAT.
+- **FIX — WebSocket giữ transaction lâu:** phát hiện socket notification UAT có transaction PostgreSQL `idle in transaction`; auth-only query cuối là permission lookup. WebSocket nay rollback sau mỗi lần xác thực/revalidate để đóng transaction trước khi chờ. PostgreSQL WebSocket test **2/2 PASS**, toàn bộ M07 PostgreSQL file **38/38 PASS**, Ruff và Mypy **PASS**; sau restart, UAT không còn kết nối `idle in transaction`. Hypervisor regression **43/43 PASS**.
+- **Không đổi production DB/cursor/policy, Wazuh, network hoặc nguồn điện VM.** Production backend không restart; Git-ignored `.env` không stage. Còn mở: event FIM mới và downstream production, CSV lưu cục bộ, Narrator speech, một thao tác lifecycle qua ứng dụng trên VM/action owner chọn, owner acceptance. M07–M14 vẫn **NOT READY**; M03–M06 **ACCEPTED**, M15 chưa mở.
+
 ## Wazuh live revalidation — 2026-12-25 06:52 UTC
 
 - **PASS — Agent/Manager transport:** CA-verified Manager API reports Agent 001 active, Wazuh 4.14.11, last keepalive `2026-12-25T06:52:29Z`. Owner-provided read-only guest output reports Manager active with `NRestarts=0`, `wazuh-remoted` 27 threads, TCP/1514 listener `0/128`, and one established host-only connection. The older saturation cause remains unknown.

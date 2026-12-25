@@ -40,6 +40,7 @@
 | Bug | Title | Status |
 |---|---|---|
 | [BUG-M04-002](bugs/BUG-M04-002.md) | VMware state detection blocks lifecycle actions | FIXED — M04 subsequently accepted by owner |
+| [BUG-M12-001](bugs/BUG-M12-001.md) | Notification WebSocket retained PostgreSQL read transaction | FIXED — PostgreSQL regression and isolated UAT verified |
 
 ## Supplemental M04–M06 enhancements
 

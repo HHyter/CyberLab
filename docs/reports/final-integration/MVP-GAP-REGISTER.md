@@ -1,5 +1,12 @@
 # Sổ đăng ký khoảng trống MVP M00–M14
 
+## Revalidation — 2026-12-25 07:10 UTC
+
+- **GAP-14 — provider state/read-only inventory PASS:** sau khi cấu hình local ignored VMX root, smoke đọc-only xác nhận VMware inventory `complete=true`, 1 running và 3 stopped; VirtualBox `complete=true`, Kali suspended. Không thay đổi trạng thái VM.
+- **GAP-14 — UAT action availability PASS:** trên `5177/vms`, schema test được guard là `cyberlab_test/m12_test_164f760d21a644baa506437ee4b6ab8a`, UI cho Start trên 3 VMware stopped, Resume trên Kali suspended và thao tác phù hợp trên Manager running. Tất cả đều unlinked; asset linking không bắt buộc. Không click lifecycle action. UAT refresh chỉ ghi provider observation/audit trong test schema.
+- **GAP-12 — WebSocket transaction cleanup FIX:** PostgreSQL test 2/2 và quan sát sau restart xác nhận socket notification không để UAT connection `idle in transaction`; hypervisor regression 43/43 PASS.
+- **Còn mở:** real lifecycle job qua UI chưa chạy vì chưa có VM/action cụ thể; production Wazuh event-chain, CSV local save, Narrator speech và owner acceptance chưa đạt. M07–M14 **NOT READY**; M03–M06 **ACCEPTED**; M15 chưa mở.
+
 ## Revalidation — 2026-12-25 06:52 UTC
 
 - **GAP-10 — Manager/Agent transport PASS:** Agent 001 is active at `2026-12-25T06:52:29Z`; Manager service has zero restarts in the owner read-only snapshot and one established host-only 1514 connection. No service or firewall change was made.

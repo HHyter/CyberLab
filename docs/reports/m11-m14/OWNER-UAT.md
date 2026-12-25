@@ -1,5 +1,13 @@
 # Unified M07–M14 owner UAT checklist
 
+## Latest isolated VM UAT — 2026-12-25 07:10 UTC
+
+- **PASS — real host inventory, read-only:** configured VMware inventory is complete with 1 running and 3 stopped; VirtualBox inventory is complete with Kali suspended. No real VM power action was executed.
+- **PASS — UI action availability:** after refreshing providers in the guarded `cyberlab_test` schema, the UAT `/vms` page showed Start for the three stopped VMware records, Resume for suspended Kali, and running-state controls for `CyberLab-Wazuh`. All records were unlinked from assets; action visibility remained correct without a link. No lifecycle control was clicked.
+- **PASS — environment guard:** UAT backend is `127.0.0.1:8014`, UI `127.0.0.1:5177`, database `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`. Collector and VM job worker were disabled for this UAT restart.
+- **FIX verified:** WebSocket authorization revalidation ends its read transaction. Targeted PostgreSQL WebSocket tests 2/2 and hypervisor tests 43/43 passed; post-restart UAT DB connections showed no `idle in transaction` socket.
+- **Remaining:** app-mediated lifecycle job is **NOT RUN** until owner names the exact VM and action; no power mutation is implied by the UAT action buttons. Production FIM event-chain, local CSV file save, actual Narrator speech and final owner acceptance remain open.
+
 ## Latest live revalidation — 2026-12-25 06:52 UTC
 
 - **PASS — transport:** CA-verified Manager API reports Windows Agent 001 active at `2026-12-25T06:52:29Z`; owner-provided read-only guest output shows Manager active, zero restarts and one established host-only TCP/1514 connection with accept queue `0/128`.
