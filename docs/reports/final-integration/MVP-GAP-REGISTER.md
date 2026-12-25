@@ -1,5 +1,12 @@
 # Sổ đăng ký khoảng trống MVP M00–M14
 
+## Recheck network boundary and lifecycle gate — 2026-12-25 10:47 UTC
+
+- **PASS — guest identity/runtime:** pinned SSH host identity, Ubuntu 24.04.5 LTS, active Manager, read-only alert mount and 43 GiB free on the Manager volume.
+- **PASS — observed inbound boundary:** four required ports accept from host-only and fail from the guest NAT address. UFW defaults are DROP inbound/ACCEPT outbound/DROP forwarding, but the current active rules require interactive sudo to inspect.
+- **GAP — egress:** guest default route remains VMware NAT with outbound allowed by the recorded default; complete egress isolation is not proven. No network/firewall edit was authorized or performed.
+- **BLOCKED — lifecycle:** current host sample 2.54 GiB available; exact owner-selected VM/action also remains pending. The active goal requires ≥4 GiB free across three samples before any guest start.
+
 ## Revalidation — production FIM chain, browser and CSV — 2026-12-25 10:32 UTC
 
 - **PASS — cursor/event integrity:** sau khi apply rebaseline đã được owner duyệt, target production là `cyberlab/public`, runtime `cyberlab_app`, revision `20261221_03`. Cursor healthy/no-gap, history-skipped, offset và observed EOF đều `8,125,234`, pending 0. Existing alert/quarantine data được giữ nguyên khi apply; không import source history.

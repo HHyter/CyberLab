@@ -1,5 +1,12 @@
 # M07 — Chuẩn bị VM Wazuh riêng
 
+## Guest and inbound-boundary recheck — 2026-12-25 10:47 UTC
+
+- Read-only pinned SSH confirms Ubuntu Server 24.04.5 LTS amd64; Manager service active; 2 vCPU/3.8 GiB guest RAM; root LV 55 GiB with 43 GiB free on `/var/ossec`; public host key fingerprint matches the previously reviewed value.
+- Windows host-only TCP checks to 22, 1514, 1515 and 55000 succeed; the same checks to the guest's VMware NAT address fail. Listener 1514 and API 55000 bind host-only; 1515 and SSH 22 bind wildcard. The alerts source bind mount is read-only.
+- UFW config defaults are readable as input DROP/output ACCEPT/forward DROP. The active rule list/status is not verified in this pass because interactive sudo is required. NAT remains the guest default route; full egress isolation is not claimed and no network change was made.
+- Host has 2.54 GiB RAM available in the latest one-shot read, below the active goal's ≥4 GiB stable guest-start gate. No VM job or power action was submitted.
+
 ## Live integration revalidation — 2026-12-25 10:36 UTC
 
 - **PASS — deployed services:** the approved Ubuntu Server guest still runs Wazuh Manager `4.14.11-1`; the Windows Agent `cyberlab-windows-host` is connected. No Wazuh package was reinstalled or upgraded.

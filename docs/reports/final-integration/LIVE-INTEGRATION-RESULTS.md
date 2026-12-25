@@ -1,5 +1,12 @@
 # Kết quả tích hợp hạ tầng live
 
+## Guest/network read-only recheck — 2026-12-25 10:47 UTC
+
+- **PASS — SSH identity and guest facts:** connected with pinned `known_hosts`/`HostKeyAlias`; the ED25519 host-key fingerprint matched the previously reviewed identity. Guest reports Ubuntu Server 24.04.5 LTS amd64, 2 vCPU, 3.8 GiB RAM, 55 GiB root LV and 43 GiB available on `/var/ossec`; `wazuh-manager` is active.
+- **PASS — current listener/inbound probes:** Manager 1514 and API gateway 55000 bind to the host-only interface; enrollment 1515 and SSH 22 bind wildcard. Windows host-only TCP probes to 22/1514/1515/55000 all succeeded; the same probes against the guest VMware NAT address all failed. Alert-source bind mount is active and `ro`.
+- **PARTIAL / NOT VERIFIED — firewall and isolation:** readable UFW defaults are input `DROP`, output `ACCEPT`, forward `DROP`. Exact live UFW rules and active status were not readable without interactive sudo (`sudo -n` returned “a password is required”). Guest default route still uses VMware NAT, so full outbound isolation is not established. No firewall, route, or VM configuration was changed.
+- **BLOCKED — another guest start:** host has 2.54 GiB available in the latest one-shot preflight, below the active goal's stable ≥4 GiB start gate. No VM job or power action was submitted.
+
 ## Genuine production FIM chain và Collector session reuse — 2026-12-25 10:32 UTC
 
 - **PASS — apply đã phê duyệt:** trước apply, backup custom-format `logs/backups/cyberlab_pre_wazuh_gap_rebaseline_20261225T093729Z.dump` đã được kiểm tra (387 TOC entries, 1,000,855 bytes, SHA-256 `d9a02df60aa931470d9f1ca19e05f82dab24c15da418afc0d0291ab0c438eea0`). Cursor tool kiểm tra exact `cyberlab/public`, sentinel/gap state, source generation/EOF, advisory lock và dữ liệu hiện có. Apply chỉ cập nhật checkpoint; số alert/quarantine tồn tại lúc apply (`8,336`/`2`) được giữ nguyên, không import hoặc xoá source/data.

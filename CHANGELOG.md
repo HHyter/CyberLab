@@ -1,3 +1,9 @@
+## 2026-12-25 10:47 UTC — làm mới bằng chứng guest/network
+
+- Xác minh read-only Ubuntu Server 24.04.5, Manager active, 43 GiB free trên Manager volume, alert bind mount `ro`, SSH host-key pin và TCP host-only/NAT path.
+- Ghi rõ UFW defaults nhưng active rule list cần sudo; NAT default route nghĩa là chưa chứng minh egress isolation.
+- Ghi RAM host 2.54 GiB; không gửi VM job. Không đổi firewall, route, database hoặc VM power.
+
 ## 2026-12-25 10:36 UTC — ghi rõ blocker nghiệm thu còn lại
 
 - Ghi nhận UAT 5177 ở `cyberlab_test`, production/UAT UI và API đều HTTP 200; không phát sinh UAT write.

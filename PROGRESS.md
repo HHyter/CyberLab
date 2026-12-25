@@ -1,3 +1,10 @@
+## 2026-12-25 10:47 UTC — xác minh guest và boundary mạng
+
+- **PASS — read-only guest/SSH:** Ubuntu Server 24.04.5 LTS, Manager active, 2 vCPU, 3.8 GiB guest RAM, 43 GiB free trên volume chứa `/var/ossec`; SSH host key pin khớp identity đã review.
+- **PASS — host-only/NAT probes:** TCP 22/1514/1515/55000 truy cập được qua host-only và đều thất bại qua địa chỉ NAT của guest. Alert mount hiện `ro`. 1514/55000 bind host-only; 1515/22 bind wildcard.
+- **PARTIAL — network isolation:** UFW defaults đọc được là DROP inbound/ACCEPT outbound/DROP forwarding; active rules/status chưa đọc được vì cần sudo tương tác. Guest còn NAT default route, nên full egress isolation không PASS; không thay route/firewall.
+- **BLOCKED — VM lifecycle:** RAM host hiện 2.54 GiB, dưới ngưỡng ≥4 GiB ổn định; chưa có exact VM/action được owner chọn. Không tạo job. UAT và production liveness vẫn PASS.
+
 ## 2026-12-25 10:36 UTC — Browser UAT và điều kiện lifecycle còn lại
 
 - **PASS — liveness:** production UI/API `5173/8000` và isolated UAT UI/API `5177/8014` đều HTTP 200. UAT Dashboard đang mở trong `cyberlab_test`; chỉ kiểm tra hiển thị, không ghi dữ liệu.

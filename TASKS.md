@@ -1,3 +1,11 @@
+## 2026-12-25 10:47 UTC — Guest/network verification
+
+- [x] Recheck pinned SSH identity, Ubuntu 24.04.5, Manager service, disk, guest interfaces/routes/listeners and read-only alert mount.
+- [x] Probe guest TCP 22/1514/1515/55000 via both host-only and NAT addresses: host-only succeeds, NAT-address probes fail.
+- [ ] **BLOCKED — active UFW rules:** `sudo -n ufw status verbose` requires interactive guest sudo; readable defaults are DROP inbound, ACCEPT outbound, DROP forwarding. Exact active rules still need owner-run read-only verification.
+- [ ] **GAP — full egress isolation:** guest default route remains VMware NAT; no route/firewall changes were made and full egress isolation is not claimed.
+- [ ] **BLOCKED — app VM lifecycle:** latest host memory sample 2.54 GiB available, below ≥4 GiB across three samples; exact VM/action approval still pending.
+
 ## 2026-12-25 10:36 UTC — Remaining acceptance gates
 
 - [x] Verify production and isolated UAT UI/API liveness; UAT Dashboard is on `cyberlab_test` and no UAT write was made in this check.

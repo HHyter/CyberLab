@@ -1,5 +1,12 @@
 # Báo cáo nghiệm thu cuối M00–M14
 
+## Guest/network verification and remaining lifecycle gate — 2026-12-25 10:47 UTC
+
+- **PASS — guest/SSH:** pinned SSH host identity matches the reviewed ED25519 fingerprint. Read-only guest probe confirms Ubuntu Server 24.04.5 LTS amd64, 2 vCPU, 3.8 GiB RAM, 55 GiB root LV, 43 GiB free on `/var/ossec`, and active `wazuh-manager`.
+- **PASS — host-only vs VMware NAT reachability:** Windows host-only probes to TCP 22, 1514, 1515 and 55000 succeed; probes to the guest NAT address fail for all four. Alert-source bind mount is read-only. Listener 1515 and SSH 22 are wildcard-bound, while 1514 and 55000 bind host-only.
+- **PARTIAL — firewall/egress:** readable UFW defaults show incoming DROP, outgoing ACCEPT, forwarding DROP. Current active status/per-port rule list remains unverified because `sudo -n ufw status verbose` requires interactive guest sudo. The guest still has a default VMware NAT route, so full egress isolation is not proven. No network/firewall change was made.
+- **BLOCKED — live lifecycle:** latest host sample reports 2.54 GiB available, below the active goal's stable ≥4 GiB gate. No VM job or power-state change occurred; exact VM/action approval is still pending.
+
 ## Revalidation — genuine Wazuh FIM, production browser and CSV — 2026-12-25 10:32 UTC
 
 - **PASS — production target/cursor:** read-only verification confirms `cyberlab/public`, runtime `cyberlab_app`, loopback, Alembic `20261221_03`. The approved gap rebaseline preserved all 8,336 pre-apply alerts and 2 quarantine rows and advanced only the cursor. Current cursor is healthy, no gap, history-skipped, offset=observed EOF `8,125,234`, no pending bytes. No migration or historical alert import occurred.
