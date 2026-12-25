@@ -1,5 +1,12 @@
 # Báo cáo nghiệm thu cuối M00–M14
 
+## Production data-plane quiet-window verification — 2026-12-25 10:52 UTC
+
+- **PASS — read-only production guard:** `cyberlab/public`, runtime `cyberlab_app`, loopback; Alembic head verified by `db_migrate --target app --verify-head` as `20261221_03`.
+- **PASS — source/Agent:** checkpoint healthy/no-gap/history-skipped at offset=observed size `8,134,494`, pending 0; Windows Agent 001 active, latest keepalive 10:51:20 UTC.
+- **PASS — no ingestion growth in sample:** 8,949 alert rows and latest ingest time were unchanged across two read-only DB snapshots 35 seconds apart. This is a bounded quiet-window check, not a claim that no future alerts will occur.
+- The verification queries were read-only; no manual source request, migration, policy change, VM operation or network/firewall change was initiated. The production Collector remained enabled under its existing configuration. Remaining owner gates are recorded above and in `OWNER-UAT.md`.
+
 ## Guest/network verification and remaining lifecycle gate — 2026-12-25 10:47 UTC
 
 - **PASS — guest/SSH:** pinned SSH host identity matches the reviewed ED25519 fingerprint. Read-only guest probe confirms Ubuntu Server 24.04.5 LTS amd64, 2 vCPU, 3.8 GiB RAM, 55 GiB root LV, 43 GiB free on `/var/ossec`, and active `wazuh-manager`.

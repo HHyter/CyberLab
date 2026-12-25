@@ -1,5 +1,12 @@
 # Kết quả tích hợp hạ tầng live
 
+## Production DB/Collector quiet-window recheck — 2026-12-25 10:52 UTC
+
+- **PASS — target and migration history:** a read-only runtime query confirms `cyberlab/public`, role `cyberlab_app`, loopback; `db_migrate --target app --verify-head` confirms supported head `20261221_03`. No migration was run.
+- **PASS — Agent and cursor:** Windows Agent `001` is `active`; checkpoint is `healthy`, no gap, history-skipped, offset equals observed size `8,134,494`, pending bytes `0`.
+- **PASS — quiet-window observation:** production alert count `8,949` and latest ingest timestamp remained unchanged across two read-only PostgreSQL snapshots 35 seconds apart. No new alert row appeared during that interval.
+- The verification commands were read-only; no manual source request, migration, policy change, VM action, or network/firewall change was initiated. The Collector remained enabled under its existing configuration. Existing Narrator, owner-selected lifecycle, current UFW-rule inspection, full egress-isolation and owner-acceptance gates remain open.
+
 ## Guest/network read-only recheck — 2026-12-25 10:47 UTC
 
 - **PASS — SSH identity and guest facts:** connected with pinned `known_hosts`/`HostKeyAlias`; the ED25519 host-key fingerprint matched the previously reviewed identity. Guest reports Ubuntu Server 24.04.5 LTS amd64, 2 vCPU, 3.8 GiB RAM, 55 GiB root LV and 43 GiB available on `/var/ossec`; `wazuh-manager` is active.

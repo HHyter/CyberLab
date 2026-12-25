@@ -1,3 +1,9 @@
+## 2026-12-25 10:52 UTC — Production collector recheck
+
+- [x] Verify exact production DB target/runtime and Alembic head `20261221_03` in read-only mode.
+- [x] Verify checkpoint healthy/no-gap/history-skipped, Windows Agent active, and 8,949 alerts stable across two snapshots 35 seconds apart.
+- [ ] Keep open the exact VM/action approval plus stable ≥4 GiB host RAM gate, current interactive UFW rule verification, NAT egress-isolation gap, Narrator speech and project-owner acceptance.
+
 ## 2026-12-25 10:47 UTC — Guest/network verification
 
 - [x] Recheck pinned SSH identity, Ubuntu 24.04.5, Manager service, disk, guest interfaces/routes/listeners and read-only alert mount.

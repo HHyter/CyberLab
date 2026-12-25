@@ -1,3 +1,9 @@
+## 2026-12-25 10:52 UTC — xác minh DB/Collector sau kiểm tra guest
+
+- `db_migrate --target app --verify-head` PASS ở `20261221_03`; read-only DB guard xác nhận `cyberlab/public`, `cyberlab_app`, loopback.
+- Checkpoint healthy/no-gap, Agent active; 8,949 alert không tăng trong hai snapshot chỉ đọc cách nhau 35 giây.
+- Không migration, policy change, VM action hoặc network change được khởi động trong lượt kiểm tra; Collector tiếp tục chạy theo cấu hình hiện hành.
+
 ## 2026-12-25 10:47 UTC — làm mới bằng chứng guest/network
 
 - Xác minh read-only Ubuntu Server 24.04.5, Manager active, 43 GiB free trên Manager volume, alert bind mount `ro`, SSH host-key pin và TCP host-only/NAT path.

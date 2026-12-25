@@ -1,3 +1,10 @@
+## 2026-12-25 10:52 UTC — production DB/Collector recheck
+
+- **PASS — DB guard/head:** read-only connection confirms `cyberlab/public`, `cyberlab_app`, loopback; `db_migrate --target app --verify-head` reports `20261221_03`.
+- **PASS — Collector/Agent:** checkpoint healthy, no gap, history skipped, pending bytes 0; Windows Agent 001 active with latest keepalive at 10:51:20 UTC.
+- **PASS — no recent ingestion churn:** 8,949 production alerts remained unchanged across two read-only snapshots 35 seconds apart; no new DB row was produced in that interval.
+- Existing live lifecycle/RAM, UFW active-rule verification, full NAT egress isolation, Narrator speech and owner-acceptance gates remain open; no migration or infrastructure change.
+
 ## 2026-12-25 10:47 UTC — xác minh guest và boundary mạng
 
 - **PASS — read-only guest/SSH:** Ubuntu Server 24.04.5 LTS, Manager active, 2 vCPU, 3.8 GiB guest RAM, 43 GiB free trên volume chứa `/var/ossec`; SSH host key pin khớp identity đã review.
