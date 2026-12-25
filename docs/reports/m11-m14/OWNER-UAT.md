@@ -978,3 +978,8 @@ Owner-run helper trước sửa trả `KEY_MATCH=BLOCKED reason=manager_key_read
 - **PASS — owner-reported:** owner says Narrator spoke a label and focus returned to the Notifications control after Escape on the UAT Dashboard.
 - **NOT VERIFIED:** exact spoken strings for the page heading, Notifications button, panel title and live-update status were not included yet. This does not establish those individual accessible-name assertions.
 - No production data, VM state or app data was changed. Owner acceptance remains pending.
+
+## Manager cipher read-only check — 2026-12-25 18:12 UTC
+
+- Pinned SSH identity and host-key checks succeeded, but the ordinary `hungpham` guest account received `Permission denied` reading `/var/ossec/etc/ossec.conf` without sudo.
+- **NOT VERIFIED:** the `<ciphers>` value remains unobserved. Only an interactive sudo read can complete this; no file permissions or Wazuh settings were changed.

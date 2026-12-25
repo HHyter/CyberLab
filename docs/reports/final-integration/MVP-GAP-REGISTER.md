@@ -11,6 +11,10 @@
 - **PASS — owner-reported partial result:** Narrator spoke a label and Escape restored focus to Notifications on isolated UAT.
 - **NOT VERIFIED:** exact spoken labels/state remain undocumented. Lifecycle and final owner acceptance are still open; the low-RAM gate remains as last measured at 18:04 UTC.
 
+## Wazuh cipher read — 2026-12-25 18:12 UTC
+
+- **BLOCKED — permission required:** pinned non-sudo SSH confirmed the guest account cannot read the Manager configuration file. The `<ciphers>` value is still NOT VERIFIED. No privilege or config changes were made.
+
 ## Latest production/Wazuh read-only verification — 2026-12-25 18:00 UTC
 
 - **PASS — database/runtime:** production guard confirms `cyberlab/public`, revision `20261221_03`, loopback DB and non-superuser migration identity. UI/API listeners bind to `127.0.0.1`; UI root and `/api/v1/health` return HTTP 200.

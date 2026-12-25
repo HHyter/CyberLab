@@ -11,6 +11,11 @@
 - Owner reports audible Narrator output and focus return to Notifications after Escape on the UAT Dashboard.
 - Exact page/button/panel/live-update words remain unverified. The lifecycle gate remains unmet at the last finite host snapshot; no VM operation was issued.
 
+## Wazuh cipher read-access check — 2026-12-25 18:12 UTC
+
+- A strict host-key-pinned, non-sudo SSH attempt to read only the `<ciphers>` element from `/var/ossec/etc/ossec.conf` returned `Permission denied` for the guest account. No config content was read or changed.
+- The effective Manager cipher remains **NOT VERIFIED**. Owner sudo is required for the read-only check; do not weaken file permissions or modify the setting.
+
 ## Latest production/Wazuh state — 2026-12-25 18:00 UTC
 
 - Production DB guard: `cyberlab/public`, revision `20261221_03`, loopback and non-superuser migration role. Production UI/API root/health return HTTP 200 on loopback.

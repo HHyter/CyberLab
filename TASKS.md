@@ -1323,3 +1323,8 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [x] Record owner report that Narrator spoke a label and Escape restored focus to Notifications on UAT.
 - [ ] Record exact spoken labels/status; keep those individual assertions NOT VERIFIED until supplied.
 - [ ] Keep live lifecycle closed while the ≥4 GiB RAM gate is unmet; obtain exact safe VM/action and final owner acceptance.
+
+## 2026-12-25 18:12 UTC — Manager cipher evidence
+
+- [x] Record the least-privilege SSH read result: guest ACL denies non-sudo access to the Manager configuration.
+- [ ] Capture the `<ciphers>` line with interactive sudo, without changing configuration or file permissions.

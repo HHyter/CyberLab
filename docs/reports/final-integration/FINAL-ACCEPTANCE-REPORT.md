@@ -935,3 +935,7 @@ Current-source UAT is reachable on loopback `5175/8012`, health is HTTP 200 and 
 
 - **PASS — owner-reported speech/focus:** Narrator spoke a label; Escape returned focus to Notifications on the isolated UAT Dashboard.
 - **NOT VERIFIED:** exact spoken page/button/panel/live-update labels are not recorded. Live VM lifecycle remains blocked by the unmet resource gate and the missing exact owner-selected VM/action. M07–M14 remains **NOT READY**; owner acceptance is pending.
+
+### Manager cipher verification — 2026-12-25 18:12 UTC
+
+- **BLOCKED — read-only ACL:** pinned SSH as the ordinary guest user received `Permission denied` for the Manager configuration file. The requested `<ciphers>` value is **NOT VERIFIED** pending interactive sudo. No configuration or permissions were changed.

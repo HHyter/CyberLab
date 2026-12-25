@@ -1551,3 +1551,8 @@ The release check found Wazuh 4.14.12 released 2026-12-21 and Wazuh 5.0.0 releas
 - **PASS — owner-reported partial accessibility evidence:** Narrator spoke a label and Escape returned focus to the Notifications control on the isolated UAT Dashboard.
 - **NOT VERIFIED:** exact spoken strings for the page heading, Notifications control, panel heading and live-update status were not provided. No accessibility-tree result is being substituted for speech evidence.
 - No VM, production database or Wazuh state was changed. Lifecycle and owner acceptance remain open.
+
+### Manager cipher ACL check — 2026-12-25 18:12 UTC
+
+- **BLOCKED — read-only guest ACL:** host-key-pinned SSH as the ordinary guest account could not read `/var/ossec/etc/ossec.conf` (`Permission denied`). The command requested only the `<ciphers>` element and changed nothing.
+- **NOT VERIFIED:** actual Manager authd cipher remains unknown until an owner supplies interactive sudo for the bounded read-only command. No permissions or Wazuh configuration were changed.

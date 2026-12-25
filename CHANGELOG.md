@@ -1066,3 +1066,7 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 ## 2026-12-25 18:10 UTC — owner Narrator observation
 
 - Owner reports Narrator spoke a label and Escape returned focus to Notifications on UAT. Exact spoken strings remain unverified; no application or production state changed.
+
+## 2026-12-25 18:12 UTC — Wazuh cipher access check
+
+- Pinned non-sudo guest read of the Manager `<ciphers>` setting was denied by file ACL; no Wazuh file or permission was changed. Interactive sudo remains necessary to verify the value.

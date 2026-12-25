@@ -1467,3 +1467,8 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - [x] Owner reports Narrator spoke a label on UAT and Escape returned focus to Notifications.
 - [ ] Capture exact spoken page/button/panel/live-update labels before closing the accessibility assertions.
 - [ ] Lifecycle remains unrun: host RAM gate is unmet and no exact owner-selected safe VM/action is established. Owner acceptance is pending.
+
+## 2026-12-25 18:12 UTC — Manager cipher read attempt
+
+- [x] Host-key-pinned non-sudo SSH read was attempted for only the Manager `<ciphers>` element; guest ACL returned `Permission denied`.
+- [ ] Cipher value remains NOT VERIFIED pending owner interactive sudo. No config or permissions were changed.
