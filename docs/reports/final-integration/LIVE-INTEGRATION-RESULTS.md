@@ -1525,3 +1525,10 @@ The release check found Wazuh 4.14.12 released 2026-12-21 and Wazuh 5.0.0 releas
 - **PASS — isolated UAT target/availability:** listeners are loopback-only on UI/API ports 5177/8014; UI root and API health returned HTTP 200. A separate read-only test-URL guard and query confirmed `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, loopback DB address and non-superuser migration role distinct from runtime. This does not prove an active browser session.
 - Computer Use was stopped by physical Escape while preparing a new Chrome tab, before the isolated UAT URL loaded. No login, form submission, browser assertion, application mutation or data write occurred.
 - Existing dated UAT PASS results were not repeated or changed. Narrator speech, owner-selected app-mediated lifecycle, and owner acceptance remain open. No guest was started; a qualifying three-sample host RAM result is not established.
+
+### Finite host resource and VM snapshot — 2026-12-25 17:56 UTC
+
+- **PASS — read-only resource observation:** three host available-RAM samples 5 seconds apart were 1.26, 1.21 and 1.18 GiB; CPU load was 42%, 50% and 68%; D: had 110.9 GiB free.
+- **PASS — read-only hypervisor inventory:** VMware reports only the already-running `CyberLab-Wazuh`; VirtualBox reports no running VM. No VM power command was issued.
+- **NOT MET — start gate:** all samples are below the goal's 4 GiB threshold. No guest start or lifecycle job was attempted. This is one finite snapshot, not repeated polling.
+- The first ad-hoc UAT guard failed its address comparison because PostgreSQL rendered loopback as `127.0.0.1/32`. The corrected read-only check used `host(inet_server_addr())` and explicit `SET LOCAL search_path` and passed the test database/schema/revision checks; no project defect or data change occurred.

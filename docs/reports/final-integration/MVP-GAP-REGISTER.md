@@ -1,5 +1,11 @@
 # Sổ đăng ký khoảng trống MVP M00–M14
 
+## Latest host resource and lifecycle gate — 2026-12-25 17:56 UTC
+
+- **PASS — host/VM read-only snapshot:** three available-RAM readings were 1.26, 1.21 and 1.18 GiB at 5-second intervals; CPU load was 42%, 50% and 68%; D: has 110.9 GiB free. VMware lists only the already-running `CyberLab-Wazuh`; VirtualBox lists no running guests.
+- **NOT MET — guest-start gate:** all three readings are below the required 4 GiB. No guest was started/stopped and no VM lifecycle job was submitted. Await an owner-selected safe VM/action and a later qualifying three-sample snapshot before any guest start.
+- **Still open:** Narrator speech, application-mediated lifecycle, and owner acceptance. M15 remains unopened.
+
 ## Pinned guest and current goal gate — 2026-12-25 17:38 UTC
 
 - **PASS — guest/transport:** strict SSH host-key pin succeeded; Ubuntu Server 24.04.5 amd64, 2 vCPU, 3.8 GiB RAM and 43 GiB free on the shared `/var/ossec` volume. Manager is active with zero restarts; Windows Agent 001 is active on Wazuh 4.14.11 through the CA-configured read-only API. Alerts SFTP mount is `ro`.

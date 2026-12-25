@@ -1049,3 +1049,8 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 - UAT UI/API listeners are bound to loopback (`5177`/`8014`); UI root and health returned HTTP 200. A separate read-only guard verified the configured test target `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, loopback server and non-superuser migration role. No UAT page was loaded.
 - Computer Use was stopped by physical Escape while preparing an isolated UAT tab, before the UAT URL loaded. No login, form submission, application action, or new UAT assertion occurred. Existing dated PASS evidence remains unchanged.
 - Narrator speech, owner-selected app-mediated VM lifecycle, and owner acceptance remain open; M15 remains unopened.
+
+## 2026-12-25 17:56 UTC — host lifecycle gate
+
+- Read-only samples show 1.26/1.21/1.18 GiB RAM available, 42/50/68% CPU and 110.9 GiB free on D:. VMware has only the already-running Wazuh guest; VirtualBox has no running guests.
+- The 4 GiB × 3 guest-start gate is not met. No VM action was issued; lifecycle UAT remains open.

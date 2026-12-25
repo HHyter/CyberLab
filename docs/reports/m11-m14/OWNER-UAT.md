@@ -952,3 +952,10 @@ Owner-run helper trước sửa trả `KEY_MATCH=BLOCKED reason=manager_key_read
 - Computer Use opened a new Chrome tab but was stopped by physical Escape before navigating to `http://127.0.0.1:5177`. No login, test assertion, form submission, or application/database write occurred. This is not evidence that the UAT session is currently open.
 - Existing Browser UAT PASS evidence remains valid as dated evidence; no checks were repeated. Actual Narrator speech and a specific owner-selected safe VM/action remain outstanding. Before starting any guest, obtain three stable host samples with at least 4 GiB available, as required by the active goal.
 - The Manager `<ciphers>` setting also remains NOT VERIFIED. The owner can run the read-only pinned-SSH command documented above and share only the returned `<ciphers>` line; no credential should be sent.
+
+## Host resource and VM inventory check — 2026-12-25 17:56 UTC
+
+- **PASS — read-only host resources:** three samples 5 seconds apart report `1.26 / 1.21 / 1.18 GiB` available RAM; CPU load is `42 / 50 / 68%`; D: has `110.9 GiB` free.
+- **PASS — read-only VM state:** VMware lists only the already-running `CyberLab-Wazuh`; VirtualBox lists no running guests. No start/stop/suspend/resume command or lifecycle job was issued.
+- **NOT MET — current-goal start gate:** all samples are below 4 GiB. An exact owner-selected safe VM/action is still needed; do not start a guest until a later three-sample set meets the gate.
+- UAT UI/API remain healthy and target-guarded as recorded above. Narrator speech and owner acceptance remain open.

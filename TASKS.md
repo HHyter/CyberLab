@@ -1300,3 +1300,8 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [x] Record that physical Escape interrupted the browser automation before the isolated UAT URL loaded; no assertions or application writes were made.
 - [ ] Finish Narrator listening check and select one safe VM plus one exact app-mediated lifecycle action; require three stable ≥4 GiB samples before any guest start.
 - [ ] Obtain owner acceptance after remaining evidence is verified; do not open M15.
+
+## 2026-12-25 17:56 UTC — finite resource snapshot
+
+- [x] Record three available-RAM samples and CPU/storage data plus read-only hypervisor running inventory.
+- [ ] Do not start a guest: all three RAM samples are below 4 GiB. Resume only after an exact owner-selected safe VM/action and a later qualifying sample set.

@@ -1,5 +1,11 @@
 # Kế hoạch tích hợp live M07–M14
 
+## Latest host/lifecycle gate — 2026-12-25 17:56 UTC
+
+- Read-only host samples: available RAM `1.26 / 1.21 / 1.18 GiB` at 5-second intervals; CPU load `42 / 50 / 68%`; D: free `110.9 GiB`.
+- Read-only hypervisor inventory: VMware has one running VM, the already-running `CyberLab-Wazuh`; VirtualBox has none running. No guest state changed.
+- The goal requires three stable samples at least 4 GiB before any guest start. This sample set is **NOT MET**. Do not submit a start job; lifecycle UAT still needs an exact owner-selected safe VM/action.
+
 ## Current pinned guest/Agent status — 2026-12-25 17:38 UTC
 
 - **PASS — read-only verification:** strict pinned SSH identifies Ubuntu Server 24.04.5 LTS amd64, 2 vCPU, 3.8 GiB RAM, 43 GiB available on `/var/ossec`; Manager active with zero restarts; alert SFTP mount is read-only. CA-configured Manager API reports Windows Agent 001 active on Wazuh 4.14.11.

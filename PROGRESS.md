@@ -1442,3 +1442,9 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - [x] Attempted to resume isolated UAT in a new Chrome tab; physical Escape interrupted automation before `127.0.0.1:5177` loaded. No UI assertion or application write occurred.
 - [ ] Narrator spoken output, exact owner-selected lifecycle VM/action, three stable ≥4 GiB host samples before any guest start, and M07–M14 owner acceptance remain open.
 - No UI/software tests were rerun; previous PASS evidence was retained. M15 remains unopened.
+
+## 2026-12-25 17:56 UTC — host resource/lifecycle recheck
+
+- [x] One finite read-only snapshot: 3 samples at 5-second intervals: 1.26/1.21/1.18 GiB available; CPU 42/50/68%; D: free 110.9 GiB.
+- [x] VMware read-only inventory shows only already-running `CyberLab-Wazuh`; VirtualBox has no running guests.
+- [ ] Current 4 GiB × 3 guest-start gate is NOT MET. No guest or lifecycle job was operated. Exact owner-selected safe VM/action, Narrator speech and owner acceptance remain open.
