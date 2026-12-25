@@ -1503,3 +1503,12 @@ The release check found Wazuh 4.14.12 released 2026-12-21 and Wazuh 5.0.0 releas
 - **PASS — isolated UAT dashboard observation:** the authenticated Dashboard at `127.0.0.1:5177` reports five discovered VMs (one running, three stopped, one suspended; none unknown/unavailable/stale) and five active assets, all linked. This is `cyberlab_test` UAT state and is not production inventory or event evidence.
 - The production FIM-chain evidence remains the existing alert 8521 record documented above. This refresh created no event, export, policy, database write, cursor apply, service change or VM operation.
 - **OPEN:** actual Narrator speech, an exact owner-selected safe VM/action for app-mediated lifecycle acceptance, and explicit M07–M14 owner acceptance. M15 remains unopened; recommendation remains **NOT READY**.
+
+### Pinned guest and Agent refresh — 2026-12-25 17:38 UTC
+
+- **PASS — SSH identity and guest read-only facts:** strict host-key-pinned SSH succeeded. Guest is Ubuntu Server 24.04.5 LTS amd64, 2 vCPU and 3.8 GiB RAM; `/` and `/var/ossec` share a 54 GiB volume with 43 GiB available. No guest was started or reconfigured.
+- **PASS — current Manager and listener state:** `wazuh-manager` is active with zero recorded restarts. TCP/1514 and API/55000 listen on the host-only interface; enrollment TCP/1515 and SSH TCP/22 listen on wildcard addresses. The alerts SFTP view is a read-only (`ro`) bind mount. The owner screenshot above independently shows UFW restricting inbound access to the host-only source; this check made no network/firewall change.
+- **PASS — current Agent API read:** CA-configured read-only API returned two active agents; Windows Agent 001 `cyberlab-windows-host` is active on Wazuh `4.14.11`, last seen `2026-12-25T17:38:10Z`. `CONFIG_STATUS=configured_unverified` describes static settings before probe; the successful live query supplies the actual API result.
+- **GAP — outbound isolation:** the guest default route still uses VMware NAT and outbound policy is allow; full egress isolation remains unproven.
+- No production DB write, event/export/policy change, cursor apply, service restart, firewall/network edit or VM power operation was issued. Narrator, exact owner-selected VM/action and M07–M14 owner acceptance remain open; M15 stays unopened.
+- **Current-goal resource gate:** the UAT Dashboard exposed one host reading around 2.6 GB available. This is not the required three consecutive ≥4 GiB samples before starting any guest. No repeated RAM sampling or guest start was performed.

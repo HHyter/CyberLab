@@ -1424,3 +1424,9 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - [x] Ghi nhận ảnh owner gửi: Manager active sau restart; TCP/1514 lắng nghe trên host-only; UFW active, deny inbound, allow outbound, forwarding disabled, chỉ có rule host-only 22/55000/1514/1515 trên ens193.
 - [x] Đọc Dashboard UAT `5177`: 5 VM (1 running, 3 stopped, 1 suspended), 5 asset và tất cả đã link; đây là `cyberlab_test`, không phải production evidence.
 - [ ] Narrator speech, exact VM/action được owner chọn cho lifecycle qua ứng dụng, và owner acceptance còn mở. M07–M14 **NOT READY**; M15 chưa mở.
+## 2026-12-25 17:38 UTC — guest và Agent read-only recheck
+
+- [x] Strict SSH host-key pin PASS; guest Ubuntu Server 24.04.5 amd64, 2 vCPU, `/var/ossec` còn 43 GiB.
+- [x] Manager active, zero restarts; Agent 001 active qua CA-configured read-only API; alerts mount `ro`.
+- [ ] Default route vẫn qua VMware NAT và outbound allow; egress isolation chưa xác minh. Narrator, VM/action cụ thể và owner acceptance còn mở; M07–M14 **NOT READY**, M15 chưa mở.
+- [ ] Điều kiện hiện hành trước khi start guest: VM/action được owner chọn chính xác và 3 mẫu host liên tiếp ≥4 GiB RAM trống. UAT hiện chỉ có một reading khoảng 2.6 GB; chưa đạt gate.

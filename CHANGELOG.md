@@ -1033,3 +1033,9 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 - Ghi nhận ảnh owner gửi: Manager active sau restart; 1514 nghe trên host-only; UFW deny inbound mặc định và giới hạn 22/55000/1514/1515 theo host-only trên ens193. Không sửa firewall/listener.
 - Ghi nhận Dashboard UAT hiện thấy 5 VM và 5 asset đã link trong `cyberlab_test`; không coi là inventory production.
 - Narrator, lifecycle qua ứng dụng theo VM/action cụ thể và owner acceptance vẫn mở; M07–M14 chưa READY, M15 chưa mở.
+## 2026-12-25 17:38 UTC — xác minh guest và Agent
+
+- SSH pin, Ubuntu 24.04.5, volume 54 GiB với 43 GiB trống, Manager active/zero restarts và Agent 001 active đã được kiểm tra chỉ đọc; alerts mount là `ro`.
+- 1514/55000 bind host-only; 1515/22 bind wildcard nhưng UFW screenshot xác nhận ingress giới hạn host-only. Route mặc định vẫn NAT và outbound allow, nên chưa xác nhận cô lập egress.
+- Không thay đổi DB, service, mạng hoặc VM. Narrator, lifecycle action cụ thể và owner acceptance còn mở.
+- Điều kiện goal hiện hành cho guest start là 3 mẫu host liên tiếp ≥4 GiB trống; Dashboard chỉ cho một reading khoảng 2.6 GB nên chưa đạt, không khởi động guest.

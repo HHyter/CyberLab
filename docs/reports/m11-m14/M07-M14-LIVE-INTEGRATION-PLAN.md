@@ -1,5 +1,12 @@
 # Kế hoạch tích hợp live M07–M14
 
+## Current pinned guest/Agent status — 2026-12-25 17:38 UTC
+
+- **PASS — read-only verification:** strict pinned SSH identifies Ubuntu Server 24.04.5 LTS amd64, 2 vCPU, 3.8 GiB RAM, 43 GiB available on `/var/ossec`; Manager active with zero restarts; alert SFTP mount is read-only. CA-configured Manager API reports Windows Agent 001 active on Wazuh 4.14.11.
+- **PASS — inbound evidence:** owner screenshot shows active default-deny UFW with the four host-only inbound allow rules. The Manager's default route is still VMware NAT and outbound is allowed, so full egress isolation is **not proven**.
+- **Current-goal gate:** before starting any guest, collect three consecutive host samples with at least 4 GiB available and require an owner-selected exact VM. The UAT Dashboard showed one reading around 2.6 GB available; this is not a qualifying three-sample result. No VM was started or lifecycle job submitted.
+- **Still open:** Narrator's actual spoken output, exact app-mediated lifecycle VM/action and owner acceptance. Existing Wazuh/FIM/Collector evidence is retained; no marker, database write, network change, Wazuh upgrade or M15 work occurred in this refresh.
+
 **Trạng thái:** M07–M14 chưa nghiệm thu. Cập nhật 2026-12-25 04:25 UTC: lúc 04:20, VMware báo đúng VM `CyberLab-Wazuh` đang chạy; Codex không gửi lệnh start/stop trong lượt này. Pinned SSH xác nhận Ubuntu 24.04.5, Manager 4.14.11-1 active; guest có 3.1 GiB RAM khả dụng và 44 GiB trống trên volume `/var/ossec`. NIC NAT vẫn là default route; không thể tuyên bố egress isolation đầy đủ. Agent 001 disconnected và TCP/1514 queue vẫn đầy `129/128`. Production cursor healthy/no-gap tại EOF `19,222,528`, source không có byte mới. Hai app loopback trả 200; Collector và workers bị tắt trong các tiến trình hiện tại. Chưa tạo event mới, chạy VM lifecycle hoặc đánh dấu nghiệm thu. M03–M06 đã nghiệm thu; M15 chưa bắt đầu.
 
 ## Current live status — 2026-12-23 16:00 UTC

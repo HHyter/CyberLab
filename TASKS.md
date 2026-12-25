@@ -1283,3 +1283,9 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [x] Record owner-provided Manager restart, listener and host-only UFW screenshot evidence.
 - [x] Verify the open UAT Dashboard shows five VM records and five linked assets in the isolated test environment.
 - [ ] Keep Narrator speech, exact owner-selected VM/action for live lifecycle, and M07–M14 owner acceptance open; do not begin M15.
+## 2026-12-25 17:38 UTC — pinned guest/Agent
+
+- [x] Verify guest identity, storage, routes, listeners and read-only alert mount over strict pinned SSH.
+- [x] Verify current Manager active/zero restarts and Windows Agent 001 active through the CA-configured read-only API.
+- [ ] Keep NAT egress-isolation gap, Narrator speech, exact owner-selected lifecycle VM/action and owner acceptance open.
+- [ ] Before any guest start, require an exact owner-selected VM and three consecutive host samples at ≥4 GiB available; the single UAT reading around 2.6 GB is insufficient.

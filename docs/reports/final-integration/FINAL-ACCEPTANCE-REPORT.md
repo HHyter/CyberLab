@@ -898,3 +898,11 @@ Current-source UAT is reachable on loopback `5175/8012`, health is HTTP 200 and 
 - **PASS — screenshot evidence:** owner-provided guest console shows Manager active after restart, host-only TCP/1514 listening with accept queue `0/128`, and UFW active with default deny inbound, allow outbound, forwarding disabled, and only the approved host-only inbound rules for TCP/22, 55000, 1514 and 1515 on `ens193`. No listener or firewall configuration was changed during this refresh.
 - **PASS — UAT read:** the authenticated isolated Dashboard at `127.0.0.1:5177` shows five VMs (1 running, 3 stopped, 1 suspended) and five linked assets. These rows are from `cyberlab_test`; they do not establish production inventory state.
 - **OPEN / NOT READY:** Narrator spoken output, app-mediated lifecycle with one exact owner-selected safe VM/action, and owner acceptance. No new event, export, policy, production write, cursor apply, or VM operation was performed. M15 is unopened.
+
+### Pinned guest and Agent status — 2026-12-25 17:38 UTC
+
+- **PASS — guest identity/resources:** strict SSH host-key verification succeeded; Ubuntu Server 24.04.5 LTS amd64, 2 vCPU, 3.8 GiB RAM, and 43 GiB free on the shared 54 GiB `/var/ossec` volume.
+- **PASS — Wazuh runtime:** Manager is active with zero restarts. TCP/1514 and API/55000 bind to host-only; enrollment/SSH listeners bind wildcard, with the owner-verified UFW rule set restricting inbound traffic to the host-only source. Alerts SFTP mount is read-only.
+- **PASS — Agent:** CA-configured read-only Manager API reports Windows Agent 001 active on 4.14.11, last seen at 17:38:10 UTC.
+- **GAP:** NAT remains the default route and outbound is allowed, so full egress isolation is not established. **OPEN:** Narrator speech, an exact owner-approved VM/action for app-mediated lifecycle, and owner acceptance. No live state was mutated; M07–M14 remains **NOT READY**.
+- The current-goal guest-start gate is three consecutive host readings with at least 4 GiB available. The one UAT Dashboard reading (~2.6 GB) is insufficient; no new sampling or guest start was performed.

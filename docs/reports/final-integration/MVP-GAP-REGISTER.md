@@ -1,5 +1,13 @@
 # Sổ đăng ký khoảng trống MVP M00–M14
 
+## Pinned guest and current goal gate — 2026-12-25 17:38 UTC
+
+- **PASS — guest/transport:** strict SSH host-key pin succeeded; Ubuntu Server 24.04.5 amd64, 2 vCPU, 3.8 GiB RAM and 43 GiB free on the shared `/var/ossec` volume. Manager is active with zero restarts; Windows Agent 001 is active on Wazuh 4.14.11 through the CA-configured read-only API. Alerts SFTP mount is `ro`.
+- **PASS — inbound scope evidence:** the latest owner-provided screenshot shows active UFW with default-deny inbound and host-only allow rules for ports 22/55000/1514/1515. Listener 1514 is host-only; 1515 and SSH bind wildcard but their displayed inbound rules are source-restricted.
+- **GAP — egress:** guest still has VMware NAT as its default route and outbound is allowed. No egress-isolation claim or network change.
+- **OPEN — lifecycle:** no exact VM/action has been selected for app-mediated live verification. The current active goal requires at least 4 GiB host RAM available on three consecutive samples before starting any guest; the UAT dashboard's single ~2.6 GB reading does not satisfy that gate. No guest start or lifecycle job was attempted.
+- **OPEN — Narrator and acceptance:** actual spoken output and M07–M14 owner acceptance remain outstanding. M03–M06 remain accepted; M15 is unopened.
+
 ## UFW and runtime follow-up — 2026-12-25 11:01 UTC
 
 - **CLOSED — inbound firewall evidence gap:** owner-provided guest-console output verifies active UFW, default deny incoming, allow outgoing, forwarding disabled, and only four host-only inbound rules on `ens193` for TCP/22, 55000, 1514 and 1515. The same output shows Manager active and TCP/1514 queue `0/128` after owner restart.

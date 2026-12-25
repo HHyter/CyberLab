@@ -13,6 +13,13 @@
 - **PASS — current UAT view:** the authenticated Dashboard at `127.0.0.1:5177` shows five VMs (one running, three stopped, one suspended) and five assets, all linked. These are isolated `cyberlab_test` records, not production evidence.
 - **Still open:** actual Narrator spoken output, exact owner-selected safe VM/action for an app-mediated lifecycle operation, and explicit M07–M14 acceptance. The Dashboard view did not trigger a lifecycle job or data mutation.
 
+## Pinned guest and Agent refresh — 2026-12-25 17:38 UTC
+
+- **PASS — guest read:** strict SSH host-key pin succeeded; Ubuntu Server 24.04.5 amd64, 2 vCPU, 3.8 GiB RAM, 43 GiB free on `/var/ossec`; alerts bind mount is `ro`.
+- **PASS — service/Agent:** Manager active with zero restarts; Windows Agent 001 active via the CA-configured read-only API at 17:38:10 UTC. 1514 and 55000 are host-only listeners; 1515 and 22 are wildcard listeners, constrained inbound by the UFW rules shown in the owner screenshot.
+- **GAP:** NAT remains the default route with outbound allowed; full egress isolation is not proven. No guest start/stop, service or network change was made in this refresh.
+- Under the current goal, starting any guest requires an exact owner-selected VM and three consecutive host samples at ≥4 GiB available. The UAT Dashboard's single ~2.6 GB reading does not meet that condition; no repeated sampling or start action was issued.
+
 ## Production FIM browser evidence and remaining owner assertions — 2026-12-25 10:32 UTC
 
 - **PASS — production browser evidence:** authenticated Admin session at `http://127.0.0.1:5173` showed Alert `8521`, its detail, Incident `1` linked to the alert, the matching unread notification, and a successful `security.incident.auto_create` audit with `alert_id=8521`.
