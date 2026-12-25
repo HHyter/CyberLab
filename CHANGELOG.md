@@ -1,3 +1,9 @@
+## 2026-12-25 07:32 UTC — liên kết VM với asset trong UAT
+
+- Tạo 5 asset và liên kết nguyên tử cho 5 VM hiện có thông qua UAT UI; tên lấy từ inventory đã quan sát, hostname/IP để trống, loại `other`, criticality `unknown`.
+- Read-only UAT guard sau thao tác xác nhận `cyberlab_test` / schema `m12_test_164f760d21a644baa506437ee4b6ab8a` / revision `20261221_03`, loopback, runtime và migration roles không-superuser; xác nhận 5 asset, 5 link và audit `5/5` thành công.
+- Không ghi production, không migrate, không thao tác VM lifecycle, và không thay đổi Wazuh.
+
 ## 2026-12-25 07:22 UTC — xác minh lại Wazuh và cursor
 
 - Owner-run read-only Manager snapshot and CA-verified API now agree: Agent 001 is active, one host-only TCP/1514 session is established, and the listener queue is `0/128`. No service, registration, key, firewall or network state changed.

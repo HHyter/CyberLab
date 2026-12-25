@@ -1,5 +1,11 @@
 # Unified M07–M14 owner UAT checklist
 
+## UAT asset association — 2026-12-25 07:32 UTC
+
+- **PASS — explicit VM-to-asset links:** owner requested association from the current isolated VM page. The guarded UAT target is `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`; runtime and migration roles are distinct non-superusers and the server is loopback.
+- Created and visibly verified assets linked to Metasploitable2-Linux, CentOS 8 64-bit, Ubuntu 64-bit, CyberLab-Wazuh and Kali VirtualBox. Each uses the observed VM name, `other` type and `unknown` criticality; unverified hostname/IP fields remain empty. Read-only DB check confirms 5 assets/5 links and 5 successful create/link audit rows each.
+- **SCOPE:** these records exist only in the isolated UAT schema; no asset was created in production `cyberlab`. No VM lifecycle action was triggered.
+
 ## Current inventory observation — 2026-12-25 07:22 UTC
 
 - **PASS — read-only view:** the existing UAT tab at `http://127.0.0.1:5177/vms` shows five records: three VMware VMs stopped with Start, `CyberLab-Wazuh` running, and Kali VirtualBox suspended with Resume. Each record is unlinked from assets; corresponding provider actions remain visible without an asset link.

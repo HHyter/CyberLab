@@ -1,5 +1,11 @@
 # Kết quả tích hợp hạ tầng live
 
+## UAT asset links — 2026-12-25 07:32 UTC
+
+- Owner requested linking assets while the isolated UAT VM page was open. Before submission, read-only target guards verified `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, loopback, distinct non-superuser runtime/migration roles. No production URL or credential was used in the UI.
+- Through the UAT application, created one asset from each of the five discovered VM records and confirmed the detail page showed its linked VM. Only observed VM names were used; hostname/IP were left blank; asset type is `other`, criticality is `unknown`.
+- Post-action read-only verification confirms 5 assets, 5 VM links, and five successful audit entries each for `assets.create_from_vm` and `inventory.vm_asset.link`. This is UAT acceptance evidence only; production `cyberlab` remains unchanged. No source tests were rerun because only isolated UAT records and documentation changed.
+
 ## Revalidation — 2026-12-25 07:22 UTC
 
 - **PASS — Wazuh transport:** owner-run read-only snapshot shows `wazuh-manager` active, `wazuh-remoted` at 27 threads with `NRestarts=0`, TCP/1514 queue `0/128`, and one established host-only connection from the Windows endpoint. CA-verified API reports Agent 001 active with a heartbeat at `2026-12-25T07:18:52Z`. This supersedes the earlier disconnected/full-queue snapshot as current state; it does not explain the historical saturation. No service, enrollment, key, firewall or network change occurred.

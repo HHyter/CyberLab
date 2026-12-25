@@ -1,3 +1,10 @@
+## Verification checkpoint — 2026-12-25 07:32 UTC
+
+- [x] Link all five current VM observations to one asset each in guarded UAT only (`cyberlab_test/m12_test_164f760d21a644baa506437ee4b6ab8a`).
+- [x] Verify 5 assets, 5 VM links and successful create/link audit counts `5/5`; retain unverified hostname/IP as unknown and use neutral `other` / `unknown` metadata.
+- [x] Verify the migration head remains `20261221_03` using the separate migration role in a read-only transaction. No production schema/data change.
+- [ ] Keep production event-chain gates open; complete real FIM, event-specific UI/CSV, Narrator and exact owner-selected lifecycle UAT only within their approved scope.
+
 ## Verification checkpoint — 2026-12-25 07:22 UTC
 
 - [x] Recheck Windows Agent 001 and Manager transport read-only: API heartbeat active, established TCP/1514 session, accept queue `0/128`; no service/configuration changes.

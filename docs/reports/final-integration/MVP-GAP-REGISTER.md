@@ -1,5 +1,10 @@
 # Sổ đăng ký khoảng trống MVP M00–M14
 
+## Revalidation — 2026-12-25 07:32 UTC
+
+- **GAP-14 — asset integration UAT PASS:** five real provider-observed VM records now each have one explicit UAT asset link. The schema guard confirmed `cyberlab_test` / `m12_test_164f760d21a644baa506437ee4b6ab8a` / `20261221_03`; read-only post-check confirms 5 assets, 5 links and audit `5/5` create/link successes. Hostnames/IPs remain unknown and unset. No production data was changed.
+- **Còn mở:** production Wazuh event chain, local production CSV save, Narrator speech, a real lifecycle job for an owner-selected VM/action and final owner acceptance. M07–M14 remains **NOT READY**; M03–M06 accepted; M15 unopened.
+
 ## Revalidation — 2026-12-25 07:22 UTC
 
 - **GAP-10 — Agent transport PASS (current state):** read-only Manager API shows Agent 001 active; owner-run guest output shows one established host-only TCP/1514 session and an empty `0/128` listen queue. Keep the earlier full-queue/rejected-enrollment records as historical evidence; do not infer their cause.

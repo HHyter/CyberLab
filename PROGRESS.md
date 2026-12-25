@@ -1,3 +1,8 @@
+## UAT VM asset links — 2026-12-25 07:32 UTC
+
+- **PASS — isolated asset linking:** owner asked to link the five current VM records. Before writing, separate read-only guards verified `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, loopback, non-superuser runtime/migration roles. Via UAT UI, created and linked one asset per VM; kept hostname/IP unset, type `other`, criticality `unknown`.
+- **PASS — verification:** UAT page shows every VM linked. A post-action read-only query confirms 5 assets, 5 `vm_assets` links, five successful `assets.create_from_vm` audit rows and five successful `inventory.vm_asset.link` rows. Production `cyberlab` was not modified. M07–M14 remains **NOT READY**; M03–M06 accepted; M15 unopened.
+
 ## Wazuh cursor and transport recheck — 2026-12-25 07:22 UTC
 
 - **PASS — Agent transport recovered:** owner-run, read-only guest snapshot shows Manager active, `wazuh-remoted` has 27 threads and no restarts, TCP/1514 queue `0/128`, and one established host-only Agent connection. CA-verified API reports Agent 001 active (last heartbeat `2026-12-25T07:18:52Z`). No service, key, enrollment, firewall or network change.
