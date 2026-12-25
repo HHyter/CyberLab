@@ -1,5 +1,20 @@
 # Kết quả tích hợp hạ tầng live
 
+## Production VM-to-asset links — 2026-12-25 08:10 UTC
+
+- **PASS — target guard:** the pre-write check confirmed `cyberlab/public`, runtime role `cyberlab_app`, loopback, 4 active VMs, 0 active assets and 0 links.
+- **PASS — real application workflow:** authenticated as Admin and used the RBAC/CSRF-protected create-and-link API for the four existing production inventory records (CentOS 8 64-bit, Metasploitable2-Linux, Ubuntu 64-bit, Kali VirtualBox). Names came from observed inventory; type is `other`, criticality is `unknown`, and unverified hostname/IP fields remain null.
+- **PASS — verification:** the API and a read-only database query confirm 4 assets/4 one-to-one links. Audit contains four successful `assets.create_from_vm` and four `inventory.vm_asset.link` events by Admin. The session was logged out. No VM power, provider sync, migration, Wazuh, cursor, policy or network operation occurred.
+- CyberLab-Wazuh was not a production inventory record and was left untouched. Existing five UAT links remain in isolated `cyberlab_test`.
+- M07–M14 remains **NOT READY**: event-specific production incident/notification/CSV, local CSV save, actual Narrator speech, owner-selected app-mediated lifecycle and owner acceptance remain open.
+
+## Production source recheck — 2026-12-25 08:01 UTC
+
+- Read-only preflight guarded `cyberlab/public` as `cyberlab_app` on loopback. Counts: 5,411 alerts, 0 incidents, 0 notifications, 0 enabled policies.
+- Cursor generation matches the read, with offset/observed size `4,745,952`, persistent `gap=true`, `initial_history_skipped=true`, and 0 pending line bytes. The bounded read returned 2,813 bytes with 3 complete valid JSON records and no invalid or partial lines. Raw payloads were not printed.
+- No cursor apply, Collector control, production write, migration, policy change, FIM marker or Wazuh/VM/network change occurred. The prior one-event/policy authorization was already used; a new event-specific run requires a fresh scoped approval.
+- Computer Use app/window inventory did not expose Narrator; spoken output remains **NOT RUN**. M07–M14 remains **NOT READY**.
+
 ## Browser UAT follow-up — 2026-12-25 07:51 UTC
 
 - **PASS — VM asset association:** guarded UAT UI shows all five provider-observed VM records linked to one asset each. The link writes were completed in the earlier `07:32 UTC` UAT checkpoint; this follow-up made no additional asset or production DB writes.

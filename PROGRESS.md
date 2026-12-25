@@ -1,3 +1,17 @@
+## 2026-12-25 08:10 UTC — nối asset cho inventory production hiện có
+
+- **PASS — target guard:** trước ghi xác nhận `cyberlab/public`, runtime `cyberlab_app`, loopback; 4 VM đang hoạt động, 0 asset, 0 link.
+- **PASS — tạo và nối qua API thật:** dùng route `POST /api/v1/inventory/vms/{vm_id}/asset` dưới Admin, có RBAC/CSRF. Đã nối CentOS 8 64-bit, Metasploitable2-Linux, Ubuntu 64-bit và Kali VirtualBox. Chỉ dùng tên từ inventory; type `other`, criticality `unknown`; không tự thêm hostname/IP.
+- **PASS — xác minh:** API và truy vấn chỉ đọc xác nhận 4 asset/4 link. Audit có 4 `assets.create_from_vm` và 4 `inventory.vm_asset.link` thành công bởi Admin. Không chạy provider sync, không thao tác VM và không chạm Wazuh/cursor/policy.
+- **Trạng thái goal:** M07–M14 vẫn **NOT READY**; production event chain, CSV save, Narrator, lifecycle qua ứng dụng cho VM/action được chọn và owner acceptance còn mở. M15 chưa mở.
+
+## Production cursor và Narrator recheck — 2026-12-25 08:01 UTC
+
+- **PASS — production target/read-only:** preflight xác nhận `cyberlab/public`, `cyberlab_app`, loopback; 5.411 alert, 0 incident, 0 notification, 0 policy bật.
+- **BLOCKED — cursor integrity:** generation hiện khớp, offset và observed size cùng `4,745,952`; checkpoint vẫn `gap=true` và `initial_history_skipped=true`. Đọc giới hạn có 2.813 byte, 3 JSON record hoàn chỉnh hợp lệ, 0 record lỗi và không có bytes dở dang. Không apply, không điều khiển Collector, không ghi production.
+- **NOT RUN — Narrator speech:** danh sách app/cửa sổ Computer Use không cung cấp Narrator window để kiểm tra tiếng nói. Không suy ra kết quả từ accessibility tree.
+- Lệnh đầu tiên chạy từ sai working directory bị lỗi import; chạy lại từ repo root bằng virtualenv đúng và preflight hoàn tất. Không in credential. Event/CSV production, lifecycle thật và owner acceptance còn mở.
+
 ## Runtime liveness và acceptance report — 2026-12-25 07:57 UTC
 
 - **PASS — service liveness:** production API/UI và isolated UAT API/UI đều trả HTTP 200 trên loopback `8000/5173` và `8014/5177`.

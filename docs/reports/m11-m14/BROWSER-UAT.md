@@ -1,8 +1,22 @@
 # Browser UAT — tiến độ và evidence
 
-**Cập nhật:** 2026-12-25 04:25 UTC
+**Cập nhật:** 2026-12-25 08:01 UTC
 
 **Trạng thái:** IN PROGRESS; chưa phải nghiệm thu owner. Existing role/dialog/CSV/simulation/keyboard/responsive and isolated login-focus evidence stays dated PASS and was not repeated. Production UI/API at `127.0.0.1:5173/8000` return HTTP 200, and production still contains the two previously verified genuine FIM alert records. The recent no-credential refresh verified only the anonymous UAT Users API denial; it did not repeat the existing role matrix. A new post-reconnect event, its event-specific production UI/CSV checks and local export-file confirmation remain open. Actual Narrator speech and app-mediated VM lifecycle remain NOT RUN.
+
+## Production cursor and screen-reader availability — 2026-12-25 08:01 UTC
+
+- **PASS — read-only target/source check:** production connection guard is `cyberlab/public`, `cyberlab_app`, loopback. Cursor remains `gap=true` and history-skipped; bounded read found 3 valid complete records. No event/policy/DB action was taken.
+- **NOT RUN — Narrator speech:** app/window inventory did not expose a targetable Narrator window. Actual speech remains unverified; owner listening or a compatible screen-reader/audio tool is required.
+- Existing UAT asset links and Escape/Cancel focus checks from 07:57 remain PASS; this checkpoint did not repeat those browser assertions.
+
+## Focus and VM asset recheck — 2026-12-25 07:57 UTC
+
+- **PASS — linked assets:** current UAT `/vms` shows each of five VM rows with its linked asset and an `Unlink asset` control. Existing links are in the guarded `cyberlab_test` schema; no duplicate link was created.
+- **PASS — dialog cancellation/focus:** opened the Start confirmation for `Metasploitable2-Linux`; Escape and Cancel each closed it and the accessibility state reported focus on the original Start button. `Queue Start` was not clicked; no VM job or power-state request was sent.
+- **PASS — regression:** 62/62 frontend tests, lint, typecheck and production build passed after the focus fix.
+- **PASS — liveness only:** production UI/API and isolated UAT UI/API returned HTTP 200 on loopback. This does not establish a production event path.
+- **Still open:** production FIM/incident/notification evidence and event-specific CSV, saving a production CSV locally, actual Narrator speech, app-mediated lifecycle for an owner-selected VM/action, and owner acceptance. Previously passed role, CRUD, simulation, responsive, notification and CSV assertions were not repeated.
 
 ## Runtime refresh — 2026-12-25 04:25 UTC
 

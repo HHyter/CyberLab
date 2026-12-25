@@ -1,3 +1,16 @@
+## Production asset-link checkpoint — 2026-12-25 08:10 UTC
+
+- [x] Linked all four active production VM records to assets through the authenticated API route. Pre-write guard confirmed `cyberlab/public`, `cyberlab_app`, loopback, 4 VMs, 0 active assets and 0 links.
+- [x] Post-write read-only verification confirmed 4 assets/4 links, `virtual_machine` registration, observed VM names only, unknown criticality/type `other`, and no unverified hostname/IP values. Audit confirmed four successful `assets.create_from_vm` and four `inventory.vm_asset.link` events by Admin.
+- [ ] Wazuh source cursor/event chain, production event-specific incident/notification/CSV, local CSV save, actual Narrator speech, owner-selected app-mediated VM lifecycle and owner acceptance remain open; M07–M14 is still **NOT READY**.
+
+## Verification checkpoint — 2026-12-25 08:01 UTC
+
+- [x] Read-only production cursor check passed its target guard: `cyberlab/public`, role `cyberlab_app`, loopback. Counts: 5,411 alerts, 0 incidents, 0 notifications, 0 enabled policies.
+- [x] Current source generation matches the checkpoint; stored `gap=true` and history-skipped marker are preserved. Offset/observed size `4,745,952`; bounded read has 2,813 bytes / 3 valid complete JSON records / 0 invalid / 0 trailing bytes. No `--apply`, Collector control or production write.
+- [x] Check Narrator app/window availability; no Narrator app or targetable window was exposed, so actual speech remains **NOT RUN**.
+- [ ] Production incident/notification chain, production CSV save, Narrator speech, live app-mediated VM operation and owner acceptance remain open.
+
 ## Verification checkpoint — 2026-12-25 07:57 UTC
 
 - [x] Recheck production and isolated UAT API/UI liveness: HTTP 200 on loopback `8000/5173` and `8014/5177`.

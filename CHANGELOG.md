@@ -1,3 +1,15 @@
+## 2026-12-25 08:10 UTC — nối asset production
+
+- Nối 4/4 VM đã có trong production inventory với asset qua API được bảo vệ bởi RBAC/CSRF; ghi 4 asset và 4 quan hệ một-một.
+- Không tự khai báo hostname/IP chưa xác minh; audit và truy vấn chỉ đọc sau thao tác đều PASS.
+- Không thay đổi Wazuh, cursor, policy, migration, VM power state hoặc network; M07–M14 vẫn chưa nghiệm thu.
+
+## 2026-12-25 08:01 UTC — recheck cursor production và giới hạn Narrator
+
+- Chạy read-only preflight đúng target `cyberlab/public`; giữ `gap=true`, không áp dụng checkpoint và không điều khiển Collector.
+- Xác nhận Narrator không có app/window targetable trong inventory hiện tại; lời đọc thực tế vẫn chưa được kiểm tra.
+- Cập nhật báo cáo acceptance với snapshot cursor và các gate còn mở.
+
 ## 2026-12-25 07:57 UTC — cập nhật báo cáo nghiệm thu tổng hợp
 
 - Ghi nhận production/UAT API và UI đều trả HTTP 200 trên loopback.

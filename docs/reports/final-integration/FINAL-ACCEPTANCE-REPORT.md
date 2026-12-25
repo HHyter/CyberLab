@@ -1,10 +1,24 @@
 # Báo cáo nghiệm thu cuối M00–M14
 
-**Cập nhật evidence gần nhất:** 2026-12-25 07:57 UTC
+**Cập nhật evidence gần nhất:** 2026-12-25 08:10 UTC
 
 **Khuyến nghị M07–M14:** **NOT READY**
 
 **Owner acceptance:** M03–M06 đã nghiệm thu; M07–M14 chưa được owner nghiệm thu; M15 chưa mở.
+
+## Revalidation — production asset links — 2026-12-25 08:10 UTC
+
+- **PASS — VM-to-asset association:** production target guard was `cyberlab/public` on loopback as `cyberlab_app`; the pre-state was four active VM rows, zero assets and zero links. The authenticated Admin API created and linked four assets to the four existing inventory records.
+- **PASS — integrity and audit:** API and read-only PostgreSQL verification confirm 4/4 links. Audit confirms four successful `assets.create_from_vm` and four successful `inventory.vm_asset.link` actions by Admin. Asset identity fields stay unset when unverified; observed VM names, `other` type and `unknown` criticality were used.
+- CyberLab-Wazuh is not a production VM inventory record and was not added. The previous five UAT links remain in the isolated test database.
+- This does not change overall acceptance: Wazuh event-specific Dashboard/Notification/Incident/Audit/CSV, local CSV save, actual Narrator speech, selected-VM app-mediated lifecycle and owner acceptance are still open. Recommendation remains **NOT READY**.
+
+## Revalidation — 2026-12-25 08:01 UTC
+
+- **PASS — production target guard/read-only:** `cyberlab/public`, `cyberlab_app`, loopback; 5,411 Wazuh alerts, no incidents, no notifications, no enabled policies.
+- **BLOCKED — source cursor integrity:** source generation matches current read, but persisted checkpoint still reports `gap=true` and history was intentionally skipped. Offset/observed `4,745,952`; bounded read has 2,813 bytes, 3 valid complete JSON lines, no invalid or partial lines. This does not establish a new Windows FIM event. No cursor apply, Collector operation or DB write was performed.
+- **NOT RUN — spoken accessibility:** Computer Use exposed no Narrator app/window; actual speech cannot be claimed from browser accessibility state.
+- **Remaining acceptance gates:** a newly authorized genuine FIM event with scoped incident/notification policy, event-specific production Dashboard/Audit/CSV and local save; actual Narrator speech; app-mediated lifecycle for an owner-selected VM/action; owner acceptance. Recommendation remains **NOT READY**.
 
 ## Revalidation — 2026-12-25 07:57 UTC
 

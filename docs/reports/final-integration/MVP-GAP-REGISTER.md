@@ -1,5 +1,18 @@
 # Sổ đăng ký khoảng trống MVP M00–M14
 
+## Asset association production — 2026-12-25 08:10 UTC
+
+- **GAP-14 — PASS cho inventory production hiện có:** trước ghi xác nhận đúng `cyberlab/public`, `cyberlab_app`, loopback, 4 VM, 0 asset và 0 link. Tạo asset + link qua API authenticated cho cả bốn VM hiện có; tên lấy từ inventory, hostname/IP bỏ trống, type `other`, criticality `unknown`.
+- Read-only post-check xác nhận 4 assets/4 links và audit 4/4 cho mỗi action `assets.create_from_vm` và `inventory.vm_asset.link`, actor Admin. Năm liên kết UAT trước đó vẫn thuộc test schema; không thêm Wazuh VM vì record này không có trong production inventory.
+- GAP-10/GAP-13 cursor integrity, event-specific incident/notification/CSV, local CSV save, GAP-12 spoken Narrator, lifecycle app-mediated cho VM/action được owner chọn và owner acceptance vẫn mở. M07–M14 **NOT READY**; M15 chưa mở.
+
+## Revalidation — 2026-12-25 08:01 UTC
+
+- **GAP-10/GAP-13 — production read-only:** target guard PASS (`cyberlab/public`, `cyberlab_app`, loopback). Counts: 5,411 alerts, 0 incidents, 0 notifications and 0 enabled policies.
+- Source generation matches the saved cursor, but the checkpoint remains `gap=true` / history-skipped. Offset/observed size `4,745,952`; the bounded source read found 2,813 bytes, 3 valid complete records, no invalid records and no partial tail. No raw payload was printed. No cursor apply, Collector control or production write occurred.
+- **GAP-12 — accessibility:** no Narrator app/window was exposed to Computer Use; spoken output remains **NOT RUN** and is not inferred from AX names/focus.
+- Event-specific incident/notification/CSV, local production CSV save, actual speech, real app-mediated lifecycle and owner acceptance remain open. M07–M14 **NOT READY**; M03–M06 **ACCEPTED**; M15 unopened.
+
 ## Revalidation — 2026-12-25 07:51 UTC
 
 - **GAP-14 — asset association UAT PASS:** UI hiện tại cho thấy cả 5 VM đều có asset link. Đây là các liên kết trong schema test đã guard, không phải dữ liệu production; không tạo link bổ sung trong lần này.

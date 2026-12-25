@@ -1,5 +1,21 @@
 # Unified M07–M14 owner UAT checklist
 
+## Production asset links — 2026-12-25 08:10 UTC
+
+- **PASS — guarded target:** before writing, verified `cyberlab/public`, runtime `cyberlab_app`, loopback, 4 active VM records, 0 active assets and 0 VM-asset links.
+- **PASS — authenticated application workflow:** Admin used `POST /api/v1/inventory/vms/{vm_id}/asset`, which enforces `inventory:manage` and CSRF. Created one asset for each existing production inventory record: CentOS 8 64-bit, Metasploitable2-Linux, Ubuntu 64-bit and Kali VirtualBox.
+- Asset names use the observed VM names; registration source is `virtual_machine`, type `other`, criticality `unknown`. Hostname and IP remain empty because they were not verified.
+- **PASS — post-write verification:** API read and read-only PostgreSQL verification found 4 assets and 4 one-to-one links. Audit shows four successful `assets.create_from_vm` and four `inventory.vm_asset.link` events by Admin. The Admin session was logged out after the operation.
+- CyberLab-Wazuh was not present in the production VM inventory and was not added or provider-synced. The five previously linked UAT assets remain isolated in `cyberlab_test`.
+- This completes the current production asset association only. Wazuh event-backed downstream acceptance, local CSV save, actual Narrator speech, owner-selected app-mediated lifecycle and owner acceptance remain open; M07–M14 is **NOT READY**.
+
+## Production cursor and Narrator recheck — 2026-12-25 08:01 UTC
+
+- **PASS — production DB guard/read-only:** `cyberlab/public`, runtime `cyberlab_app`, loopback; counts 5,411 alerts / 0 incidents / 0 notifications / 0 enabled policies.
+- **BLOCKED — source cursor:** generation matches, but checkpoint remains gap-marked with history-skipped; bounded read returned 3 valid complete records and no partial tail. No cursor, Collector or DB write was made. These are not proof of a fresh Windows FIM event.
+- **NOT RUN — Narrator speech:** Computer Use app/window discovery did not expose Narrator. Owner must verify actual spoken output on the UAT browser with a screen reader available on the desktop; record what is heard, not just the accessibility tree.
+- M07–M14 remains **NOT READY**; event-specific incident/notification/CSV, local production CSV, real lifecycle and owner acceptance remain open.
+
 ## Xác minh asset link và focus — 2026-12-25 07:51 UTC
 
 - **PASS — asset links:** trên `http://127.0.0.1:5177/vms`, cả 5 record (Metasploitable2-Linux, CentOS 8 64-bit, Ubuntu 64-bit, CyberLab-Wazuh, Kali VirtualBox) hiện tên asset liên kết cùng nút `Unlink asset`. Các link nằm trong guarded UAT schema đã nêu bên dưới; không tạo thêm link trong lần xác minh này.
