@@ -1,5 +1,12 @@
 # Kết quả tích hợp hạ tầng live
 
+## Read-only provider and production inventory comparison — 2026-12-25 08:31 UTC
+
+- **PASS — provider discovery:** the live VMware adapter reports complete inventory with four records, including running `CyberLab-Wazuh` and three stopped VMware VMs. The VirtualBox adapter reports one complete record, Kali suspended. Total discovered VMs: five. No lifecycle CLI was called.
+- **PASS — production DB target/read-only:** the guard confirms `cyberlab/public`, runtime `cyberlab_app` and loopback. Production still contains four non-archived VM records, all four linked to assets.
+- **GAP — fifth VM not synchronized:** the provider-observed `CyberLab-Wazuh` record is absent from production `virtual_machines`, so no fifth VM-to-asset association exists yet. This pass did not run `/api/v1/inventory/sync`, create an asset, or write production data. The next route is an Admin-authenticated provider sync followed by asset creation/link through the normal API/audit path.
+- Wazuh agent rows are separate from VM/asset associations; both agent records remain unlinked. No ambiguous agent-to-asset mapping was inferred.
+
 ## Revalidation — persisted Wazuh FIM and cursor guard — 2026-12-25 08:23 UTC
 
 - **PASS — production/read-only target:** `cyberlab/public`, runtime `cyberlab_app`, loopback. The guarded snapshot contains 6,401 alerts, 0 incidents, 0 notifications and 0 enabled policies. Backend health is `ok`; frontend root returns HTTP 200. Manager API reports two active agents; Windows Agent 001 last seen `2026-12-25T08:17:14Z`.

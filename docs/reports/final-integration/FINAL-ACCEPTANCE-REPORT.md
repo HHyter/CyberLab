@@ -6,6 +6,13 @@
 
 **Owner acceptance:** M03–M06 đã nghiệm thu; M07–M14 chưa được owner nghiệm thu; M15 chưa mở.
 
+## Revalidation — fifth provider VM missing from production — 2026-12-25 08:31 UTC
+
+- **PASS — read-only provider discovery:** VMware reports a complete set of four VMs, including running `CyberLab-Wazuh`; VirtualBox reports one suspended Kali VM. Total actual provider inventory is five. No VM power operation was sent.
+- **PASS — production guard/read-only:** `cyberlab/public` via loopback, runtime `cyberlab_app`; four VM rows are present and all four have asset links.
+- **GAP — production synchronization:** `CyberLab-Wazuh` is absent from the production VM table, leaving its asset association incomplete. No provider sync or DB/asset write occurred. Complete this through an authenticated Admin application session and verify audit, then update the count from 4/5 to 5/5.
+- Overall M07–M14 remains **NOT READY**.
+
 ## Revalidation — Wazuh FIM persistence and cursor guard — 2026-12-25 08:23 UTC
 
 - **PASS — production guard/liveness:** read-only target is `cyberlab/public` on loopback as `cyberlab_app`; 6,401 alerts, 0 incidents, 0 notifications and 0 enabled policies. Backend health is `ok`; frontend root returns HTTP 200. Wazuh API reports both agents active; Windows Agent last seen `08:17:14Z`.

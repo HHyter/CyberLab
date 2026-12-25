@@ -1,5 +1,10 @@
 # Sổ đăng ký khoảng trống MVP M00–M14
 
+## Provider vs. production VM inventory — 2026-12-25 08:31 UTC
+
+- **GAP-14 — provider read-only PASS / production sync incomplete:** complete provider discovery sees five VMs: four VMware (including running `CyberLab-Wazuh`) and suspended Kali in VirtualBox. Guarded production DB still has only four VM rows; all four already have asset links. `CyberLab-Wazuh` has no production VM row and no VM-asset link.
+- No provider sync, asset creation/link, VM lifecycle action or DB write was performed. To close 5/5 production inventory, authenticate as Admin and use the application sync/link routes so audit evidence is preserved; do not insert directly with SQL.
+
 ## Wazuh production revalidation — 2026-12-25 08:23 UTC
 
 - **GAP-10 — upstream FIM evidence PASS, integrity BLOCKED:** read-only query confirms genuine Windows Agent syscheck alerts 145/146 for the approved marker. Production cursor remains `gap=true` with history skipped; offset/observed `5,675,906`, while the same-generation source has 2,819 bytes / three complete valid records after that point. The read-only cursor initializer is ineligible because the database is no longer an empty sentinel. No apply/reset/import or Collector control occurred.

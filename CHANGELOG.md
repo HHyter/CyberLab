@@ -1,3 +1,9 @@
+## 2026-12-25 08:31 UTC — đối chiếu provider với production inventory
+
+- VMware/VirtualBox read-only discovery xác nhận tổng cộng 5 VM; production DB vẫn có 4 VM, thiếu `CyberLab-Wazuh`.
+- Không chạy provider sync hoặc tạo asset vì chưa có authenticated Admin session; bốn liên kết hiện có được giữ nguyên. Không thay đổi power state.
+- Ghi nhận chính xác gap 4/5 vào TASKS, PROGRESS và báo cáo nghiệm thu.
+
 ## 2026-12-25 08:23 UTC — xác minh FIM production và chặn cursor rebase
 
 - Xác minh chỉ đọc hai alert Wazuh/syscheck thật đã tồn tại cho marker được duyệt; ghi rõ chúng chưa có incident/notification và chưa đủ bằng chứng CSV/audit event-specific.

@@ -1,5 +1,11 @@
 # Unified M07–M14 owner UAT checklist
 
+## VM inventory correction — 2026-12-25 08:31 UTC
+
+- Read-only hypervisor discovery currently returns five VMs: VMware `CyberLab-Wazuh` running plus three stopped VMware VMs, and suspended Kali in VirtualBox.
+- Production `cyberlab` has four VM rows and four asset links. `CyberLab-Wazuh` is missing from that table, so the fifth production link is not complete.
+- No synchronization/write was attempted. To finish this owner-requested inventory update, sign in to the production Admin UI and leave the session open; then the provider sync and asset association can be performed through audited application routes. No password should be sent in chat.
+
 ## Latest live evidence — 2026-12-25 08:23 UTC
 
 - **PASS — upstream Wazuh FIM:** two genuine production syscheck alerts (145/146) from the Windows Agent match the approved benign marker. The underlying alert persistence is verified in a guarded read-only transaction.

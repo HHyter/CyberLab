@@ -1,3 +1,10 @@
+## 2026-12-25 08:31 UTC — phát hiện VM thứ năm chưa đồng bộ production
+
+- **PASS — provider discovery chỉ đọc:** VMware báo inventory complete với 4 VM; VirtualBox complete với 1 VM. `CyberLab-Wazuh` đang Running, CentOS/Ubuntu/Metasploitable2 đang Stopped, Kali VirtualBox Suspended.
+- **PASS — DB guard:** production vẫn là `cyberlab/public` qua loopback bằng `cyberlab_app`; có 4 VM records và cả 4 đã liên kết asset.
+- **GAP — VM thứ năm:** provider xác nhận `CyberLab-Wazuh` thật nhưng production table chưa có row cho máy này. Vì chưa đồng bộ row nên cũng chưa có VM-asset link thứ năm. Lượt này chỉ discovery/SQL read-only; không gọi provider sync, không tạo asset, không đổi power state.
+- Để đồng bộ đúng qua API được RBAC bảo vệ và tạo/link asset, cần phiên Admin production. Không dùng SQL trực tiếp để bỏ qua audit. Wazuh incident/notification, cursor gap, Narrator, VM lifecycle owner-gate và owner acceptance vẫn mở; M07–M14 **NOT READY**.
+
 ## 2026-12-25 08:23 UTC — recheck Wazuh và event FIM đã lưu
 
 - **PASS — production guard/liveness:** read-only truy vấn xác nhận `cyberlab/public`, `cyberlab_app`, loopback; 6.401 alert, 0 incident, 0 notification, 0 policy bật. API `8000/health` trả `ok`, UI `5173` trả HTTP 200. Manager API báo hai agent active; Windows Agent last seen `08:17:14Z`.

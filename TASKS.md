@@ -1,3 +1,9 @@
+## VM inventory recheck — 2026-12-25 08:31 UTC
+
+- [x] Read-only VMware/VirtualBox provider discovery is complete: 4 VMware VMs + 1 VirtualBox VM. `CyberLab-Wazuh` is running; three VMware lab VMs are stopped; Kali is suspended.
+- [x] Guarded read-only production DB check confirms 4 VM rows, all four already linked to assets. No power-state action or write occurred.
+- [ ] Production inventory is missing the fifth provider-observed VM `CyberLab-Wazuh`; consequently there is no fifth VM-asset link yet. A production provider sync and asset-link write remain pending an authenticated Admin session. Do not report 5/5 linked.
+
 ## Verification checkpoint — 2026-12-25 08:23 UTC
 
 - [x] Read-only production guard confirmed `cyberlab/public`, `cyberlab_app`, loopback. Current counts: 6,401 Wazuh alerts, 0 incidents, 0 notifications, 0 enabled policies.
