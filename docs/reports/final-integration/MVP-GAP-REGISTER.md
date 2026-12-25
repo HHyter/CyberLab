@@ -1,5 +1,12 @@
 # Sổ đăng ký khoảng trống MVP M00–M14
 
+## Latest production/Wazuh read-only verification — 2026-12-25 18:00 UTC
+
+- **PASS — database/runtime:** production guard confirms `cyberlab/public`, revision `20261221_03`, loopback DB and non-superuser migration identity. UI/API listeners bind to `127.0.0.1`; UI root and `/api/v1/health` return HTTP 200.
+- **PASS — Wazuh/Agent:** CA-verified read-only Manager API returns two active agents; Windows Agent 001 is active at 17:59:31 UTC on 4.14.11.
+- **PASS — Collector cursor:** read-only production snapshot shows 9,013 alerts, one incident, one notification and zero enabled policies. Cursor is healthy/no-gap/history-skipped at EOF `8,193,660`, pending 0; pinned SFTP returns zero bytes after the cursor.
+- No event, cursor, policy, database, service, Wazuh configuration or VM state was changed. Existing genuine FIM chain evidence was not recreated.
+
 ## Latest host resource and lifecycle gate — 2026-12-25 17:56 UTC
 
 - **PASS — host/VM read-only snapshot:** three available-RAM readings were 1.26, 1.21 and 1.18 GiB at 5-second intervals; CPU load was 42%, 50% and 68%; D: has 110.9 GiB free. VMware lists only the already-running `CyberLab-Wazuh`; VirtualBox lists no running guests.

@@ -918,3 +918,10 @@ Current-source UAT is reachable on loopback `5175/8012`, health is HTTP 200 and 
 - **PASS — read-only:** three available-RAM samples at five-second intervals were `1.26 / 1.21 / 1.18 GiB`; CPU load was `42 / 50 / 68%`; D: free was `110.9 GiB`. VMware reports only the already-running `CyberLab-Wazuh`; VirtualBox reports no running VMs.
 - **NOT READY — live VM lifecycle:** all RAM samples are below the active 4 GiB guest-start gate. No VM action or lifecycle job was issued. Owner still needs to select an exact safe VM/action, and any guest start waits for a later qualifying sample set.
 - Browser automation was interrupted before the UAT URL loaded. UAT endpoint/DB guards passed, but no new browser assertion ran. Narrator speech and M07–M14 owner acceptance remain outstanding; M15 remains unopened.
+
+### Production/Wazuh live status — 2026-12-25 18:00 UTC
+
+- **PASS — production state, read-only:** DB guard confirms `cyberlab/public`, revision `20261221_03`, loopback and non-superuser migration role. Production UI/API root/health return HTTP 200 on loopback.
+- **PASS — Wazuh API:** CA-verified read-only lookup reports Agent 001 active at 17:59:31 UTC on 4.14.11; two active agents total.
+- **PASS — source/cursor:** 9,013 alerts / 1 incident / 1 notification / 0 enabled policies. Cursor is healthy, no-gap, history-skipped at EOF `8,193,660`, no pending bytes; the pinned source read found no new bytes.
+- No new event or production mutation was made. The previous genuine FIM chain remains the event evidence; Narrator, app-mediated lifecycle and owner acceptance remain open. M07–M14 is still **NOT READY**; M15 remains unopened.

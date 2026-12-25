@@ -1532,3 +1532,10 @@ The release check found Wazuh 4.14.12 released 2026-12-21 and Wazuh 5.0.0 releas
 - **PASS — read-only hypervisor inventory:** VMware reports only the already-running `CyberLab-Wazuh`; VirtualBox reports no running VM. No VM power command was issued.
 - **NOT MET — start gate:** all samples are below the goal's 4 GiB threshold. No guest start or lifecycle job was attempted. This is one finite snapshot, not repeated polling.
 - The first ad-hoc UAT guard failed its address comparison because PostgreSQL rendered loopback as `127.0.0.1/32`. The corrected read-only check used `host(inet_server_addr())` and explicit `SET LOCAL search_path` and passed the test database/schema/revision checks; no project defect or data change occurred.
+
+### Production/Wazuh read-only snapshot — 2026-12-25 18:00 UTC
+
+- **PASS — production DB/runtime:** a read-only migration-role guard confirmed `cyberlab/public`, Alembic revision `20261221_03`, loopback address and non-superuser role. Production UI/API are loopback-bound on `5173/8000`; both root and health return HTTP 200.
+- **PASS — live Wazuh API:** the CA-verified read-only client returned two active agents. Windows Agent 001 `cyberlab-windows-host` was active, last seen `17:59:31Z`, version `4.14.11`.
+- **PASS — Collector state:** guarded DB/SFTP preflight confirmed `cyberlab` / `cyberlab_app`, 9,013 alerts, one incident, one notification and zero enabled policies. Cursor is healthy, no-gap, history-skipped, pending 0 at offset/EOF `8,193,660`; same-generation SFTP read returned zero new bytes.
+- No alert, event, cursor, policy, DB, service, firewall or VM write occurred. Existing genuine event-chain evidence was not repeated; no additional FIM marker was created.

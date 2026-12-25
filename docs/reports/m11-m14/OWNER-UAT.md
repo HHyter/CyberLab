@@ -959,3 +959,10 @@ Owner-run helper trước sửa trả `KEY_MATCH=BLOCKED reason=manager_key_read
 - **PASS — read-only VM state:** VMware lists only the already-running `CyberLab-Wazuh`; VirtualBox lists no running guests. No start/stop/suspend/resume command or lifecycle job was issued.
 - **NOT MET — current-goal start gate:** all samples are below 4 GiB. An exact owner-selected safe VM/action is still needed; do not start a guest until a later three-sample set meets the gate.
 - UAT UI/API remain healthy and target-guarded as recorded above. Narrator speech and owner acceptance remain open.
+
+## Production/Wazuh read-only refresh — 2026-12-25 18:00 UTC
+
+- **PASS — production guard:** `cyberlab/public`, revision `20261221_03`, loopback DB, migration role non-superuser. Production UI/API ports 5173/8000 are loopback-bound and returned HTTP 200.
+- **PASS — Wazuh/Agent:** CA-verified API reports two active agents; Windows Agent 001 is active, last seen at 17:59:31 UTC, version 4.14.11.
+- **PASS — cursor:** production has 9,013 alerts / 1 incident / 1 notification / 0 enabled policies. Cursor remains healthy/no-gap/history-skipped at EOF `8,193,660`, pending 0; SFTP has no new bytes.
+- Read-only only. No new event, cursor/policy/data write, service/config change or VM action. Existing event-chain evidence was retained without another marker.

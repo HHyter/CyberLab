@@ -1,5 +1,12 @@
 # Kế hoạch tích hợp live M07–M14
 
+## Latest production/Wazuh state — 2026-12-25 18:00 UTC
+
+- Production DB guard: `cyberlab/public`, revision `20261221_03`, loopback and non-superuser migration role. Production UI/API root/health return HTTP 200 on loopback.
+- CA-verified Manager API: two active agents; Windows Agent 001 active at 17:59:31 UTC on 4.14.11.
+- Read-only Collector cursor: healthy/no-gap/history-skipped, pending 0, offset/EOF `8,193,660`; SFTP has no new bytes. Counts are 9,013 alerts / 1 incident / 1 notification / 0 enabled policies.
+- No new event, production write or live VM operation. The guest-start RAM gate remains unmet per the 17:56 snapshot; Narrator/lifecycle/owner acceptance remain open.
+
 ## Latest host/lifecycle gate — 2026-12-25 17:56 UTC
 
 - Read-only host samples: available RAM `1.26 / 1.21 / 1.18 GiB` at 5-second intervals; CPU load `42 / 50 / 68%`; D: free `110.9 GiB`.

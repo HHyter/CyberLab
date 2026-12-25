@@ -1054,3 +1054,7 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 
 - Read-only samples show 1.26/1.21/1.18 GiB RAM available, 42/50/68% CPU and 110.9 GiB free on D:. VMware has only the already-running Wazuh guest; VirtualBox has no running guests.
 - The 4 GiB × 3 guest-start gate is not met. No VM action was issued; lifecycle UAT remains open.
+
+## 2026-12-25 18:00 UTC — production Wazuh refresh
+
+- Read-only checks confirm DB revision `20261221_03`, production health 200, Agent 001 active, and cursor healthy/no-gap at EOF with no new source bytes. No production write/event or VM action.

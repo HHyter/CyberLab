@@ -1448,3 +1448,10 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - [x] One finite read-only snapshot: 3 samples at 5-second intervals: 1.26/1.21/1.18 GiB available; CPU 42/50/68%; D: free 110.9 GiB.
 - [x] VMware read-only inventory shows only already-running `CyberLab-Wazuh`; VirtualBox has no running guests.
 - [ ] Current 4 GiB × 3 guest-start gate is NOT MET. No guest or lifecycle job was operated. Exact owner-selected safe VM/action, Narrator speech and owner acceptance remain open.
+
+## 2026-12-25 18:00 UTC — Wazuh/production read-only refresh
+
+- [x] Production DB/API guard confirms `cyberlab/public`, revision `20261221_03`, loopback; UI/API return HTTP 200.
+- [x] CA-verified Wazuh API reports two active agents; Windows Agent 001 active at 17:59:31 UTC on 4.14.11.
+- [x] Collector cursor read-only preflight: healthy/no-gap/history-skipped at EOF `8,193,660`, pending 0, source has no new bytes. Counts: 9,013 alerts / 1 incident / 1 notification / 0 enabled policies.
+- No event, DB/cursor/policy, service, network or VM change. Existing genuine FIM evidence was not repeated.

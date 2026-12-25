@@ -1305,3 +1305,9 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 
 - [x] Record three available-RAM samples and CPU/storage data plus read-only hypervisor running inventory.
 - [ ] Do not start a guest: all three RAM samples are below 4 GiB. Resume only after an exact owner-selected safe VM/action and a later qualifying sample set.
+
+## 2026-12-25 18:00 UTC — production Wazuh refresh
+
+- [x] Recheck production DB revision/loopback, health, Agent status, cursor and source tail using read-only probes.
+- [ ] Keep the current-goal guest-start gate closed; no qualifying RAM samples or owner-selected lifecycle action yet.
+- [ ] Complete owner-only Narrator and final acceptance gates; do not open M15.
