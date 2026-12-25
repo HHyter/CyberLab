@@ -913,3 +913,10 @@ Owner-run helper trước sửa trả `KEY_MATCH=BLOCKED reason=manager_key_read
 
 - **PASS — isolated UI:** Admin session at `http://127.0.0.1:5177/dashboard` opened and closed the Notifications panel. It showed live updates connected and one existing UAT notification. No notification was marked read; no production data was touched.
 - **NOT RUN — Narrator speech:** no targetable Narrator window was available to automation; no unrelated browser input was sent. Owner can verify speech manually with Windows Narrator on the UAT dashboard, listening for the page heading, Notifications button and notification panel controls. Record whether each name/state is spoken; do not use the accessibility tree as speech evidence.
+
+## Latest UAT/live gate status — 2026-12-25 11:14 UTC
+
+- **PASS — isolated responsive/keyboard evidence:** the UAT Dashboard at `http://127.0.0.1:5177/dashboard` was checked at 390×844 with no horizontal overflow. Notifications opened and Escape closed the panel, restoring focus to its trigger; unread state remained unchanged.
+- **Owner-run Narrator assertion remains open:** on the UAT Dashboard, start Windows Narrator, navigate by Tab to the page heading/Notifications button, open the notification panel, and listen for the panel heading and controls. Record what Narrator actually speaks; do not infer speech from the browser accessibility tree.
+- **Live lifecycle gate remains open:** no exact non-vulnerable VM and action was selected. The active goal requires at least 4 GiB available across three stable host samples before any new guest start; the last available snapshot was one sample at 2.58 GiB. No VM power action was taken.
+- **Live environment snapshot:** production head `20261221_03`, 8,967 alerts / 1 incident / 1 notification / 0 enabled policies; Agent 001 active; cursor healthy/no-gap at EOF `8,150,949`, no pending bytes. No production mutation was made in this revalidation.

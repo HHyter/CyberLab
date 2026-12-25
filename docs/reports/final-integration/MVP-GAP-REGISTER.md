@@ -571,3 +571,11 @@ Manager hiện đã trình bày trên TCP/1515 cert SHA-256 <current-Manager-cer
 
 - **GAP-14 — PASS, inventory/linkage only:** read-only production query found five non-archived VMs and five VM-asset links. State totals are one running, three stopped, one suspended; no persisted observation is stale.
 - **NOT RUN — lifecycle:** no app or CLI power action was issued. Owner-selected VM/action and the active goal's resource gate remain required before lifecycle acceptance.
+
+## Active-goal refresh — 2026-12-25 11:14 UTC
+
+- **PASS — production/Wazuh read-only:** PostgreSQL head `20261221_03`; production counts 8,967 alerts / 1 incident / 1 notification / 0 enabled policies. Windows Agent 001 is active. The read-only cursor is healthy/no-gap at EOF `8,150,949`, with zero pending bytes and no source tail after the cursor.
+- **PASS — guest and inbound host-only boundary:** pinned SSH confirms Ubuntu 24.04.5, 2 vCPU, 3.8 GiB RAM, 55 GiB root LV with about 43 GiB free, Manager 4.14.11-1, and read-only alerts mount. Owner-provided UFW evidence confirms host-only scoped inbound rules; NAT remains default route and outbound isolation is not proven.
+- **PASS — isolated UAT:** 390px responsive layout and notification Escape/focus restoration were verified without writes. Narrator speech remains NOT RUN because no usable Narrator window/audio capture was available.
+- **BLOCKED — lifecycle acceptance:** no exact non-vulnerable VM/action is selected; latest host RAM sample was 2.58 GiB, below the current goal's stable ≥4 GiB/three-sample gate for starting a guest. No lifecycle operation occurred.
+- **Overall:** M07–M14 remains **NOT READY**; M03–M06 accepted; M15 unopened. No production write, migration, network edit, package upgrade or VM power change occurred.

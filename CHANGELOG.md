@@ -996,3 +996,11 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 - Đối chiếu hướng dẫn chính thức Wazuh 4.14: Ubuntu 24.04 được hỗ trợ; Manager tối thiểu 2 GB RAM/2 core và cần 20 GB trống trên volume `/var/ossec` trước first start. Guest 2 vCPU/3.8 GiB và root LV 55 GiB đáp ứng baseline đã xác minh.
 - Ghi nhận 4.14.12 được phát hành 21/12/2026, sau Manager/Agent 4.14.11-1 đang chạy. Không nâng cấp; release notes công khai không cung cấp ngày hết hỗ trợ cho từng patch.
 - Không thay đổi Wazuh, database, VM, Collector hay network.
+
+## 2026-12-25 11:14 UTC — xác minh cuối phiên Wazuh/UAT
+
+- Ghi nhận production revision `20261221_03`, trạng thái dữ liệu tổng hợp, Agent 001 active và Collector cursor healthy tại EOF; production và UAT UI/API trả HTTP 200.
+- Ghi nhận guest Ubuntu/Wazuh và topology: host-only inbound có bằng chứng UFW; NAT outbound vẫn là khoảng trống isolation. Không đổi network/firewall.
+- Bổ sung UAT responsive 390px và keyboard Escape/focus restoration cho Notifications; không đổi unread state.
+- Narrator speech và app-mediated live VM lifecycle vẫn chưa nghiệm thu; giữ trạng thái M07–M14 NOT READY.
+- Không chạy migration, không thay đổi package/Wazuh/DB/cursor/policy, không bật/tắt hoặc đổi trạng thái VM.

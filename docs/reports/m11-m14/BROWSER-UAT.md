@@ -396,3 +396,11 @@ Owner-run elevated diagnostics found repeated host-only duplicate-IP enrollment 
 - **PASS — notification center opens and closes:** activating the accessible Notifications button exposed the notification panel, minimum-severity control, Sound checkbox, Mark all as read control, one existing UAT notification and the `Live updates connected` status. The panel was closed without marking the item read or changing notification data. This is UAT evidence only.
 - **NOT RUN — Narrator speech:** Narrator did not appear as a targetable app/window. Two launch attempts did not expose a usable window. A later global-input attempt resolved to an unrelated Chrome window and stopped before sending any keypress; no unrelated page input or mutation occurred. Accessibility-tree visibility does not prove screen-reader speech.
 - **Remaining UAT:** actual Narrator speech and app-mediated real-VM lifecycle are still NOT RUN. Existing role, CRUD, CSV, dialog, keyboard and responsive PASS evidence was not repeated in this check.
+
+## Isolated responsive and notification keyboard refresh — 2026-12-25 11:14 UTC
+
+- **PASS — target:** authenticated UAT page remained on loopback `127.0.0.1:5177`; the current guarded environment is `cyberlab_test` / schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`. No production DB target was used.
+- **PASS — 390px responsive:** at 390×844, `innerWidth` was 390 and the document/body scroll width was 375; no horizontal overflow was observed. Viewport was reset after the check.
+- **PASS — notification keyboard dismissal:** the existing Notifications panel was opened and Escape closed it; focus returned to the Notifications trigger and unread state stayed unchanged. No mark-read or other UAT mutation occurred.
+- **NOT RUN — screen reader speech:** Narrator did not expose a targetable window and the available audio capture could not record system output. AX names/focus are not a substitute for speech. Keep this assertion open for owner-run Narrator verification.
+- Existing role, CRUD, CSV and other interaction PASS results were not repeated. App-mediated live VM lifecycle remains outside browser PASS evidence.

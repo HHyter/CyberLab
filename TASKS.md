@@ -1257,3 +1257,12 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [x] Recheck official Wazuh 4.14 platform and resource requirements against the deployed Ubuntu guest and first-start disk evidence.
 - [x] Confirm live Manager/Agent 4.14.11-1 and record that 4.14.12 is now listed as a newer patch; no upgrade performed.
 - [ ] **NOT ESTABLISHED:** public docs reviewed do not state a per-patch 4.14.11 end-of-support date.
+
+### Active M07–M14 goal revalidation — 2026-12-25 11:14 UTC
+
+- [x] Reconfirm guarded production DB head/data aggregates, UI/API health, Wazuh Agent heartbeat and read-only cursor EOF; no production write or migration.
+- [x] Record strict-pinned guest identity, volume, interfaces/routes, read-only alert mount and owner-provided host-only UFW evidence; record NAT egress gap.
+- [x] Add isolated 390px responsive and Notifications Escape/focus evidence without changing unread state.
+- [ ] **NOT RUN:** owner Narrator spoken-output assertion; AX tree is not speech evidence.
+- [ ] **NOT RUN:** app-mediated lifecycle job. Exact safe VM/action is not selected and the latest one-sample RAM value is below the active three-sample ≥4 GiB start gate.
+- [ ] **OPEN:** owner acceptance for M07–M14; no acceptance inferred and M15 remains unopened.

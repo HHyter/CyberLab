@@ -1377,3 +1377,12 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - **PASS — tương thích nền tảng:** tài liệu chính thức Wazuh 4.14 hỗ trợ Ubuntu 24.04; Manager tối thiểu 2 GB/2 core, khuyến nghị 4 GB/8 core và cần 20 GB trống trên volume `/var/ossec` trước first start. Guest Ubuntu 24.04.5 amd64 có 2 vCPU/3.8 GiB: đạt minimum nhưng thấp hơn mức CPU khuyến nghị; root LV 55 GiB có hơn 20 GB trống trước first start. Throughput bền vững chưa nghiệm thu.
 - **PASS — phiên bản đã triển khai:** Manager và Windows Agent 4.14.11-1; Agent hiện active qua API đã pin CA. Release index liệt kê 4.14.12 ngày 21/12/2026, nên 4.14.11 không còn là patch mới nhất. Không nâng cấp.
 - **NOT ESTABLISHED:** tài liệu release công khai được rà không công bố mốc hết hỗ trợ riêng cho 4.14.11. Không suy diễn thời hạn hỗ trợ.
+
+### 2026-12-25 11:14 UTC — revalidation Wazuh, production và UAT
+
+- **PASS — production read-only:** guard xác nhận `cyberlab/public`, runtime `cyberlab_app`, Alembic head `20261221_03`; 8,967 alerts, 1 incident, 1 notification, 0 policy bật. API/UI production và UAT đều HTTP 200. Không chạy migration hay ghi DB.
+- **PASS — Wazuh:** Agent 001 active, last keepalive `11:11:20Z`; cursor healthy/no-gap/history-skipped tại EOF `8,150,949`, pending 0, SFTP không có bytes sau cursor. Ubuntu 24.04.5, Manager 4.14.11-1, 2 vCPU/3.8 GiB, root LV 55 GiB/còn khoảng 43 GiB. Guest đã chạy sẵn; không start/stop/restart.
+- **PASS — ranh giới mạng quan sát được:** ảnh console owner cung cấp cho thấy UFW default-deny inbound, forwarding disabled và chỉ mở TCP 22/55000/1514/1515 từ host-only. NAT vẫn là default route và outbound allow, do đó egress isolation chưa được chứng minh.
+- **PASS — UAT bổ sung:** 390px không tràn ngang; Escape đóng Notifications và trả focus về trigger, unread không đổi. **NOT RUN:** Narrator speech vì không có targetable window/audio capture.
+- **BLOCKED — VM lifecycle:** chưa có VM/action không-vulnerable cụ thể được chọn; một snapshot RAM host là 2.58 GiB, dưới ngưỡng goal yêu cầu ≥4 GiB ổn định trong ba mẫu trước khi start guest. Không thao tác VM.
+- M07–M14 tiếp tục **NOT READY**; M03–M06 accepted; M15 chưa mở. Không thay đổi package, firewall, route, Wazuh config, Collector cursor, production data hoặc VM state.
