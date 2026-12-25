@@ -1,8 +1,14 @@
 # Browser UAT — tiến độ và evidence
 
-**Cập nhật:** 2026-12-25 10:32 UTC
+**Cập nhật:** 2026-12-25 17:38 UTC
 
-**Trạng thái:** IN PROGRESS; chưa phải nghiệm thu owner. Existing role/dialog/CSV/simulation/keyboard/responsive and isolated login-focus evidence stays dated PASS and was not repeated. Production event-specific browser and CSV assertions for the newly persisted genuine FIM alert now PASS. UAT at `127.0.0.1:5177` remains a separate `cyberlab_test` session. Actual Narrator speech and app-mediated VM lifecycle remain NOT RUN.
+**Trạng thái:** IN PROGRESS; chưa phải nghiệm thu owner. Existing role/dialog/CSV/simulation/keyboard/responsive and isolated login-focus evidence stays dated PASS and was not repeated. Production event-specific browser and CSV assertions for the persisted genuine FIM alert remain PASS. UAT at `127.0.0.1:5177` remains separate `cyberlab_test` evidence. The latest read-only Dashboard view shows five VMs and five linked assets. Actual Narrator speech and app-mediated VM lifecycle remain NOT RUN.
+
+## Isolated Dashboard refresh — 2026-12-25 17:34 UTC
+
+- **PASS — current UAT view:** the authenticated Dashboard at `127.0.0.1:5177` exposes five discovered VMs (one running, three stopped, one suspended, none unknown/unavailable/stale) and five active assets, all linked. These records belong to `cyberlab_test`, not production.
+- **READ ONLY:** no card/action was clicked, no form was submitted, and no role, dialog, CSV, simulation, keyboard, focus or responsive assertion was repeated. The Dashboard's single host-memory reading was about 2.6 GB available; it is not three consecutive qualifying samples for the current guest-start gate.
+- **NOT RUN / OPEN:** Narrator spoken output, an exact owner-selected VM/action for app-mediated lifecycle, and owner acceptance. No lifecycle job or VM power request was sent; M07–M14 remains **NOT READY** and M15 is unopened.
 
 ## Latest production event browser evidence and UAT boundary — 2026-12-25 10:32 UTC
 
