@@ -585,3 +585,9 @@ Manager hiện đã trình bày trên TCP/1515 cert SHA-256 <current-Manager-cer
 - **PASS:** production preflight transaction is read-only and confirms `cyberlab/public`, loopback and `cyberlab_app`. Counts are 8,979 alerts / 1 incident / 1 notification / 0 enabled policies. Cursor remains healthy/no-gap/history-skipped at EOF `8,161,940`, pending 0, no newer source bytes.
 - **PASS:** direct CA-verified Manager API lists Windows Agent 001 active through `11:23:00Z`; Manager package `4.14.11-1` is active over strict pinned SSH and source view is `ro`.
 - **OPEN:** aggregate alerts increased, but this sample did not independently classify those records as FIM; no new marker or policy was created. App-mediated lifecycle and Narrator speech remain NOT RUN. Host RAM is 2.71 GiB in one sample, below the active start gate.
+
+## Collector catch-up verified — 2026-12-25 11:24 UTC
+
+- **PASS:** two valid source records were observed after the cursor; five seconds later the already-running Collector had advanced to the new EOF and no bytes remained. Alert total moved from 8,982 to 8,985.
+- **PASS — classification:** latest 12 alert metadata rows were Manager agent `000`, rules `5501/5502/5715`; `syscheck` count 0. The increase is real Manager status telemetry, not a new FIM event. No payloads were selected and no marker/policy/DB write was initiated.
+- Lifecycle and Narrator remain open; the host has not met the RAM start gate.

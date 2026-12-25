@@ -864,5 +864,11 @@ Current-source UAT is reachable on loopback `5175/8012`, health is HTTP 200 and 
 
 - **PASS — guarded reads:** PostgreSQL target `cyberlab/public`, loopback, runtime `cyberlab_app`; 8,979 alerts / 1 incident / 1 notification / 0 enabled policies. Cursor is healthy/no-gap/history-skipped at EOF `8,161,940`, pending 0; source has no bytes after the cursor.
 - **PASS — Agent/API:** the CA-verified API lists Agent 001 active at `11:23:00Z`; the pinned guest read confirms Manager `4.14.11-1` active and read-only alerts mount.
-- **NOT RUN/BLOCKED:** do not classify the 12-record aggregate increase since the previous snapshot as FIM without per-record evidence. No marker/policy was created. VM lifecycle remains unrun; host RAM sample is 2.71 GiB, below the ≥4 GiB/three-sample start gate. Narrator spoken output remains unverified.
+- **At 11:23 UTC:** the 12-record aggregate increase had not yet been classified as FIM. The 11:24 metadata follow-up below found no `syscheck` in the latest 12 alerts. No marker/policy was created. VM lifecycle remains unrun; host RAM sample is 2.71 GiB, below the ≥4 GiB/three-sample start gate. Narrator spoken output remains unverified.
 - **Resource alternative:** host snapshot is 15.19 GiB visible RAM, 2.71 GiB available, 43% CPU load and D: 111.04 GiB free. The 8 GiB/4-core Wazuh 5.0 Manager minimum cannot be started with current RAM headroom; use a different higher-headroom host or wait for an owner-controlled resource window. This is planning evidence only; no service was deployed.
+
+### Collector and alert classification refresh — 2026-12-25 11:24 UTC
+
+- **PASS — Collector catch-up:** the read-only cursor probe observed two complete source records after EOF; after five seconds the production checkpoint had advanced, alert count increased from 8,982 to 8,985 and pending bytes returned to zero. This demonstrates the existing Collector is running against the real source.
+- **PASS — safe metadata review:** the latest 12 alerts are Wazuh Manager agent 000 status rules `5501`, `5502`, `5715`; none has `syscheck`. Do not count these rows as the required FIM event. The previously approved genuine FIM event chain remains the event acceptance evidence.
+- No collector restart/enable, production marker, policy change or write was performed for this recheck.

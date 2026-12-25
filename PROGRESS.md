@@ -1393,3 +1393,9 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - **PASS:** API qua CA trả hai agent; Windows Agent 001 active lúc `11:23:00Z`. `configured_unverified` là nhãn tĩnh độ đầy đủ cấu hình trước live probe; lời gọi API có xác thực CA đã thành công. SSH host key pin vẫn PASS; Manager `4.14.11-1` active; alert source mount read-only.
 - **BLOCKED:** host RAM hiện 2,71 GiB trong một mẫu, dưới gate ổn định ≥4 GiB qua ba mẫu. Một VMware Wazuh VM đang chạy sẵn; Kali VirtualBox dừng. Không phát lệnh lifecycle. Các alert tăng thêm chưa được phân loại thành FIM; không ghi event/policy mới.
 - **Capacity plan:** host có 15,19 GiB RAM nhìn thấy, CPU load 43%, D: còn 111,04 GiB. Phương án Manager 5.0 tối thiểu 8 GB/4 cores không thể khởi động với headroom hiện tại 2,71 GiB; cần host có headroom cao hơn hoặc cửa sổ tài nguyên được owner quản lý. Không tạo VM/dịch vụ mới.
+
+### 2026-12-25 11:24 UTC — xác minh Collector và phân loại alert
+
+- **PASS:** preflight trước thấy 2 record hoàn chỉnh sau cursor `8,164,753`; khoảng 5 giây sau, cursor production đã tiến tới EOF `8,167,567`, pending 0, tổng alert tăng 8.982 → 8.985. Đây là bằng chứng Collector đang ingest nguồn thật; không bật/restart worker.
+- **PASS:** metadata 12 alert mới nhất chỉ gồm Manager agent 000, rules `5501/5502/5715`, không có `syscheck`. Không tính đây là FIM. Raw payload không được chọn/hiển thị.
+- FIM event-chain PASS trước đó vẫn là evidence riêng; lần này không tạo marker, policy hay DB write.
