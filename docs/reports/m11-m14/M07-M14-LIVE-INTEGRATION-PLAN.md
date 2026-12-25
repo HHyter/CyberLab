@@ -1,6 +1,6 @@
 # Kế hoạch tích hợp live M07–M14
 
-**Trạng thái:** M07–M14 chưa nghiệm thu. Cập nhật 2026-12-25 04:14 UTC: lần owner chạy guarded start mới nhất dừng an toàn tại cổng RAM 4 GiB; không gọi `vmrun start`, nên guest chưa sẵn sàng cho chẩn đoán SSH/root. Lần kiểm tra 04:10 trước đó không thấy VM nào đang chạy; production cursor healthy/no-gap tại EOF `19,222,528`, không có byte mới. Agent 001 và transport chưa được phục hồi; chưa bật policy, tạo event mới, chạy VM lifecycle hoặc đánh dấu nghiệm thu. M03–M06 đã nghiệm thu; M15 chưa bắt đầu.
+**Trạng thái:** M07–M14 chưa nghiệm thu. Cập nhật 2026-12-25 04:25 UTC: lúc 04:20, VMware báo đúng VM `CyberLab-Wazuh` đang chạy; Codex không gửi lệnh start/stop trong lượt này. Pinned SSH xác nhận Ubuntu 24.04.5, Manager 4.14.11-1 active; guest có 3.1 GiB RAM khả dụng và 44 GiB trống trên volume `/var/ossec`. NIC NAT vẫn là default route; không thể tuyên bố egress isolation đầy đủ. Agent 001 disconnected và TCP/1514 queue vẫn đầy `129/128`. Production cursor healthy/no-gap tại EOF `19,222,528`, source không có byte mới. Hai app loopback trả 200; Collector và workers bị tắt trong các tiến trình hiện tại. Chưa tạo event mới, chạy VM lifecycle hoặc đánh dấu nghiệm thu. M03–M06 đã nghiệm thu; M15 chưa bắt đầu.
 
 ## Current live status — 2026-12-23 16:00 UTC
 
@@ -228,3 +228,13 @@ The Windows Wazuh Agent is now independently verified active on Manager 4.14.11.
 - **BLOCKED — khởi động guest:** owner chạy `logs/uat/start-wazuh-manager-vm.ps1` bằng PowerShell Administrator. Script báo `Available RAM fell below the 4 GiB guest-start gate` và dừng trước thao tác khởi động VM. Output không có từng mẫu RAM nên không suy diễn số cụ thể.
 - Không khởi động VM, đổi power state, thử SSH, thao tác Manager/Agent, ghi database/cursor/Collector/policy/source, đổi firewall hoặc network.
 - Không bắt đầu vòng đo RAM lặp lại. Trong lúc chờ, chỉ dựa vào bằng chứng UAT cô lập đã có; tiếp tục guest khi một lần guarded start sau này vượt qua gate hiện hành.
+
+### Xác minh chỉ đọc sau khi guest sẵn sàng — 2026-12-25 04:25 UTC
+
+- **PASS — guest identity/resource:** `vmrun list` hiện thấy đúng `CyberLab-Wazuh`; strict pinned SSH thành công. Guest là Ubuntu 24.04.5 LTS amd64, 2 vCPU, 3.8 GiB RAM (3.1 GiB available), root volume 54 GiB với 44 GiB available. Không gửi lệnh start/stop VM.
+- **PASS — Wazuh package/service:** `wazuh-manager` 4.14.11-1; `systemctl status` là active. Journal chỉ hiển thị lần service start, chưa xác định nguyên nhân queue.
+- **FAIL — Agent transport:** API read-only báo hai agent; `cyberlab-windows-host` vẫn disconnected, last seen `2026-12-24T15:49:46Z`. TCP/1514 listener queue vẫn `129/128`.
+- **BLOCKED — isolation:** guest có NIC NAT và host-only; default route vẫn đi qua NAT. Không thay đổi firewall hay route và không khẳng định đã cô lập egress.
+- **PASS — production cursor:** read-only preflight xác nhận `cyberlab/public`/`cyberlab_app`, 347 alerts, 0 incidents, 0 notifications, 0 policy bật; cursor ở EOF `19,222,528`, no-gap, không byte mới.
+- **PASS — app availability:** production 8000/5173 và UAT 8014/5177 trả HTTP 200. UAT startup guard xác nhận schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, runtime non-superuser; Collector/job workers tắt. Production Collector, VM job worker, inventory sync và metrics worker cũng được ép tắt trong lần khởi động.
+- Không restart Wazuh, không đổi config/firewall, không tạo event hoặc ghi production database. Event chain, Narrator, VM lifecycle qua ứng dụng và owner acceptance vẫn mở.

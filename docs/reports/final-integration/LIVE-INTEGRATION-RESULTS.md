@@ -1246,3 +1246,12 @@ The release check found Wazuh 4.14.12 released 2026-12-21 and Wazuh 5.0.0 releas
 - **BLOCKED — khởi động guest:** owner chạy `D:\CyberLab\logs\uat\start-wazuh-manager-vm.ps1` từ PowerShell Administrator. Script báo `Available RAM fell below the 4 GiB guest-start gate` và thoát trước `vmrun start`; output không có từng mẫu RAM.
 - Không đổi power state VM, Manager, Agent, database, cursor, Collector, policy, alert source, firewall hoặc network. Không chạy vòng polling RAM lặp lại.
 - Bằng chứng Browser UAT cô lập đã có vẫn giữ nguyên theo ngày kiểm tra; kết quả này không thêm bằng chứng event production hay downstream.
+
+### Xác minh chỉ đọc sau khi guest sẵn sàng — 2026-12-25 04:25 UTC
+
+- **PASS — guest và Wazuh:** VMware báo đúng `CyberLab-Wazuh` đang chạy; strict pinned SSH xác nhận Ubuntu 24.04.5 LTS amd64, 2 vCPU, 3.8 GiB RAM/3.1 GiB available, root volume 54 GiB/44 GiB available. Manager 4.14.11-1 active. Codex không start/stop VM.
+- **FAIL — transport:** Wazuh API list báo Windows Agent disconnected (last seen `2026-12-24T15:49:46Z`); listener TCP/1514 queue vẫn `129/128`. Manager journal chỉ cho thấy lần startup, không đủ xác định root cause. Không restart hoặc đổi cấu hình.
+- **BLOCKED — full egress isolation:** guest có NAT và host-only; default route vẫn qua NAT. Không đổi route/firewall.
+- **PASS — production read-only:** DB guard là `cyberlab/public`/`cyberlab_app`; 347 alerts, 0 incidents, 0 notifications, 0 policy bật. Cursor no-gap/healthy tại EOF `19,222,528`; SFTP đọc 0 byte mới. Không import hoặc ghi.
+- **PASS — runtime:** production API/UI `8000/5173` và isolated UAT API/UI `8014/5177` trả 200. UAT target là `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`; Collector/workers tắt. Production Collector/job/metrics/inventory workers cũng tắt trong tiến trình vừa khởi động.
+- Event thật mới, downstream production, Narrator, VM lifecycle qua ứng dụng và owner acceptance vẫn chưa hoàn tất.

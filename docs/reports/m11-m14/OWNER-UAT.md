@@ -1,6 +1,6 @@
 # Unified M07–M14 owner UAT checklist
 
-**Trạng thái:** PARTIAL, lần cập nhật xác minh gần nhất 2026-12-25 04:14 UTC. Guarded start do owner chạy đã dừng tại cổng RAM khả dụng 4 GiB trước `vmrun start`; guest hiện không sẵn sàng cho chẩn đoán SSH. Bằng chứng guest gần nhất lúc 02:29 cho thấy Agent 001 disconnected và hàng đợi Manager 1514 đầy (`Recv-Q=129/Send-Q=128`); đây là quan sát lịch sử, không phải trạng thái hiện thời. Kiểm tra cursor production lúc 04:10 vẫn healthy tại EOF, không có byte mới. UAT cô lập (`cyberlab_test`) tiếp tục bind loopback, Collector/workers tắt; các kiểm tra Dashboard/Notification/CSV lúc 01:56 và bằng chứng role UAT trước đó vẫn PASS. Event chain production, Narrator, VM lifecycle qua ứng dụng và owner acceptance còn mở.
+**Trạng thái:** PARTIAL, lần cập nhật xác minh gần nhất 2026-12-25 04:25 UTC. Lúc 04:20, VMware báo `CyberLab-Wazuh` đang chạy; Codex không gửi lệnh start/stop. Pinned SSH xác nhận Ubuntu 24.04.5, Manager 4.14.11-1 active, 3.1 GiB guest RAM available và 44 GiB volume available. NAT vẫn là default route. Agent 001 disconnected, TCP/1514 queue `129/128`; root-only Wazuh log chưa được đọc. Production cursor vẫn healthy/no-gap ở EOF `19,222,528` với 0 byte mới. Production API/UI và UAT API/UI đều trả 200; UAT vẫn trên `cyberlab_test`, Collector/job workers tắt. Bằng chứng Dashboard/Notification/CSV trước đó vẫn PASS cho UAT. Event chain production, Narrator, VM lifecycle qua ứng dụng và owner acceptance còn mở.
 
 **UAT runtime refresh:** isolated API/UI on loopback `8014/5177` were restored after read-only port checks found them stopped. Startup verified `cyberlab_test/m12_test_164f760d21a644baa506437ee4b6ab8a`, Alembic `20261221_03`, non-superuser runtime and read-only DB guard; Collector was explicitly disabled. Health, login page and API proxy returned 200. No production DB or prior UAT acceptance data was changed.
 
@@ -776,3 +776,11 @@ Owner-run helper trước sửa trả `KEY_MATCH=BLOCKED reason=manager_key_read
 - **BLOCKED:** owner chạy helper khởi động đúng VM trong PowerShell Administrator. Script dừng với `Available RAM fell below the 4 GiB guest-start gate`; output không cung cấp giá trị các mẫu RAM.
 - Không khởi động VM, thao tác Manager/Agent, ghi DB/cursor/policy production, ghi source file hoặc đổi network/firewall. Không thử lại liên tục; chỉ tiếp tục guest sau khi một lần guarded run vượt gate hiện hành.
 - **PASS — UAT cô lập đã ghi nhận vẫn hợp lệ:** Dashboard Admin, Notification Center và CSV export đã được kiểm tra trong `cyberlab_test`. Lần chạy gate này không tạo bằng chứng event production.
+
+## Xác minh chỉ đọc guest và runtime — 2026-12-25 04:25 UTC
+
+- **PASS — guest hiện sẵn sàng cho đọc:** VMware hiện báo đúng `CyberLab-Wazuh` đang chạy; pinned SSH hoạt động. Ubuntu 24.04.5 LTS amd64, 2 vCPU, 3.8 GiB RAM tổng/3.1 GiB available; volume root 54 GiB/44 GiB available. NIC NAT vẫn cung cấp default route.
+- **PASS — Manager package/service:** Wazuh Manager 4.14.11-1 active. **FAIL — Agent transport:** API báo `cyberlab-windows-host` disconnected; TCP/1514 queue `129/128`.
+- **PASS — production cursor chỉ đọc:** 347 alerts, 0 incidents/notifications/enabled policies; cursor healthy/no-gap ở EOF `19,222,528`, source có 0 byte mới.
+- **PASS — loopback runtime:** production API/UI và UAT API/UI trả HTTP 200. UAT guard xác minh database `cyberlab_test`, schema hiện hành, revision `20261221_03`, runtime non-superuser; Collector/job workers tắt. Production background Collector, VM job worker, inventory sync và metrics worker được ép tắt khi khởi động.
+- Chưa có thao tác ghi database production, nguồn Wazuh, firewall, route hay VM trong lượt này. Chưa lặp Browser UAT PASS; Narrator, event chain production và VM lifecycle qua ứng dụng còn thiếu.

@@ -403,3 +403,11 @@ Manager hiện đã trình bày trên TCP/1515 cert SHA-256 <current-Manager-cer
 - **BLOCKED — Wazuh/guest live:** helper khởi động đúng VM do owner chạy đã dừng ở cổng RAM khả dụng 4 GiB, trước lệnh `vmrun start`. Output không có số RAM từng mẫu. Không đổi power state guest, service, database, cursor, policy, source, network hoặc firewall.
 - Bằng chứng cursor production lúc 04:10 UTC vẫn healthy/no-gap tại EOF `19,222,528`, không có byte source mới; nghiệm thu event production downstream vẫn NOT RUN.
 - Bằng chứng UAT Dashboard/Notification/CSV cô lập trước đó vẫn PASS và không chạy lại. Narrator, VM lifecycle qua ứng dụng, event chain production và owner acceptance còn thiếu; M07–M14 vẫn **NOT READY**.
+
+## Xác minh chỉ đọc sau khi guest sẵn sàng — 2026-12-25 04:25 UTC
+
+- **PASS — guest/Manager:** đúng VM `CyberLab-Wazuh` đang chạy; pinned SSH xác nhận Ubuntu 24.04.5, Wazuh Manager 4.14.11-1 active. Guest có 3.1 GiB RAM available, root volume còn 44 GiB. NAT vẫn là default route.
+- **FAIL — Agent transport:** Agent `cyberlab-windows-host` disconnected; TCP/1514 listener queue `129/128`. Chưa có root log để xác định nguyên nhân; không restart hoặc chỉnh Manager.
+- **PASS — DB/cursor chỉ đọc:** production target `cyberlab/public`, 347 alerts và không có incident/notification/policy đang bật; cursor healthy/no-gap ở EOF `19,222,528` và source không có byte mới.
+- **PASS — runtime:** production và UAT loopback surfaces trả 200; UAT đúng `cyberlab_test` và revision `20261221_03`, Collector/workers tắt. Production background workers cũng tắt ở tiến trình hiện tại.
+- Event chain thật mới, Narrator, VM lifecycle qua ứng dụng và owner acceptance vẫn open. M07–M14 chưa READY; M15 chưa mở.

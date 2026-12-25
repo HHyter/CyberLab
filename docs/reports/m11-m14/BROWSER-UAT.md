@@ -1,8 +1,14 @@
 # Browser UAT — tiến độ và evidence
 
-**Cập nhật:** 2026-12-25 02:51 UTC
+**Cập nhật:** 2026-12-25 04:25 UTC
 
 **Trạng thái:** IN PROGRESS; chưa phải nghiệm thu owner. Existing role/dialog/CSV/simulation/keyboard/responsive and isolated login-focus evidence stays dated PASS and was not repeated. Production UI/API at `127.0.0.1:5173/8000` return HTTP 200, and production still contains the two previously verified genuine FIM alert records. The recent no-credential refresh verified only the anonymous UAT Users API denial; it did not repeat the existing role matrix. A new post-reconnect event, its event-specific production UI/CSV checks and local export-file confirmation remain open. Actual Narrator speech and app-mediated VM lifecycle remain NOT RUN.
+
+## Runtime refresh — 2026-12-25 04:25 UTC
+
+- **PASS — isolated UAT target/runtime:** guarded API start confirmed `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, Alembic `20261221_03`, and non-superuser runtime. Collector and job workers are disabled. API health, OpenAPI, and UI return HTTP 200 on loopback ports 8014/5177.
+- **PASS — production app availability:** guarded `scripts/start.ps1` database least-privilege check passed; production API/UI return HTTP 200 on loopback ports 8000/5173. Collector, VM job worker, inventory sync, and metrics worker were forced off for this process. No migration or event ingestion was run.
+- **NOT RUN — browser assertions in this refresh:** no authenticated routes or UI actions were repeated. Existing dated UAT evidence remains in effect; actual Narrator speech and app-mediated lifecycle remain open.
 
 ## Current functional UAT recheck — 2026-12-25 02:51 UTC
 

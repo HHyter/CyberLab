@@ -1,6 +1,6 @@
 # Báo cáo nghiệm thu cuối M00–M14
 
-**Ngày cập nhật:** 2026-12-25 04:14 UTC
+**Ngày cập nhật:** 2026-12-25 04:25 UTC
 **Khuyến nghị:** **NOT READY**
 **Owner acceptance:** M03 và M04–M06 giữ `ACCEPTED`; M07–M10 và M11–M14 vẫn `PENDING`. Báo cáo này không tự nghiệm thu milestone.
 
@@ -16,6 +16,16 @@
 - Không đổi VM power state, Manager/Agent, database/cursor, Collector, policy, alert source, firewall hay network. Không lặp polling RAM.
 - Bằng chứng production read-only lúc 04:10 vẫn là 347 alerts, 0 incidents, 0 notifications, 0 policy đang bật; cursor healthy/no-gap tại EOF `19,222,528`, không byte mới. Bằng chứng UAT cô lập Dashboard/Notification/CSV vẫn PASS, nhưng không phải evidence production.
 - **Khuyến nghị vẫn NOT READY.** Agent transport, event thật mới và chuỗi downstream production, Narrator, lifecycle qua ứng dụng và owner acceptance còn mở. Không mở M15.
+
+## Xác minh chỉ đọc guest và runtime — 2026-12-25 04:25 UTC
+
+- **PASS — guest hiện chạy:** VMware list đúng `CyberLab-Wazuh`; strict pinned SSH xác nhận Ubuntu 24.04.5 LTS amd64, 2 vCPU, 3.8 GiB RAM với 3.1 GiB available, volume root 54 GiB với 44 GiB available. Lượt này không gửi lệnh start/stop.
+- **PASS — Wazuh Manager:** package 4.14.11-1, service active. **FAIL — Agent transport:** API báo Agent `cyberlab-windows-host` disconnected, last seen `2026-12-24T15:49:46Z`; TCP/1514 listener queue đầy `129/128`. Chưa có log root xác định nguyên nhân.
+- **BLOCKED — network isolation:** NIC NAT vẫn là default route cùng NIC host-only. Chưa xác minh full egress isolation và không thay đổi firewall/route.
+- **PASS — production integrity:** production guard là `cyberlab/public`/`cyberlab_app`, 347 alerts, 0 incidents, 0 notifications, 0 enabled policy. Cursor healthy/no-gap tại EOF `19,222,528`; source đọc 0 byte mới. Không import, không ghi production.
+- **PASS — loopback applications:** production API/UI `8000/5173` và UAT API/UI `8014/5177` trả HTTP 200. UAT guard xác nhận `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, runtime non-superuser. UAT Collector/workers tắt; production Collector, job worker, inventory sync và metrics worker tắt trong lần khởi động.
+- **NOT RUN / còn mở:** event FIM production mới và downstream Dashboard/Notification/Incident/Audit/CSV, spoken Narrator, VM lifecycle qua ứng dụng, owner acceptance.
+- **Khuyến nghị vẫn NOT READY.** M03 và M04–M06 giữ ACCEPTED; M07–M14 chờ nghiệm thu; M15 chưa mở.
 
 ## Functional acceptance update — 2026-12-25 02:51 UTC
 
