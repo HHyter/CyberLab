@@ -1,5 +1,13 @@
 # Sổ đăng ký khoảng trống MVP M00–M14
 
+## Revalidation — 2026-12-25 06:34 UTC
+
+- **Transport hiện tại PASS:** Wazuh API xác nhận Agent 001 active (heartbeat `2026-12-25T06:33:47Z`). Owner-provided Manager snapshot ghi service active, không restart, accept queue 1514 `0/128` và một kết nối host-only established. Điều này supersedes trạng thái disconnected/full queue của các snapshot cũ tại thời điểm mới; không xác định hồi tố nguyên nhân queue cũ.
+- **Production ingestion đang tiến nhưng chưa clean:** target `cyberlab/public`, runtime `cyberlab_app`, loopback; Alembic `20261221_03`. Snapshot có 1,613 alerts, không có incident/notification/policy bật. Cursor offset/observed `1,178,500`, generation khớp source, nhưng `source_status=gap` và `gap_detected=true`; SFTP sample có 3 dòng JSON hợp lệ sau offset. Bản ghi gần nhất trong sample chỉ là alert level 3 của Manager, không phải FIM từ Windows Agent. Không áp dụng cursor baseline, clear gap, import history hoặc thay đổi database.
+- **Incident gate vẫn mở:** schema/policy service hiện chỉ hỗ trợ ngưỡng rule level chung; policy level 5 không giới hạn một agent, rule hoặc FIM path. Không bật policy toàn cục hoặc tạo marker mới.
+- **Browser UAT:** trang Audit UAT reload hiển thị 85 dòng; Dashboard có số liệu UAT. Không tính các alert/incident/notification này là production evidence.
+- **Còn thiếu:** event FIM mới của Windows Agent và tuyến production downstream; lưu CSV production cục bộ; kiểm tra lời đọc Narrator; thao tác lifecycle qua ứng dụng với VM cụ thể và được duyệt; owner acceptance. M07–M14 vẫn **NOT READY**.
+
 ## Cập nhật Collector và Wazuh thật — 2026-12-25 06:11 UTC
 
 - Restart có kiểm soát backend loopback production, bật Collector tường minh; worker VM-job/inventory/metrics vẫn tắt. Guard DB và kiểm tra health/OpenAPI/UI đạt.

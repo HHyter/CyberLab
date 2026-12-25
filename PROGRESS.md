@@ -1,3 +1,12 @@
+## Wazuh / UAT recheck — 2026-12-25 06:34 UTC
+
+- **PASS — Agent và Manager:** CA-verified Wazuh API báo Agent 001 `cyberlab-windows-host` `active`, version 4.14.11, heartbeat lúc `2026-12-25T06:33:47Z`. Owner-provided guest snapshot cùng thời điểm cho thấy Manager `active`, `NRestarts=0`, `wazuh-remoted` 27 threads, listener 1514 `0/128` và một kết nối host-only established. Không restart/chỉnh dịch vụ, key, enrollment, firewall hay network.
+- **PASS — runtime/schema:** production API/UI và UAT API/UI trả HTTP 200. Migration role xác nhận `cyberlab/public`, loopback, Alembic `20261221_03`. Không chạy migration.
+- **PASS — live source progress, còn gap:** production read-only snapshot có 1,613 alerts, 0 incidents, 0 notifications, 0 enabled policies. Cursor ở generation hiện tại, offset = observed `1,178,500`, `source_status=gap`, `gap_detected=true`, history-skipped, pending 0. SFTP cùng generation có 2,813 byte/3 JSON records sau offset, 0 invalid; đọc nguồn báo gap=false. Bản ghi gần nhất trong DB và source sample đều là rule 5501/5502/5715 của Manager, level 3, không có `syscheck`. Không xóa/rewind cursor hoặc nhập lịch sử.
+- **PASS — UAT Audit refresh:** trang Audit của UAT đã reload thành công và hiển thị 85 bản ghi; Dashboard hiển thị dữ liệu `cyberlab_test` (2,408 alerts, 1 incident, 0 unread notifications tại snapshot mới). Đây là dữ liệu UAT, không phải production evidence; không gửi form/ghi UAT.
+- **NOT RUN / OPEN:** chưa có FIM mới từ Windows Agent trong sample, không có incident/notification production vì 0 policy bật; chưa có event-specific production UI/CSV. Narrator speech không thể xác minh vì audio capture của CUA không hỗ trợ phiên model và Narrator không có cửa sổ điều khiển. App-mediated VM lifecycle vẫn chưa được kiểm thử trên VM đã chọn/được duyệt. M07–M14 vẫn **NOT READY**, chưa owner-accepted; M03–M06 giữ **ACCEPTED**, M15 chưa mở.
+- Policy hiện chỉ giới hạn bằng `min_rule_level`, không hỗ trợ lọc theo rule/agent/path; vì vậy policy mức 5 sẽ áp dụng toàn cục cho mọi alert mới đạt ngưỡng. Không bật policy hoặc tạo marker trong lần xác minh này.
+
 ## Khởi động lại Collector và thu thập Wazuh thật — 2026-12-25 06:11 UTC
 
 - Sau khi xác minh PID, thời điểm khởi chạy và listener loopback, chỉ khởi động lại backend/frontend production đã theo dõi. Cấu hình runtime bật Collector đã được duyệt và giữ tắt worker VM-job, inventory-sync, metrics. Guard database/quyền tối thiểu đạt; health API, OpenAPI và UI root production trả HTTP 200. UAT trên 8014/5177 vẫn chạy.

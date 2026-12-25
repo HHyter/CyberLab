@@ -1,5 +1,14 @@
 # Kết quả tích hợp hạ tầng live
 
+## Read-only recheck — 2026-12-25 06:34 UTC
+
+- Wazuh API trả Agent 001 `cyberlab-windows-host` active, version 4.14.11, last keepalive `2026-12-25T06:33:47Z`. Owner-provided Manager snapshot: unit active, `NRestarts=0`, `wazuh-remoted` 27 threads, TCP/1514 queue `0/128`, một kết nối host-only established. Không có operational mutation trong lượt này.
+- Read-only production guard xác nhận `cyberlab/public`, runtime `cyberlab_app`, `127.0.0.1`; migration role xác nhận revision `20261221_03`. Production API/UI và isolated UAT API/UI đều HTTP 200.
+- Snapshot production: 1,613 alert, 0 incident, 0 notification, 0 enabled policy. Cursor đang theo generation `sftp-v3:first-line-sha256:705250d20c0cefb68bae7bff3fcf1895866d1d5e329e6f24d0cc1b57071d98c0`, offset/observed `1,178,500`, status `gap`, `gap_detected=true`, `initial_history_skipped=true`, pending 0. SFTP sample cùng generation đọc 2,813 byte gồm 3 JSON record hợp lệ, 0 invalid; source-level read báo `gap=false`. Cờ gap đã lưu vẫn được giữ nguyên.
+- Tám alert mới nhất đã lưu và ba record nguồn trong sample chỉ thuộc local Manager (`5501/5502/5715`, level 3); không có syscheck. Đây không phải bằng chứng FIM từ Windows Agent. Không có incident/notification mới vì hiện 0 policy bật.
+- Trang Audit UAT reload thành công, hiển thị 85 record; Dashboard UAT hiển thị dữ liệu cách ly. Không có thao tác ghi trên production hay UAT trong browser.
+- **NOT RUN:** genuine post-cursor Windows FIM event và event-specific production Dashboard/Notification/Incident/Audit/CSV; Narrator speech (CUA audio capture yêu cầu model hỗ trợ audio input); app-mediated VM lifecycle. M07–M14 vẫn **NOT READY**.
+
 ## Collector đã bắt kịp source hiện tại — 2026-12-25 06:11 UTC
 
 - **PASS — runtime restart có guard:** xác minh PID/start-time đúng của production backend/frontend rồi restart cặp loopback. Runtime-only override bật Collector; VM-job, inventory-sync và metrics workers vẫn tắt. Database/least-privilege guard, API health, OpenAPI và UI root đều PASS. UAT 8014/5177 không bị dừng.

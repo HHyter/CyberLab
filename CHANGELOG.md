@@ -1,3 +1,9 @@
+## 2026-12-25 06:34 UTC — evidence update
+
+- Updated final integration records with the current read-only Wazuh Agent heartbeat, production cursor/source gap state, live alert counts, and the isolated UAT Audit refresh.
+- Clarified that the production policy model is global by rule level and that actual Narrator speech was not verified because the available audio capture cannot run with this model.
+- No application code, migration, production policy, cursor, network, firewall, or VM state was changed by this evidence update.
+
 ## 2026-12-25 06:11 UTC — tiếp tục thu thập Wazuh đã được duyệt
 
 - Khởi động lại ứng dụng loopback đúng theo tiến trình đã theo dõi, bật Wazuh Collector và tắt các worker VM/inventory/metrics không cần thiết.

@@ -1,5 +1,23 @@
 # Báo cáo nghiệm thu cuối M00–M14
 
+**Cập nhật evidence gần nhất:** 2026-12-25 06:34 UTC
+
+**Khuyến nghị M07–M14:** **NOT READY**
+
+**Owner acceptance:** M03–M06 đã nghiệm thu; M07–M14 chưa được owner nghiệm thu; M15 chưa mở.
+
+## Read-only revalidation — 2026-12-25 06:34 UTC
+
+- **PASS — Agent heartbeat:** CA-verified Manager API reports Agent 001 `cyberlab-windows-host` active, Wazuh 4.14.11, last keepalive `2026-12-25T06:33:47Z`. Owner-provided read-only guest snapshot shows Manager active, no service restarts, `wazuh-remoted` 27 threads, TCP/1514 queue `0/128`, and one established host-only connection. Earlier 1514 saturation is historical and its root cause remains unproven.
+- **PASS — app/schema reachability:** production and isolated UAT health/UI endpoints returned HTTP 200. Production is still `cyberlab/public` via loopback, Alembic `20261221_03`; no migration ran.
+- **PASS with integrity warning — production collection:** read-only snapshot reports 1,613 alerts, 0 incidents, 0 notifications, 0 enabled policies. Cursor and source generation match at this snapshot; cursor remains `status=gap`, `gap_detected=true`, history-skipped, pending 0. A source read found 3 complete valid records after byte `1,178,500`; the eight newest persisted records and three source rows sampled were Manager-local level-3 events, with no `syscheck`. This proves no new Windows FIM event in the sampled slice and does not pass the event-specific acceptance path.
+- **PASS — isolated Browser UAT read:** UAT Audit page reload rendered 85 audit entries; the UAT Dashboard showed its isolated snapshot of 2,408 alerts, 1 incident and 0 unread notifications. No UAT mutation was made. UAT alerts/incidents/notifications are not production evidence.
+- **BLOCKED / NOT RUN:** no new genuine Windows FIM event was run; production incident/notification remain absent with no enabled policy. The current policy implementation only filters by global minimum rule level and cannot scope a temporary rule to one agent/path, so no broad policy was enabled. Production authenticated UI and local CSV evidence for a new event remain NOT RUN.
+- **NOT RUN:** actual Narrator speech (audio capture is unavailable to this model); app-mediated VM lifecycle (no exact VM/action was selected for this checkpoint). No VM lifecycle command was issued.
+- All verification commands in this update were read-only. No migration, source/cursor rewrite, policy, event marker, firewall/network, Wazuh configuration, key, or VM power change was made by the verification. The already-running production collector continues to persist real Manager-local records; the sample does not establish a Windows FIM event.
+- One auxiliary read-only SQL diagnostic initially queried nonexistent `created_at`; it failed before returning records. The query was corrected to the model's `event_at` field and rerun successfully; no data was changed.
+- The installed Manager remains `4.14.11-1`. Wazuh's official 4.x release notes list `4.14.12` dated 2026-12-21; no upgrade was performed in this goal. See [Wazuh 4.x release notes](https://documentation.wazuh.com/current/release-notes/index-4x.html).
+
 ## Wazuh ingestion sau controlled restart — 2026-12-25 06:11 UTC
 
 - Sau khi xác minh PID và thời điểm khởi chạy, chỉ restart backend/frontend production đã theo dõi. Runtime override bật Wazuh Collector được duyệt và tắt worker VM-job, inventory-sync, metrics. Guard DB, health, OpenAPI và UI root đạt; UAT vẫn chạy.

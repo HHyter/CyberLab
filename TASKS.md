@@ -1,3 +1,14 @@
+## Verification checkpoint — 2026-12-25 06:34 UTC
+
+- [x] Read-only confirm Wazuh Agent 001 active and Manager listener queue drained (`0/128`), with one established host-only session; preserve prior transport failure evidence as historical, not current state.
+- [x] Recheck production/UAT HTTP health and production Alembic revision `20261221_03`; no migration.
+- [x] Recheck production Wazuh ingestion metadata: 1,613 alerts, 0 incidents/notifications/enabled policies; cursor is still explicitly `gap=true`. Current source slice has three complete valid Manager-local level-3 records and no syscheck field. Do not clear or skip the gap.
+- [x] Refresh isolated UAT Audit page: 85 audit records rendered; Dashboard is UAT-only. No UAT write.
+- [ ] **NOT RUN:** new genuine Windows FIM event and event-specific production Dashboard/Notification/Incident/Audit/CSV evidence. There is no enabled policy; the current policy model is global by rule level. Obtain explicit narrowly scoped owner authorization before any production marker/policy write.
+- [ ] **NOT RUN:** actual Narrator speech. CUA loopback audio capture is unavailable to this model; do not infer speech from DOM/AX output.
+- [ ] **NOT RUN/BLOCKED:** app-mediated VM lifecycle. No VM was selected for lifecycle testing in this checkpoint and no power action was performed.
+- M07–M14 remains **NOT READY** for owner acceptance; M03–M06 stay accepted; do not start M15 or merge `main`.
+
 ## Collector và live Wazuh ingestion — 2026-12-25 06:11 UTC
 
 - [x] Khởi động lại đúng backend/frontend loopback đã theo dõi, bật Collector được duyệt; giữ tắt worker VM-job, inventory và metrics. Guard database, health/OpenAPI/UI đạt.
