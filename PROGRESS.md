@@ -1,3 +1,11 @@
+## 2026-12-25 10:36 UTC — Browser UAT và điều kiện lifecycle còn lại
+
+- **PASS — liveness:** production UI/API `5173/8000` và isolated UAT UI/API `5177/8014` đều HTTP 200. UAT Dashboard đang mở trong `cyberlab_test`; chỉ kiểm tra hiển thị, không ghi dữ liệu.
+- **BLOCKED — live VM lifecycle:** host preflight một mẫu cho thấy RAM trống 2.41 GiB, thấp hơn điều kiện ≥4 GiB ổn định của goal; chưa có VM/action cụ thể được owner chọn. Không tạo job hoặc đổi power state. Cần chọn VM/action, sau đó đạt ngưỡng RAM qua ba mẫu và chạy action có xác nhận qua app.
+- **NOT RUN — Narrator:** không có đầu ra lời đọc thực tế; accessibility tree không được tính là bằng chứng screen-reader. Owner cần nghe và xác nhận focus/name của heading, nút Notifications và panel trên UAT.
+- **Git:** checkpoint `cd4e94060e894bd6085feb2a2702d7d42632429a` đã push; working tree sạch, feature branch khớp origin. `main` vẫn phân kỳ (feature ahead 23, behind 2); không merge/rebase.
+- M07–M14 vẫn **NOT READY**; owner acceptance chưa có. M03–M06 **ACCEPTED**; M15 chưa mở.
+
 ## 2026-12-25 10:32 UTC — Wazuh production event chain qua browser
 
 - **PASS — live event chain:** alert thật `8521` (rule 554, FIM `added`, Agent `cyberlab-windows-host`) hiện trong production Alerts, Incident #1 liên kết Alert #8521, Notification Center có thông báo medium chưa đọc, Audit detail hiển thị `alert_id=8521`, và CSV Medium tải được 39 dòng, bao gồm Alert #8521 đúng một lần. `report.export` audit success; file 5,763 bytes, SHA-256 `816513DDAF302D4ABC10BA0D37630037B0EE1C7132129031E15CA48C7C84BCA8`. Notification không bị đánh dấu đã đọc.

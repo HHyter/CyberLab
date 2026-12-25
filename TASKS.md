@@ -1,3 +1,12 @@
+## 2026-12-25 10:36 UTC — Remaining acceptance gates
+
+- [x] Verify production and isolated UAT UI/API liveness; UAT Dashboard is on `cyberlab_test` and no UAT write was made in this check.
+- [x] Record read-only host preflight: 2.41 GiB available RAM and 111.05 GiB free on D: at 10:36 UTC.
+- [ ] **BLOCKED — live VM lifecycle:** do not submit a job until the owner selects one exact VM/action and host availability is ≥4 GiB across three samples. Then submit only that confirmed action through the production app and verify job, state and audit.
+- [ ] **NOT RUN — Narrator:** owner listens to the UAT page heading, Notifications button and open panel; record actual speech/focus feedback. Accessibility-tree output alone is not a PASS.
+- [ ] **NOT ACCEPTED — M07–M14:** project-owner acceptance remains required. No M15 work.
+- [x] Git checkpoint `cd4e94060e894bd6085feb2a2702d7d42632429a` is pushed to `feature/final-live-integration`; no merge/rebase.
+
 ## 2026-12-25 10:32 UTC — production event chain và CSV
 
 - [x] Rebaseline cursor theo EOF đã phê duyệt, giữ nguyên 8,336 alert và 2 quarantine lúc apply; không import historical source rows.

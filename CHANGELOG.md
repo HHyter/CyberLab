@@ -1,3 +1,10 @@
+## 2026-12-25 10:36 UTC — ghi rõ blocker nghiệm thu còn lại
+
+- Ghi nhận UAT 5177 ở `cyberlab_test`, production/UAT UI và API đều HTTP 200; không phát sinh UAT write.
+- Ghi nhận host preflight 2.41 GiB RAM khả dụng và 111.05 GiB trống trên ổ D:. Chưa đạt điều kiện RAM ≥4 GiB ổn định cho live lifecycle; không tạo VM job.
+- Ghi checklist Narrator cần lời đọc thực tế, VM cần owner chọn chính xác VM/action và M07–M14 vẫn chờ owner acceptance.
+- Checkpoint source/test/evidence đã push tại `cd4e94060e894bd6085feb2a2702d7d42632429a`; M15 chưa mở.
+
 ## 2026-12-25 10:32 UTC — production FIM browser/CSV và Collector ổn định
 
 - Wazuh SFTP source giữ một SSH/SFTP session đã pin host key qua nhiều lượt poll; worker tái sử dụng source và đóng/tạo lại sau lỗi transport, khi cấu hình đổi hoặc khi worker dừng.
