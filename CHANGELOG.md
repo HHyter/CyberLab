@@ -1,3 +1,9 @@
+## 2026-12-25 08:47 UTC — đồng bộ VM production thứ năm
+
+- Reload backend/frontend bằng launcher có PID guard sau khi phát hiện backend đã khởi chạy trước cấu hình VMware root mới; health/UI PASS.
+- Provider sync qua Admin UI ghi đủ 5 VM production; tạo và liên kết Asset #5 `CyberLab-Wazuh`. Post-check DB và audit PASS: 5 VM/5 assets/5 links.
+- Không chạy VM lifecycle, migration hay thay Wazuh/network. Các gate nghiệm thu M07–M14 khác vẫn mở.
+
 ## 2026-12-25 08:31 UTC — đối chiếu provider với production inventory
 
 - VMware/VirtualBox read-only discovery xác nhận tổng cộng 5 VM; production DB vẫn có 4 VM, thiếu `CyberLab-Wazuh`.

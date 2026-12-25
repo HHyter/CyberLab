@@ -1,5 +1,12 @@
 # Sổ đăng ký khoảng trống MVP M00–M14
 
+## GAP-14 resolution — production inventory/link now complete — 2026-12-25 08:47 UTC
+
+- **PASS:** the stale backend process was restarted through the tracked launcher after its environment was confirmed older than the saved ignored VMware-root configuration. Complete discovery and Admin provider sync now show 4 VMware + 1 VirtualBox VM in production.
+- **PASS:** Admin created and linked Asset #5 for the observed `CyberLab-Wazuh` VM through the application. Read-only post-check confirms 5 VM rows, 5 assets, 5 links and successful sync/create/link audit entries in `cyberlab/public`.
+- **GAP-14 status:** production VM inventory and VM-to-asset association are complete for the five currently discovered VMs. No guest hostname/IP was inferred and no real VM power state was changed.
+- Overall M07–M14 remains **NOT READY** for its separate Wazuh event-chain, CSV-save, Narrator, app-mediated lifecycle and owner-acceptance gates. M03–M06 remain accepted; M15 is unopened.
+
 ## Provider vs. production VM inventory — 2026-12-25 08:31 UTC
 
 - **GAP-14 — provider read-only PASS / production sync incomplete:** complete provider discovery sees five VMs: four VMware (including running `CyberLab-Wazuh`) and suspended Kali in VirtualBox. Guarded production DB still has only four VM rows; all four already have asset links. `CyberLab-Wazuh` has no production VM row and no VM-asset link.

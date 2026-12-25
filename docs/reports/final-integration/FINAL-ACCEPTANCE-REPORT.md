@@ -1,6 +1,14 @@
 # Báo cáo nghiệm thu cuối M00–M14
 
-**Cập nhật evidence gần nhất:** 2026-12-25 08:10 UTC
+## Revalidation — production VM inventory and asset link — 2026-12-25 08:47 UTC
+
+- **PASS — runtime/discovery:** the tracked local API and frontend were restarted after identifying that the backend process predated the ignored VMware inventory-root update. Health is `ok`; the frontend returned HTTP 200. Authenticated discovery then completed with four VMware VMs and one VirtualBox VM.
+- **PASS — production workflow:** Admin provider refresh persisted five VM records. Admin used the application’s create-from-VM flow for `CyberLab-Wazuh`; the asset detail confirms the link to the observed running VMware VM. The three other VMware VMs are stopped and Kali is suspended. No power action was sent.
+- **PASS — persistence/audit:** a read-only transaction confirmed `cyberlab/public`, `cyberlab_app`, loopback, 5 VM rows, 5 assets and 5 VM-asset links. Audit has successful `inventory.sync`, `assets.create_from_vm` and `inventory.vm_asset.link` actions for the new record. Hostname/IP remain unknown rather than inferred.
+- **Scope:** no migration, lifecycle operation, Wazuh policy/source/cursor change or network change. A pre-restart guard found no queued/running VM job; one pre-existing `uncertain` record remains unchanged.
+- This resolves the fifth-VM production inventory/link gap. It does not complete M07–M14 acceptance: event-specific Wazuh Dashboard/Notification/Incident/Audit/CSV evidence, local CSV save, actual Narrator speech, an owner-selected app-mediated lifecycle test, and owner acceptance remain open. Recommendation remains **NOT READY**; M03–M06 remain accepted and M15 remains unopened.
+
+**Cập nhật evidence gần nhất:** 2026-12-25 08:47 UTC
 
 **Khuyến nghị M07–M14:** **NOT READY**
 

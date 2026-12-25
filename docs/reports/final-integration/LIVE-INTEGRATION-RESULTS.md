@@ -1,5 +1,14 @@
 # Kết quả tích hợp hạ tầng live
 
+## Provider sync and production asset link — 2026-12-25 08:47 UTC
+
+- **PASS — stale runtime configuration resolved:** the tracked production backend had started before the ignored `CYBERLAB_VMX_ROOTS` setting included the CyberLab-Wazuh directory. Restarted only the tracked API/frontend with `scripts\stop.ps1` and `scripts\start.ps1`; backend health returned `ok` and the frontend returned HTTP 200. This did not restart or operate a VM.
+- **PASS — live discovery and sync:** authenticated API discovery is complete with four VMware records and one VirtualBox record. The Admin refreshed `/vms`; the UI then displayed five persisted VM records: CyberLab-Wazuh running, three VMware lab VMs stopped, and Kali suspended.
+- **PASS — asset creation/link:** the Admin used the visible **Create asset** flow for the unlinked CyberLab-Wazuh row. The asset detail page at `/assets/5` confirms it links to the observed VMware VM in `running` state. No guest hostname or IP was inferred; both remain unknown. The app selected type `server` and criticality `unknown`.
+- **PASS — read-only post-check:** target is `cyberlab/public`, runtime `cyberlab_app`, server `127.0.0.1`; counts are 5 VM rows, 5 assets, and 5 one-to-one VM-asset links. Audit confirms successful `inventory.sync`, `assets.create_from_vm` for asset 5, and `inventory.vm_asset.link` for VM 5.
+- No VM lifecycle command or migration was run. The pre-restart read-only job guard showed no queued/running job and one existing `uncertain` job; the uncertain record was not retried or changed. No Wazuh configuration or network setting was changed. The backend restarted with its existing local settings; this VM check did not revalidate background Collector activity or cursor state.
+- This resolves the production 4/5 inventory/asset-link gap only. M07–M14 remains **NOT READY** while the event-specific Wazuh downstream chain, production CSV local save, actual Narrator speech, owner-selected app-mediated lifecycle and owner acceptance remain incomplete. M03–M06 remain accepted; M15 is unopened.
+
 ## Read-only provider and production inventory comparison — 2026-12-25 08:31 UTC
 
 - **PASS — provider discovery:** the live VMware adapter reports complete inventory with four records, including running `CyberLab-Wazuh` and three stopped VMware VMs. The VirtualBox adapter reports one complete record, Kali suspended. Total discovered VMs: five. No lifecycle CLI was called.

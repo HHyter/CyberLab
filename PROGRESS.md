@@ -1,3 +1,11 @@
+## 2026-12-25 08:47 UTC — đồng bộ đủ năm VM và liên kết asset production
+
+- **PASS — runtime reload:** `.env` đã có root VM mới nhưng backend production chạy từ trước khi cấu hình đó được lưu. Restart đúng process API/frontend được PID tracker quản lý bằng `scripts\stop.ps1` và `scripts\start.ps1`; health `8000` trả `ok`, UI `5173` trả HTTP 200.
+- **PASS — discovery và persist:** discovery sau restart hoàn tất 4 VMware + 1 VirtualBox; Admin làm mới provider trong `/vms`, production có 5 VM. `CyberLab-Wazuh` được quan sát running; 3 VM VMware còn lại stopped; Kali suspended.
+- **PASS — asset link:** Admin tạo Asset #5 từ record `CyberLab-Wazuh`; UI xác nhận association đến đúng VM. Read-only guard sau ghi xác nhận `cyberlab/public`, `cyberlab_app`, loopback và 5 VM/5 asset/5 link. Audit ghi `inventory.sync`, `assets.create_from_vm`, `inventory.vm_asset.link` thành công.
+- Hostname/IP của asset giữ unknown vì chưa probe guest identity. Không chạy lifecycle action hoặc migration; còn một VM job `uncertain` lịch sử nhưng không có job queued/running lúc restart.
+- M07–M14 vẫn **NOT READY** vì event-specific Wazuh downstream, CSV lưu cục bộ, Narrator, lifecycle app-mediated theo VM/action owner chọn và owner acceptance còn mở. M03–M06 **ACCEPTED**; M15 chưa mở.
+
 ## 2026-12-25 08:31 UTC — phát hiện VM thứ năm chưa đồng bộ production
 
 - **PASS — provider discovery chỉ đọc:** VMware báo inventory complete với 4 VM; VirtualBox complete với 1 VM. `CyberLab-Wazuh` đang Running, CentOS/Ubuntu/Metasploitable2 đang Stopped, Kali VirtualBox Suspended.

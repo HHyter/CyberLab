@@ -1,3 +1,12 @@
+## Production VM inventory sync + asset link — 2026-12-25 08:47 UTC
+
+- [x] Restart only the tracked CyberLab API/frontend through `scripts\stop.ps1` and `scripts\start.ps1` because the production backend process predated the ignored VMware root update. API health is `ok`; frontend root returned HTTP 200.
+- [x] Authenticated provider discovery is complete: 4 VMware VMs (CyberLab-Wazuh running; three lab VMs stopped) and 1 suspended VirtualBox VM.
+- [x] Admin UI provider refresh persisted the fifth production VM. Create-from-VM saved Asset #5 (`CyberLab-Wazuh`) and its one-to-one link atomically; hostname/IP remain unknown and blank.
+- [x] Read-only post-check is guarded to `cyberlab/public`, `cyberlab_app`, loopback: 5 VM rows, 5 assets, 5 links. Audit confirms successful `inventory.sync`, `assets.create_from_vm`, and `inventory.vm_asset.link` records.
+- [x] No VM lifecycle action or migration was run. The one historical `uncertain` VM job remains; no queued/running VM job existed at the restart guard.
+- [ ] M07–M14 remains **NOT READY**: event-specific Wazuh downstream proof, local CSV save, Narrator speech, owner-selected app-mediated lifecycle, and owner acceptance remain open. M03–M06 remain accepted; M15 is not started.
+
 ## VM inventory recheck — 2026-12-25 08:31 UTC
 
 - [x] Read-only VMware/VirtualBox provider discovery is complete: 4 VMware VMs + 1 VirtualBox VM. `CyberLab-Wazuh` is running; three VMware lab VMs are stopped; Kali is suspended.
