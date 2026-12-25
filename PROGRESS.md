@@ -1398,4 +1398,4 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 
 - **PASS:** preflight trước thấy 2 record hoàn chỉnh sau cursor `8,164,753`; khoảng 5 giây sau, cursor production đã tiến tới EOF `8,167,567`, pending 0, tổng alert tăng 8.982 → 8.985. Đây là bằng chứng Collector đang ingest nguồn thật; không bật/restart worker.
 - **PASS:** metadata 12 alert mới nhất chỉ gồm Manager agent 000, rules `5501/5502/5715`, không có `syscheck`. Không tính đây là FIM. Raw payload không được chọn/hiển thị.
-- FIM event-chain PASS trước đó vẫn là evidence riêng; lần này không tạo marker, policy hay DB write.
+- FIM event-chain PASS trước đó vẫn là evidence riêng; lần này không tạo marker/policy và không có direct DB write từ verifier. Collector nền đã persist ba alert trạng thái Manager thật khi bắt kịp source.

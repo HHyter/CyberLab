@@ -589,5 +589,5 @@ Manager hiện đã trình bày trên TCP/1515 cert SHA-256 <current-Manager-cer
 ## Collector catch-up verified — 2026-12-25 11:24 UTC
 
 - **PASS:** two valid source records were observed after the cursor; five seconds later the already-running Collector had advanced to the new EOF and no bytes remained. Alert total moved from 8,982 to 8,985.
-- **PASS — classification:** latest 12 alert metadata rows were Manager agent `000`, rules `5501/5502/5715`; `syscheck` count 0. The increase is real Manager status telemetry, not a new FIM event. No payloads were selected and no marker/policy/DB write was initiated.
+- **PASS — classification:** latest 12 alert metadata rows were Manager agent `000`, rules `5501/5502/5715`; `syscheck` count 0. The increase is real Manager status telemetry, not a new FIM event. No payloads were selected and no explicit marker/policy/DB write was issued; the background Collector persisted source records as designed.
 - Lifecycle and Narrator remain open; the host has not met the RAM start gate.

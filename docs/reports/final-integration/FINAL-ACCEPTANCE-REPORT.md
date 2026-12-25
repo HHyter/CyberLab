@@ -871,4 +871,4 @@ Current-source UAT is reachable on loopback `5175/8012`, health is HTTP 200 and 
 
 - **PASS — Collector catch-up:** the read-only cursor probe observed two complete source records after EOF; after five seconds the production checkpoint had advanced, alert count increased from 8,982 to 8,985 and pending bytes returned to zero. This demonstrates the existing Collector is running against the real source.
 - **PASS — safe metadata review:** the latest 12 alerts are Wazuh Manager agent 000 status rules `5501`, `5502`, `5715`; none has `syscheck`. Do not count these rows as the required FIM event. The previously approved genuine FIM event chain remains the event acceptance evidence.
-- No collector restart/enable, production marker, policy change or write was performed for this recheck.
+- No collector restart/enable, production marker or policy change was performed. The already-running Collector wrote three genuine Manager-status alerts while catching up; no direct DB write was issued by the verifier.
