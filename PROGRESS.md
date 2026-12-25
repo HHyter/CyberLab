@@ -1,3 +1,10 @@
+## UAT asset links và keyboard focus — 2026-12-25 07:51 UTC
+
+- **PASS — liên kết asset:** xác nhận lại trên `5177/vms`, cả 5 VM đều hiện asset đã liên kết và nút `Unlink asset`. 5 asset/5 link đã được tạo trước đó trong schema UAT có guard; lượt này không tạo link trùng và không ghi `cyberlab` production.
+- **FIX/PASS — xác nhận lifecycle bằng bàn phím:** hộp thoại Start lưu trigger trước khi nút bị disable trong lúc kiểm tra host. Cả Escape và Cancel đều đóng hộp thoại và trả focus về nút Start. Không bấm Queue Start, không tạo lifecycle job và không đổi power state VM.
+- **PASS — frontend regression:** `npm.cmd test` **62/62**, `npm.cmd run lint`, `npm.cmd run typecheck` và `npm.cmd run build` đều thành công.
+- Production Wazuh cursor vẫn có `gap=true`; không chạy apply, không điều khiển Collector và không ghi production trong lượt này. Production event chain, lưu CSV cục bộ, Narrator speech, lifecycle job được owner chọn và nghiệm thu cuối còn mở. M07–M14 **NOT READY**; M03–M06 **ACCEPTED**; M15 chưa mở.
+
 ## UAT VM asset links — 2026-12-25 07:32 UTC
 
 - **PASS — isolated asset linking:** owner asked to link the five current VM records. Before writing, separate read-only guards verified `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, loopback, non-superuser runtime/migration roles. Via UAT UI, created and linked one asset per VM; kept hostname/IP unset, type `other`, criticality `unknown`.

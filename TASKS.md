@@ -1,3 +1,11 @@
+## Verification checkpoint — 2026-12-25 07:51 UTC
+
+- [x] Xác nhận 5/5 VM trong UAT có asset link; không tạo thêm link trùng.
+- [x] Làm mới provider observations trong UAT `cyberlab_test`; UI hiển thị 3 VMware stopped, CyberLab-Wazuh running và Kali suspended.
+- [x] Hủy hộp thoại Start bằng Escape và Cancel; focus quay về nút Start. Không gửi yêu cầu Queue Start hay đổi nguồn điện VM.
+- [x] Frontend regression **62/62 PASS**, lint **PASS**, typecheck **PASS**, production build **PASS**.
+- [ ] Giữ các cổng còn thiếu mở: production Wazuh event chain/cursor gap, local CSV save, Narrator speech, lifecycle job qua ứng dụng cho VM/action được chọn, owner acceptance. M07–M14 **NOT READY**; M03–M06 **ACCEPTED**; M15 chưa mở.
+
 ## Verification checkpoint — 2026-12-25 07:32 UTC
 
 - [x] Link all five current VM observations to one asset each in guarded UAT only (`cyberlab_test/m12_test_164f760d21a644baa506437ee4b6ab8a`).

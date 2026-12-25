@@ -1,5 +1,12 @@
 # Kết quả tích hợp hạ tầng live
 
+## Browser UAT follow-up — 2026-12-25 07:51 UTC
+
+- **PASS — VM asset association:** guarded UAT UI shows all five provider-observed VM records linked to one asset each. The link writes were completed in the earlier `07:32 UTC` UAT checkpoint; this follow-up made no additional asset or production DB writes.
+- **FIX/PASS — keyboard focus:** `LifecycleControls` passes the original Start trigger into the shared dialog because the trigger becomes disabled while the dialog is open. Browser UAT confirmed Escape and Cancel both close the dialog and restore focus to Start. `Queue Start` was not activated and no VM lifecycle job/power change occurred.
+- **Regression:** frontend test suite 62/62 PASS; ESLint, `tsc --noEmit`, and Vite production build PASS.
+- **Still open:** production Wazuh event chain while preserving the recorded cursor gap, local production CSV file-save proof, actual Narrator speech, app-mediated lifecycle for an owner-selected VM/action, and owner acceptance. M07–M14 remains **NOT READY**; M03–M06 remain accepted; M15 is unopened.
+
 ## UAT asset links — 2026-12-25 07:32 UTC
 
 - Owner requested linking assets while the isolated UAT VM page was open. Before submission, read-only target guards verified `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, loopback, distinct non-superuser runtime/migration roles. No production URL or credential was used in the UI.

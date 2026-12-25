@@ -1,3 +1,9 @@
+## 2026-12-25 07:51 UTC — xác minh asset links và sửa keyboard focus
+
+- Xác minh lại 5/5 VM UAT đang liên kết asset; không tạo liên kết trùng và không sửa production.
+- Dialog lifecycle nhận trigger element tường minh để giữ được focus restore sau khi nút kích hoạt bị disable. Escape và Cancel đều đưa focus về Start; chưa gửi Queue Start.
+- Frontend: **62/62 tests PASS**, lint/typecheck/build **PASS**. M07–M14 vẫn chờ các cổng production và owner acceptance.
+
 ## 2026-12-25 07:32 UTC — liên kết VM với asset trong UAT
 
 - Tạo 5 asset và liên kết nguyên tử cho 5 VM hiện có thông qua UAT UI; tên lấy từ inventory đã quan sát, hostname/IP để trống, loại `other`, criticality `unknown`.

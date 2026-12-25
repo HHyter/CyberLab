@@ -11,12 +11,14 @@ export default function LifecycleControls({ vm, canOperate, providerAvailable, p
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const locksRef = useRef(new Set());
+  const pendingTriggerRef = useRef(/** @type {HTMLButtonElement | null} */ (null));
   const actions = availableVmActions(vm, canOperate, providerAvailable);
 
-  /** @param {import('../../types').VMAction} action @param {string} label */
-  async function request(action, label) {
+  /** @param {import('../../types').VMAction} action @param {string} label @param {HTMLButtonElement} trigger */
+  async function request(action, label, trigger) {
     if (locksRef.current.has(action)) return;
     locksRef.current.add(action);
+    pendingTriggerRef.current = trigger;
     setBusy(true);
     setError('');
     setNotice('');
@@ -74,13 +76,14 @@ export default function LifecycleControls({ vm, canOperate, providerAvailable, p
   return <div className="slice-lifecycle-controls">
     {error && <div className="slice-alert" role="alert">{error}</div>}
     {notice && <div className="slice-success" role="status">{notice}</div>}
-    {actions.length ? actions.map(({ action, label }) => <button key={action} type="button" className={compact ? 'slice-link' : 'slice-button'} disabled={busy || Boolean(pending)} onClick={() => request(action, label)}>{busy && !pending ? 'Checking host…' : label}</button>) : <span className="slice-muted" title={vmActionUnavailableMessage(vm, canOperate, providerAvailable, providerReason)}>{vmActionUnavailableMessage(vm, canOperate, providerAvailable, providerReason)}</span>}
+    {actions.length ? actions.map(({ action, label }) => <button key={action} type="button" className={compact ? 'slice-link' : 'slice-button'} disabled={busy || Boolean(pending)} onClick={(event) => request(action, label, event.currentTarget)}>{busy && !pending ? 'Checking host…' : label}</button>) : <span className="slice-muted" title={vmActionUnavailableMessage(vm, canOperate, providerAvailable, providerReason)}>{vmActionUnavailableMessage(vm, canOperate, providerAvailable, providerReason)}</span>}
     <ConfirmDialog
       open={Boolean(pending)}
       title={`${pending?.label || 'VM action'}: ${vm.display_name || vm.name}`}
       message={`${pending?.warning ? `${pending.warning} ` : ''}This will queue a ${pending?.label?.toLowerCase() || 'VM'} job for ${vm.provider}. Check the current observation before confirming.`}
       confirmLabel={`Queue ${pending?.label || 'action'}`}
       busy={busy}
+      returnFocusTarget={pendingTriggerRef.current}
       onCancel={() => setPending(null)}
       onConfirm={confirm}
     />

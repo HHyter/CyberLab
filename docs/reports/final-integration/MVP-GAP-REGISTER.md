@@ -1,5 +1,12 @@
 # Sổ đăng ký khoảng trống MVP M00–M14
 
+## Revalidation — 2026-12-25 07:51 UTC
+
+- **GAP-14 — asset association UAT PASS:** UI hiện tại cho thấy cả 5 VM đều có asset link. Đây là các liên kết trong schema test đã guard, không phải dữ liệu production; không tạo link bổ sung trong lần này.
+- **GAP-14 — keyboard cancellation FIX/PASS:** trigger Start được giữ rõ ràng để khôi phục focus dù nút bị disable khi dialog mở. Escape và Cancel đều trả focus đúng nút Start; không gửi job lifecycle.
+- **Regression PASS:** frontend test 62/62, lint, typecheck và production build. Wazuh production cursor vẫn có `gap=true`; không import dữ liệu, đổi cursor/policy, hoặc thực hiện mutation production trong lần này.
+- **Còn mở:** event-specific production chain, xác nhận lưu CSV production tại máy, Narrator speech, lifecycle job thật qua app cho VM/action được chọn, owner acceptance. M07–M14 **NOT READY**; M03–M06 **ACCEPTED**; M15 chưa mở.
+
 ## Revalidation — 2026-12-25 07:32 UTC
 
 - **GAP-14 — asset integration UAT PASS:** five real provider-observed VM records now each have one explicit UAT asset link. The schema guard confirmed `cyberlab_test` / `m12_test_164f760d21a644baa506437ee4b6ab8a` / `20261221_03`; read-only post-check confirms 5 assets, 5 links and audit `5/5` create/link successes. Hostnames/IPs remain unknown and unset. No production data was changed.

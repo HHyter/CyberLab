@@ -1,18 +1,33 @@
 import { useEffect, useId, useRef } from 'react';
 
-/** @param {{open: boolean, title: string, description?: string, closeDisabled?: boolean, onClose: () => void, children: import('react').ReactNode}} props */
-export function Dialog({ open, title, description, closeDisabled = false, onClose, children }) {
+/** @param {{open: boolean, title: string, description?: string, closeDisabled?: boolean, returnFocusTarget?: HTMLElement | null, onClose: () => void, children: import('react').ReactNode}} props */
+export function Dialog({ open, title, description, closeDisabled = false, returnFocusTarget = null, onClose, children }) {
   const dialogRef = useRef(/** @type {HTMLDialogElement | null} */ (null));
+  const previouslyFocusedRef = useRef(/** @type {HTMLElement | null} */ (null));
   const titleId = useId();
   const descriptionId = useId();
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return undefined;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-    return () => { if (dialog.open) dialog.close(); };
-  }, [open]);
+
+    const closeAndRestoreFocus = () => {
+      if (dialog.open) dialog.close();
+      const previouslyFocused = previouslyFocusedRef.current;
+      previouslyFocusedRef.current = null;
+      if (previouslyFocused?.isConnected && !previouslyFocused.hasAttribute('disabled')) {
+        previouslyFocused.focus();
+      }
+    };
+
+    if (open && !dialog.open) {
+      const activeElement = returnFocusTarget || document.activeElement;
+      previouslyFocusedRef.current = activeElement instanceof globalThis.HTMLElement ? activeElement : null;
+      dialog.showModal();
+    }
+    if (!open) closeAndRestoreFocus();
+    return closeAndRestoreFocus;
+  }, [open, returnFocusTarget]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -59,9 +74,9 @@ export function Dialog({ open, title, description, closeDisabled = false, onClos
   </dialog>;
 }
 
-/** @param {{open: boolean, title: string, message: string, confirmLabel: string, busy?: boolean, onCancel: () => void, onConfirm: () => void}} props */
-export function ConfirmDialog({ open, title, message, confirmLabel, busy = false, onCancel, onConfirm }) {
-  return <Dialog open={open} title={title} description={message} closeDisabled={busy} onClose={onCancel}>
+/** @param {{open: boolean, title: string, message: string, confirmLabel: string, busy?: boolean, returnFocusTarget?: HTMLElement | null, onCancel: () => void, onConfirm: () => void}} props */
+export function ConfirmDialog({ open, title, message, confirmLabel, busy = false, returnFocusTarget = null, onCancel, onConfirm }) {
+  return <Dialog open={open} title={title} description={message} closeDisabled={busy} returnFocusTarget={returnFocusTarget} onClose={onCancel}>
     <div className="slice-dialog-actions"><button type="button" className="slice-button" onClick={onCancel} disabled={busy}>Cancel</button><button type="button" className="slice-primary danger-action" onClick={onConfirm} disabled={busy}>{busy ? 'Working…' : confirmLabel}</button></div>
   </Dialog>;
 }

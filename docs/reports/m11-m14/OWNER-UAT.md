@@ -1,5 +1,12 @@
 # Unified M07–M14 owner UAT checklist
 
+## Xác minh asset link và focus — 2026-12-25 07:51 UTC
+
+- **PASS — asset links:** trên `http://127.0.0.1:5177/vms`, cả 5 record (Metasploitable2-Linux, CentOS 8 64-bit, Ubuntu 64-bit, CyberLab-Wazuh, Kali VirtualBox) hiện tên asset liên kết cùng nút `Unlink asset`. Các link nằm trong guarded UAT schema đã nêu bên dưới; không tạo thêm link trong lần xác minh này.
+- **PASS — dialog keyboard:** trên VM test `Metasploitable2-Linux`, mở hộp thoại Start rồi hủy riêng bằng Escape và Cancel. Sau mỗi lần, hộp thoại đóng và accessibility state báo focus ở nút Start. Không bấm `Queue Start`; không có thao tác power hoặc job lifecycle được yêu cầu.
+- **PASS — automated frontend checks:** 62/62 tests, ESLint, TypeScript check và Vite production build.
+- **Still open:** production event-backed chain, local CSV save, xác nhận lời đọc Narrator, job lifecycle thật qua ứng dụng cho VM/action được owner chọn, và owner acceptance. M07–M14 vẫn **NOT READY**; M15 chưa mở.
+
 ## UAT asset association — 2026-12-25 07:32 UTC
 
 - **PASS — explicit VM-to-asset links:** owner requested association from the current isolated VM page. The guarded UAT target is `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`; runtime and migration roles are distinct non-superusers and the server is loopback.
