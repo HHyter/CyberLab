@@ -1,6 +1,6 @@
 # Báo cáo nghiệm thu cuối M00–M14
 
-**Ngày cập nhật:** 2026-12-25 01:56 UTC
+**Ngày cập nhật:** 2026-12-25 02:29 UTC
 **Khuyến nghị:** **NOT READY**
 **Owner acceptance:** M03 và M04–M06 giữ `ACCEPTED`; M07–M10 và M11–M14 vẫn `PENDING`. Báo cáo này không tự nghiệm thu milestone.
 
@@ -623,3 +623,11 @@ Current-source UAT is reachable on loopback `5175/8012`, health is HTTP 200 and 
 - **PASS — Admin UI/notifications:** Admin Dashboard rendered. Notification Center reports live updates connected and one unread Medium notification; closing the panel preserved unread status.
 - **PASS — UAT export:** browser saved `cyberlab-alerts.csv`; Audit Logs show successful `report.export` for alerts, row count `2408`, no filter names.
 - **Evidence boundary:** all 2,408 rows are from the isolated UAT schema and are not genuine production Wazuh evidence. Production still has no new post-cursor alert, incident or notification; no production write occurred.
+
+## Latest live continuation — 2026-12-25 02:29 UTC
+
+- **PASS — VM readiness:** the owner-run guarded script started only `CyberLab-Wazuh`; RAM samples were 5.30/5.27/5.28 GiB. Strict pinned SSH works.
+- **FAIL — Wazuh Agent transport:** Manager API still reports Windows Agent 001 disconnected. Host TCP/1514 fails; guest listener queue is `129/128`, and the Windows Agent socket is `SYN_SENT`. Manager service and `wazuh-remoted` are present. Root-only Manager status/log output is pending an interactive sudo read-only check; no restart or configuration change was made.
+- **PASS — production state integrity:** read-only SQL confirms `cyberlab/public`, `cyberlab_app`, 347 alerts, zero incidents/notifications/enabled policies, and a healthy history-skipped cursor exactly at EOF `19,222,528`. Pinned SFTP returned zero new bytes. No database/source/cursor write occurred.
+- **PASS — UAT availability only:** isolated UAT health/OpenAPI/UI return HTTP 200 on loopback. Prior Admin Dashboard/Notification/CSV assertions remain PASS for `cyberlab_test`, not production evidence.
+- **Recommendation remains NOT READY:** no post-cursor genuine event or downstream production workflow, Narrator speech, app-mediated lifecycle, or final owner acceptance has been completed.

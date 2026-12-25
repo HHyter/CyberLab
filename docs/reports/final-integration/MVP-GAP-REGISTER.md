@@ -1,7 +1,9 @@
 # Sổ đăng ký khoảng trống MVP M00–M14
 
-**Mốc rà soát cuối:** 2026-12-25 01:56 UTC
+**Mốc rà soát cuối:** 2026-12-25 02:29 UTC
 **Kết luận:** M07–M14 vẫn **NOT READY**; M03–M06 giữ trạng thái `ACCEPTED`, M15 chưa mở. Production PostgreSQL đang ở revision `20261221_03`, 347 alert / 0 incident / 0 notification / 0 policy bật; cursor khỏe mạnh tại EOF `19,222,528`, lịch sử đã skip, không có byte mới. Agent 001 có HMAC identity match **PASS** nhưng vẫn disconnected; TCP/1514 từ host thất bại dù TCP/1515 mở, và hàng đợi listener 1514 cần chẩn đoán root trước khi sửa. UAT API/UI đã được khôi phục trên loopback, guard xác nhận `cyberlab_test`; Browser Admin Dashboard, Notification Center và CSV/audit UAT đã PASS. Dữ liệu UAT không đại diện production Wazuh. Event production mới, Narrator và app-mediated VM lifecycle còn mở. Các mục bên dưới ghi nhận bằng chứng lịch sử; continuation mới nhất supersede chúng.
+
+**Revalidation 2026-12-25 02:29 UTC:** owner-run guarded start returned `STARTED` for `CyberLab-Wazuh`; strict SSH works. Manager API still reports Agent 001 disconnected. Windows Agent is `SYN_SENT` to TCP/1514; guest listener reports `Recv-Q=129/Send-Q=128`, and host probes to 1514 fail. `wazuh-control status` and the root-owned Manager log need interactive sudo. Production cursor remains healthy at EOF with zero new bytes; UAT health remains HTTP 200. No Manager restart, firewall/configuration change, policy/event, production write or acceptance occurred.
 
 **Trạng thái verifier — 2026-12-24 23:38 UTC:** verifier do owner chạy lần đầu trả `manager_key_read` do lỗi argv, trước khi đọc key file. Wrapper đã sửa, regression vị trí đối số **PASS**. Owner chạy lại và nhận `KEY_MATCH=PASS`, xác nhận key khớp; blocker còn lại là TCP/1514/service, không phải key mismatch.
 

@@ -1,6 +1,6 @@
 # Unified M07–M14 owner UAT checklist
 
-**Status:** PARTIAL, latest verified continuation 2026-12-25 01:56 UTC. Production cursor remains healthy at EOF. Agent HMAC identity matches, but host TCP/1514 fails and Agent 001 remains disconnected. Isolated UAT (`cyberlab_test`) is running on loopback with Collector/workers disabled; current Admin Dashboard, Notification Center, local CSV download and export-audit assertions passed. Existing dated role UAT evidence remains; production event chain, Narrator and app-mediated VM lifecycle remain open. Latest sections below supersede older snapshots.
+**Status:** PARTIAL, latest verified continuation 2026-12-25 02:29 UTC. Owner-run guarded start returned `STARTED` for `CyberLab-Wazuh`; strict pinned SSH works. Agent 001 remains disconnected; the host Agent socket is `SYN_SENT`, and Manager 1514 has a full accept queue (`Recv-Q=129/Send-Q=128`). Root diagnostics require interactive sudo. Production cursor remains healthy at EOF with zero new bytes. Isolated UAT (`cyberlab_test`) remains on loopback with Collector/workers disabled; the 01:56 Admin Dashboard/Notification/CSV assertions and prior dated role UAT evidence remain PASS. Production event chain, Narrator, app-mediated VM lifecycle and owner acceptance remain open.
 
 **UAT runtime refresh:** isolated API/UI on loopback `8014/5177` were restored after read-only port checks found them stopped. Startup verified `cyberlab_test/m12_test_164f760d21a644baa506437ee4b6ab8a`, Alembic `20261221_03`, non-superuser runtime and read-only DB guard; Collector was explicitly disabled. Health, login page and API proxy returned 200. No production DB or prior UAT acceptance data was changed.
 
@@ -764,3 +764,9 @@ Owner-run helper trước sửa trả `KEY_MATCH=BLOCKED reason=manager_key_read
 - UAT launcher guard verified `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, and non-superuser runtime. Collector/job workers remained disabled.
 - Admin sign-in loaded Dashboard. Notification Center displayed a live connection and one unread Medium notification; closing the panel did not mark it read.
 - Browser downloaded local `cyberlab-alerts.csv`; the UAT Audit page recorded a successful `report.export` with 2,408 rows. Treat this only as isolated UAT evidence, not a genuine production event.
+
+## Wazuh transport continuation — 2026-12-25 02:29 UTC
+
+- Owner-run guarded VM start succeeded for `CyberLab-Wazuh`; three start-gate RAM samples were 5.30/5.27/5.28 GiB. This is infrastructure readiness only, not an Agent or event acceptance result.
+- Strict pinned SSH and read-only Manager API checks confirm Manager `active`, Agent 001 disconnected, and Manager 1514 queue `129/128`; Windows `WazuhSvc` is running with a `SYN_SENT` socket. `/var/ossec/logs/ossec.log` is root-only and requires interactive sudo for the next read-only diagnosis. No restart or configuration change occurred.
+- A fresh database-read-only check confirms the production cursor is still healthy at EOF `19,222,528` with zero bytes after it; counts remain `347/0/0/0` for alerts/incidents/notifications/enabled policies. The genuine post-cursor event and downstream effects remain NOT RUN.

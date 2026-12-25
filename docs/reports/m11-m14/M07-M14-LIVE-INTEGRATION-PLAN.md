@@ -1,6 +1,6 @@
 # Kế hoạch tích hợp live M07–M14
 
-**Trạng thái:** M07–M14 chưa nghiệm thu. Cập nhật 2026-12-24 18:19 UTC: Wazuh Manager guest đã chạy sẵn; production/UAT UI/API HTTP 200; production cursor healthy/no-gap tại EOF 19,222,528 và không có byte mới. Agent Windows disconnected; không tạo marker thứ hai, không bật policy toàn cục, không chạy VM lifecycle hoặc đánh dấu acceptance. M03–M06 accepted; M15 chưa bắt đầu.
+**Trạng thái:** M07–M14 chưa nghiệm thu. Cập nhật 2026-12-25 02:29 UTC: owner-run guarded start đã bật đúng `CyberLab-Wazuh`; Manager API hoạt động, nhưng Agent 001 disconnected. Host Agent TCP/1514 ở `SYN_SENT`, guest listen queue `129/128`; root log/status cần sudo tương tác để xác định nguyên nhân trước khi sửa. Production cursor healthy/no-gap tại EOF `19,222,528`, không có byte mới. Không bật policy, không tạo event mới, không chạy VM lifecycle hoặc đánh dấu acceptance. M03–M06 accepted; M15 chưa bắt đầu.
 
 ## Current live status — 2026-12-23 16:00 UTC
 
