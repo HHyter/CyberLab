@@ -1010,3 +1010,4 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 - Preflight read-only xác nhận production `cyberlab/public`, cursor healthy/no-gap ở EOF `8,161,940`, 8.979 alerts, 1 incident, 1 notification; không có bytes sau cursor.
 - CA-verified Manager API trả Agent 001 active; pinned SSH xác nhận Manager 4.14.11-1 và alert SFTP mount read-only.
 - Không tạo marker/policy, không migrate hoặc thay đổi database, Wazuh, network hay VM. Alert tăng thêm chưa được phân loại là FIM.
+- Ghi lại headroom của host: 15,19 GiB RAM nhìn thấy, 2,71 GiB trống, CPU load 43%, D: còn 111,04 GiB. Không khởi động thêm VM Wazuh 5.0 vì thiếu RAM trống theo mức tối thiểu 8 GB.
