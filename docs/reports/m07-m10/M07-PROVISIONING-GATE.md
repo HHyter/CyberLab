@@ -100,3 +100,96 @@ Provider/run-state host sample lúc 2026-12-18 15:14:13 UTC dùng CIM, `Get-Coun
 - Không có Manager API, CA, credentials, SSH host key, restricted reader hoặc alerts file để xác minh live.
 - `M07-006` dry-run cài đặt chưa chạy vì chưa có target OS/version được chọn; không có script cài đặt nào được chạy.
 - Cần chủ dự án nêu target cụ thể và phê duyệt riêng các mục tương ứng trong [OWNER-APPROVAL.md](../../tickets/m07-m10/OWNER-APPROVAL.md). Không gửi password/key vào chat.
+
+## Current Wazuh/guest verification — 2026-12-21 12:51 UTC
+
+- Corrected sizing from archived official Wazuh 4.14 docs: Wazuh Server's Manager component minimum is 2 GiB RAM/2 CPU; recommended is 4 GiB/8 CPU. Its `/var/ossec` volume needs at least 20 GB free before its first start. The all-in-one Quickstart recommendation for 1–25 agents is 8 GiB/4 vCPU/50 GB. The VM's configured 4 GiB/2 vCPU reaches only the Manager minimum, and guest free resources/OS remain unknown.
+- VMware Tools returned an address for the owner-opened VM, withheld from reports. Host TCP checks to ports 22 and 55000 both returned closed. No authentication was attempted; this does not establish guest package state or exclude loopback listeners.
+- The candidate remains Wazuh 4.14.11 for the existing 4.x API/`alerts.json` contract. Manager-only without Filebeat/Indexer is still a hypothesis until a live smoke test. Package checksum/GPG signature verification is **NOT RUN**. No guest service, SSH, firewall, network, package or VM state was changed.
+- Exact next evidence is guest console output for OS release/architecture, RAM, `/` and `/var/ossec` disk space, interfaces, routes, listeners, service/package state, and isolation. Obtain via owner login; then prepare an exact, approval-scoped deployment and rollback packet.
+
+Sources: [Wazuh 4.14 Server requirements](https://documentation.wazuh.com/4.14/installation-guide/wazuh-server/index.html), [Wazuh 4.14 Quickstart](https://documentation.wazuh.com/4.14/quickstart.html), [4.14 Indexer connector](https://documentation.wazuh.com/4.14/user-manual/manager/indexer-integration.html), [4.14 alert management](https://documentation.wazuh.com/4.14/user-manual/manager/alert-management.html).
+
+## Artifact integrity follow-up — 2026-12-21 13:14 UTC
+
+- Official HTTPS HEAD returned 200 for the 4.14.11-1 Ubuntu amd64 Manager/Agent packages and their `.sha512` sidecars. Manager size: 642,427,378 bytes; Agent: 13,673,850 bytes.
+- Both package files were downloaded to `%TEMP%` and their SHA-512 hashes matched the fetched official sidecars (**PASS — published checksum match**). Manager transfer reset after 584,991,892 bytes; `Accept-Ranges: bytes` was present and curl resumed successfully. No package was executed or installed.
+- GPG signature was **NOT RUN** because host `gpg`/`gpgv` tools are absent. Do not claim the same-origin sidecar is an independent signature. No system verifier was installed. Public packages remain in `%TEMP%`, outside Git; host policy rejected the cleanup operation.
+- Guest OS/architecture/resource/routes/isolation and supported no-Filebeat topology remain unverified. Proceed only with guest facts, then exact target-specific rollout/rollback and approval before SSH/API/firewall/service changes.
+
+## Runtime/guest refresh — 2026-12-21 13:45 UTC
+
+- Production app/database parity is currently verified read-only at Alembic `20261221_03`; this does not open the Wazuh provisioning gate. PostgreSQL is Running, app listeners remain loopback-only, and no migration/data write occurred.
+- The owner-opened Ubuntu guest is running, but no guest-side OS, architecture, free RAM/disk, route, listener or isolation evidence has been received. Host free RAM is 3.78 GiB. TCP/22 and TCP/55000 were previously closed; no SSH or API trust has been established.
+- Official package SHA-512 sidecar comparisons PASS. Embedded package GPG signature verification remains NOT RUN because no verifier is available. No install, network change, VM operation or genuine FIM event occurred; the provisioning gate remains BLOCKED.
+
+## Dedicated Manager VM and provenance refresh — 2026-12-21 15:35 UTC
+
+- Owner-selected target changed: do not install on Ubuntu 26.04. A separate Ubuntu Server 24.04.5 amd64 VM named `dedicated Wazuh VM` is prepared with 2 vCPU, 4096 MiB RAM, a growable 60 GB SCSI disk on D:, VMware NAT plus existing VMnet1 host-only, EFI Secure Boot, and no bridged NIC. The VMX/VMDK/ISO are outside the repository. Existing virtual-network configuration was read only.
+- The official Ubuntu 24.04.5 ISO has size 4,080,486,400 bytes. Ubuntu's signed SHA256SUMS verified with the Ubuntu CD Image Automatic Signing Key (2012); the ISO SHA-256 matches the signed manifest.
+- Wazuh package GPG is now **PASS** (this supersedes the prior NOT RUN entry): verified official signing-key fingerprint, verified the Wazuh 4.x APT `InRelease`, matched the exact `wazuh-manager=4.14.11-1` amd64 artifact's size/SHA-256 to signed package metadata, and used `gpgv` on the embedded `_gpgbuilder` plus signed member hashes. No package was installed or executed.
+- Current resources: D: 123.8 GiB free. Free host RAM samples after the ISO transfer were 5.75/5.79/5.79 GiB; latest single sample 5.92 GiB. The prior 6 GiB stable VM launch gate is not met; the new VM remains powered off and VMware running-list is zero. No user process was stopped.
+- Wazuh 4.14 docs list Ubuntu 24.04 and Manager minimum 2 GB/2 CPU; recommended Manager sizing is 4 GB/8 CPU. The 4 GB/2 CPU VM meets minimum only; 20 GiB must remain free on the `/var/ossec` volume before first Manager start. Wazuh 5.0.0 is current overall; 4.14.11 is latest listed 4.x patch. Public OSS maintenance duration is not stated, and commercial support entitlement is contract-dependent.
+- A local-file, no-Indexer Manager plan is documented: install only Manager, skip Filebeat, disable Indexer connector and vulnerability detection before startup. Alert JSON path matches the Collector contract. The live Manager-only no-Indexer startup remains **BLOCKED** until Ubuntu installation and resource/disk validation; the official server page describes Manager + Filebeat as the Wazuh Server and does not provide a separate no-Filebeat SLA profile.
+- Required owner actions are limited to the low-RAM gate, interactive Ubuntu install/account creation, enabling SSH, and reporting sanitized guest OS/architecture/resource/network facts. See [M07-WAZUH-DEDICATED-VM.md](M07-WAZUH-DEDICATED-VM.md). No Manager/Agent, firewall rule, guest config, production DB, existing VM, event, or Git change occurred.
+
+## PCIe fix và installer boot — 2026-12-21 16:04 UTC
+
+- Sửa PCIe root-port/slot mapping riêng trên VM `dedicated Wazuh VM`; Workstation settings và `vmware.log` xác nhận 4096 MB/2 vCPU, NAT + VMnet1. Summary pane còn hiển thị stale 1 GB, nhưng actual VM config/log ghi 4096/4095 MB.
+- Owner đã thử Power on đúng VM; sau 3 mẫu RAM host 4.07/4.06/4.05 GiB theo gate >=4 GiB, VM boot thành công tới Ubuntu Server 24.04.5 installer. Sau boot: 4.84/4.82/4.67 GiB; không VM nào khác chạy. Cổng >=2 GiB low-resource floor vẫn đạt.
+- Installer dừng tại Profile configuration. Chưa ghi Ubuntu vào disk, tạo user, cài Wazuh, bật SSH, đổi firewall/network hoặc tạo alert. Tiếp theo owner nhập credentials ngay trong console, cài lên đúng virtual disk 60 GB mới và chọn OpenSSH; không gửi mật khẩu vào chat.
+- Manager và Agent 4.14.11 artifacts: SHA-512 sidecars trước đó PASS; Manager embedded signature/member hashes PASS; lần này Agent embedded `_gpgbuilder` GPG PASS với official fingerprint và ba member digest/size. Không cài package.
+- Candidate 4.14.11 stable 4.x theo release notes; 4.14.12 còn RC2 và 5.0.0 là dòng latest overall. Giữ 4.14.11 do Collector 4.x interface, với live no-Indexer smoke-test bắt buộc. Manager 2 GiB/2 CPU min, 4 GiB/8 CPU recommended, `/var/ossec` cần >=20 GiB free trước first start.
+- Guest facts, SSH identity, Wazuh service/Collector/alert, VM lifecycle và owner acceptance vẫn BLOCKED/NOT RUN như từng tiêu chí; không migration hoặc production DB write.
+## Low-resource follow-up sau installer init — 2026-12-21 16:06 UTC
+
+- Ba mẫu RAM host sau khi Ubuntu installer init xong: 2.14/2.14/2.14 GiB; một mẫu gần nhất 2.27 GiB. Vẫn trên 2 GiB floor nhưng chỉ còn headroom nhỏ. Không chạy build/test nặng hoặc Manager install; không dừng process của owner.
+- `dedicated Wazuh VM` là VM duy nhất chạy. VMware giữ `vmem` 4.00 GiB; VMDK mới vẫn khoảng 0.01 GiB, tức chưa có Ubuntu disk install. D: hiện trống 116.39 GiB. Installer đứng chờ owner ở Profile configuration.
+- Giữ VM nguyên trạng cho owner hoàn tất credential/storage/OpenSSH bước. Nếu RAM xuống dưới 2 GiB, hoãn workload mới và đánh giá suspend/shutdown an toàn của đúng VM này trước khi làm tiếp.
+
+
+## Wazuh package placement constraint — 2026-12-21 16:08 UTC
+
+- Static inspection of the signed 4.14.11-1 DEB control metadata: `wazuh-manager` depends on `libc6 (>= 2.7), lsb-release, debconf, adduser` and **Conflicts: wazuh-agent**; `wazuh-agent` depends on those plus `procps` and **Conflicts: wazuh-manager**. The two packages cannot coexist on one OS instance.
+- Keep the dedicated `dedicated Wazuh VM` guest Manager-only for Collector. M08 requires a separate supported agent endpoint; no current VM is inferred suitable from its inventory label. `Metasploitable2` remains excluded, and no other VM/host package was changed.
+- No Agent target is selected yet. Before install, verify that target's exact OS/architecture and isolation, decide its host-only path to Manager, and approve only the required 1514/1515 exposure and enrollment changes. Do not install an Agent on the Manager guest.
+- This is control-metadata inspection only; no package install, apt dependency resolution, network/firewall change, DB write, or VM action was performed during this check.
+
+## Current provisioning checkpoint — 2026-12-22 04:42 UTC
+
+- **PASS:** dedicated Ubuntu Server 24.04.5 guest and Wazuh Manager 4.14.11 now pass the host-initiated CA-verified API read and pinned read-only SFTP metadata smoke. Agent `000` is active as the 4.14 manager's built-in local self-monitor.
+- The guest uses NAT plus VMnet1 and has no bridged NIC. NAT egress remains available; the checked configuration is not described as full egress-isolated.
+- **BLOCKED:** Windows Agent installation needs Windows elevation; Manager ports 1514/1515 remain closed. No external Agent enrollment or FIM event is claimed.
+- Collector is configured locally but disabled. Keep it disabled until the owner approves the exact FIM file operation and production ingestion check. Production head verification is PASS at `20261221_03`; no migration/write was run.
+- Current safe independent work is complete. M07 owner acceptance remains pending.
+
+### Authenticated read-only guest refinement — 2026-12-22 04:49 UTC
+
+- Pinned SSH key-only reads succeed. Guest reports 3.20 GB RAM available and 46.48 GB root free after Manager installation.
+- Manager and gateway service units are active; 1514/55000 bind VMnet1 and 55001 is loopback. No 1515 listener. Latest UFW read needs sudo authentication.
+- This removes the earlier non-privileged SSH blocker; it does not authorize firewall edits, enrollment, FIM writes or Collector production ingestion.
+
+### Host-only port reachability — 2026-12-22 04:54 UTC
+
+- TCP-only probes: 22 and 55000 reachable; 1514 and 1515 no response; 55001 no response from host as expected for loopback bind. No data payload was sent.
+- Manager FIM config is unreadable to the non-privileged SSH user. FIM configuration remains NOT RUN; no endpoint install or alert generation followed.
+
+## Official Wazuh release and compatibility recheck — 2026-12-22 06:06 UTC
+
+- Upstream release notes now list Wazuh 4.14.12 (released 2026-12-21) and Wazuh 5.0.0 (released 2026-12-15). The dedicated guest remains on the owner-selected and previously package-signature-verified 4.14.11-1 build. Therefore 4.14.11 is not the newest 4.x patch anymore. The checked public release notes do not state a community EOL date; commercial support remains contract-dependent, so do not claim an expiry or support entitlement that the sources do not establish.
+- Upstream documentation is internally out of sync: the dedicated 4.14.12 release page and 4.14 package table show 4.14.12, while the main 4.x release index still lists only through 4.14.11. Treat 4.14.12 as an available newer patch, but do not claim the release index itself confirms it. Public support terms apply to paid subscriptions and define N/N-1 product scope; the local deployment's entitlement cannot be inferred without its contract.
+- The official 4.14 package list includes 4.14.12 manager and agent packages for supported Ubuntu amd64 targets. Its 4.14.12 release notes include security hardening, including masking integration credentials in logs and changes to API privilege handling. The 4.14.12 package signature/digest and CyberLab Collector compatibility have **NOT RUN**; the patch has not been installed.
+- Wazuh 5.0 is a new architecture and is not an in-place patch over this deployment. Its manager sends data to the Wazuh indexer, changes paths/ruleset and removes built-in agent `000`; its documented manager minimum is 8 GB RAM and 4 CPU cores. This guest is 4 GB/2 vCPU and the approved Manager-only plan excludes Indexer, so 5.0 is not a compatible immediate replacement. A 5.x move requires a separate resource/topology and CyberLab adapter decision.
+- Keep the tested, approved 4.14.11 build in service for this goal. Optional 4.14.12 upgrade is intentionally deferred because the selected candidate was 4.14.11 and the owner directed that latest-version upgrade is not required; do not infer 4.14.11 is current/latest. If upgraded later, verify the exact package signature, backup the Manager configuration, run targeted API/SFTP/Collector regression, then perform a controlled package upgrade with rollback evidence.
+- Sources: [4.14.12 release notes](https://documentation.wazuh.com/current/release-notes/release-4-14-12.html), [4.x release list](https://documentation.wazuh.com/current/release-notes/index-4x.html), [5.0 release notes](https://documentation.wazuh.com/current/release-notes/release-5-0-0.html), [5.0 Manager requirements](https://documentation.wazuh.com/current/installation-guide/wazuh-manager/index.html), [4.14 package list](https://documentation.wazuh.com/4.14/installation-guide/packages-list.html), [Wazuh support terms](https://wazuh.com/legal-resources/support-terms/).
+
+### Latest guest/network verification — 2026-12-22 06:18 UTC
+
+- Pinned SSH read-only verification confirms the Manager guest remains Ubuntu Server 24.04.5 amd64 with 2 vCPU/4 GiB RAM, about 3.02 GiB available memory, 46.46 GB free on `/var/ossec`, and active Wazuh Manager 4.14.11-1/API gateway.
+- UFW is active: inbound default deny, outbound allow. Only TCP/22 and TCP/55000 from the Windows VMnet1 host are allowed. Host probes confirm those two host-only paths work; VMnet8/NAT ingress to them is denied. TCP/1514 is bound on VMnet1 but filtered; TCP/1515 has no listener.
+- Guest default routing still uses NAT; no full egress-isolation claim is made. No firewall or service change was needed or performed. The separate Windows Agent still requires elevated install and a specifically scoped enrollment/transport gate.
+## Runtime state refresh — 2026-12-22 15:27 UTC
+
+- `dedicated Wazuh VM` đang chạy một instance; Manager 4.14.11-1 và gateway active. SSH key-only với pinned host key pass. Guest root volume/`/var/ossec` có khoảng 46.4 GB trống.
+- Firewall hiện chưa cho host tới 1514; 1515 không listen. Port 55000 cho gateway hoạt động; internal 55001 loopback. `sudo -n` fail do cần owner authentication; không có guest firewall/listener change.
+- Host Agent chưa cài vì shell không elevated. Đã verify MSI signature tại staging ngoài repo; package chưa execute. Việc tiếp tục đòi hỏi duyệt collection scope và quyền Admin/sudo.

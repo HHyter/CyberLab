@@ -1,5 +1,12 @@
 # Recovery log — M07–M10
 
+## Wazuh guest returned to service — 2026-12-23 16:00 UTC
+
+- Current read-only state shows `VMAuthdService=Running`, the exact dedicated guest running, strict pinned SSH working and Wazuh Manager service active. Current CA-verified API confirms the Windows Agent active.
+- The earlier unprivileged start failure is superseded by this state; no additional recovery or VMX/suspend-file cleanup was performed by the agent.
+- `alerts.json` is not yet created; the SFTP metadata-only check transferred no payload. Production Collector remains disabled; no event or database write occurred.
+- NAT remains the guest default route. Effective UFW rules still need an interactive owner sudo read; no firewall change was applied.
+
 | ID | Ticket | Symptom | Root cause | Safe fix | Verification | Residual risk |
 |---|---|---|---|---|---|---|
 | R-01 | M08/M10 tests | PostgreSQL suite had a false assertion that a module-scoped isolated schema was empty before later integration steps. | Shared test fixture intentionally retains records between functions in the same module. | Assert the exact viewer response allowlist regardless of existing isolated incidents; use unique external agent IDs. | Backend PostgreSQL full suite later passed; viewer list/detail RBAC regression asserts safe keys and 403 detail. | None for product; live viewer UAT remains blocked. |
@@ -17,5 +24,89 @@
 | R-14 | Read-only VMware inventory diagnostic | First PowerShell inventory formatting command failed with a parser error before reading or changing a VM. | PowerShell rejected piping directly from the `foreach` statement block in that form; the diagnostic output shaping was syntactically invalid. | Assigned the read-only inventory results to an array, then formatted the array. Retrieved three registered VMware VMX configurations and filtered network/resource metadata; no VM power or configuration operation was issued. | No host/VM state change; latest VMware running list still empty. |
 | R-12 | M09 alert filter PostgreSQL test isolation | First full test run found extra matching alerts in a severity-only assertion. | The module-scoped PostgreSQL fixture intentionally retains rows created by earlier tests in the same isolated schema. | Scoped exact-result assertions with a newly created unique agent ID while still testing each filter and combined predicates. | Targeted regression passed; full PostgreSQL suite passed with 144 tests and 13 subtests. No query or write targeted the application database. | No product defect; test schema lifetime remains module-scoped by design. |
 | R-15 | M04 VirtualBox startup diagnostic | Owner reported a VirtualBox RPC_S_SERVER_UNAVAILABLE popup when opening Kali. Current read-only host checks showed VBoxSDS Running and VBoxSVC present; current VBoxSVC log had no matching RPC code and no recent matching Windows Application error. | The historical error was not present in the current host logs; a direct VBoxManage GUI start succeeded (exit 0). The guest did not act on an ACPI power-button request after about 60 seconds, so guest-side shutdown capability remains unknown. | No missing service required installation. To preserve the running session and release host RAM without hard-off, VBoxManage savestate completed successfully. Final state is saved, not poweroff; the VM will resume on next start. No guest credentials, VM configuration, NIC, database or application data were changed. | Read-only state query confirmed VMState=saved, running list=0, VBoxSDS Running, free RAM 6.94 GiB. See TV-41/TV-42. | CyberLab app Start job/API was not invoked; the prior popup was not reproduced through host CLI. The saved session should be resumed and shut down from Kali if a cold poweroff is needed; do not discard the saved state. |
+| R-16 | M07 dedicated VM preparation | A first PowerShell target-absence guard used an invalid `Test-Path -LiteralPath ... -or ...` invocation and emitted a binding error. | PowerShell treats `-or` as an expression operator; it cannot be passed as another argument inside `Test-Path`. Preflight had already verified the new target directory did not exist; no prior VM artifacts could be overwritten. | Rechecked the resulting VMX/VMDK files, exact settings, and ISO hash; subsequent checks use `(Test-Path A) -or (Test-Path B)` with terminating errors. | VMware disk creation reported success; VMX inspection confirms 2 vCPU/4096 MiB, growable 60 GB disk creation, NAT + VMnet1, no bridged NIC. ISO signed manifest/hash PASS. VM remains off. | VMware has not parsed/booted the new VM yet because the 6 GiB stable host RAM gate is unmet. |
+| R-17 | M07 local SSH key protection | PowerShell `Set-Acl` failed with `SeSecurityPrivilege` while attempting to assign the current owner; the command did not alter the key ACL. | `Set-Acl` tried to write owner metadata even though the target is already owned by the current account. | Kept the existing owner and changed only the DACL on the exact CyberLab management key with `icacls`: inheritance removed and allow entries limited to the current account and SYSTEM. Updated `Protect-PrivateKeyAcl` to use `icacls`, remove unexpected allow principals, and verify the final ACL. | `Get-Acl` confirms protected DACL with only current account/SYSTEM; invoking the production helper on that same file passed. The key pair still parses and matches; 20 Wazuh tests pass. | The guest has not authorized the public key; no SSH login or guest change occurred. |
 
-R-01–R-14 describe isolated software/test/diagnostic issues. Subsequent owner-authorized VM checks changed temporary runtime state only: Ubuntu was soft-stopped; Kali was saved after the guest ignored ACPI. No real database, VM configuration, guest file, network, credential or service installation was changed.
+R-01–R-14 describe isolated software/test/diagnostic issues. Subsequent owner-authorized VM checks changed temporary runtime state only: Ubuntu was soft-stopped; Kali was saved after the guest ignored ACPI. R-17 changed only the DACL on one dedicated local private-key file. No real database, guest file, network or service installation was changed in R-17.
+
+### R-18 — PowerShell 5.1 SSH key preflight
+
+- **Failure:** the local no-apply provisioner failed at `ssh-keygen -y -P ''`; PowerShell 5.1 native argument handling did not preserve the empty passphrase argument and `ssh-keygen` reported too many arguments.
+- **Fix:** switched the key derivation call to `System.Diagnostics.ProcessStartInfo` with explicit `-P ""`, closed stdin, and a 10-second timeout. This prevents a passphrase prompt and keeps the public-key comparison in memory.
+- **Verification:** the full provisioner no-apply preflight returned `LOCAL_PREFLIGHT_PASS`; the Wazuh suite passed 20/20, PowerShell/Bash/Python syntax checks and Git diff checks passed. A separate host-key-pinned `BatchMode=yes` SSH test was denied because the guest has not authorized the key.
+- **Scope:** no guest command authenticated, and no package/service/firewall/database/VM/Git changes occurred. Live setup remains blocked at interactive SSH password bootstrap and sudo authentication.
+
+### R-19 — Windows key-generation argument and ssh-keygen mode correction
+
+- **Failure:** the first `ProcessStartInfo` repair exposed a second issue: `ssh-keygen -y` does not accept `-P`; the process failed before guest authentication. The prior PS5.1 key-generation call also lost its empty `-N` argument.
+- **Fix:** route both Ed25519 generation (`-N ""`) and public-key derivation (`-y -f`) through the bounded process helper. Redirected stdin is closed, so a passphrase-protected key fails closed instead of prompting.
+- **Verification:** no-apply local preflight and 20 Wazuh tests passed after the change. The failed apply attempt did create only the dedicated local Collector key pair; it did not contact/authenticate to the guest. The key ACL and key-pair verification must pass before any SSH password prompt.
+
+### R-20 — Collector key comment comparison
+
+- **Failure:** the key generator correctly embedded the configured comment, and `ssh-keygen -y` correctly returned it; the provisioner stripped the comment from only one side of the pair comparison.
+- **Fix:** compare the derived public key and stored `.pub` line exactly, matching the management-key check.
+- **Verification:** read-only comparison confirmed the existing pair matches exactly. The private-key DACL was observed but still needs the production ACL helper to remove any broad allow entries before use.
+
+### R-21 — PowerShell SSH option-array expression
+
+- **Failure:** the apply path reached OpenSSH, which rejected `UserKnownHostsFile=` as an empty value. PowerShell split the concatenation inside an array literal into separate elements.
+- **Fix:** parenthesized the concatenated value in both SSH option arrays and added a regression assertion for both occurrences.
+- **Verification:** `ssh -G` against the exact constructed option array confirmed the full pinned known-hosts path is parsed. This was a no-connect configuration check; retrying the installer is still pending.
+
+### R-22 — Guest bootstrap argument contract
+
+- **Failure:** SSH authentication and file transfer succeeded, then the guest script rejected its argument count before package installation.
+- **Root cause:** PowerShell builds `bash <script> <package> ... <user> <collector-key>`: the script path is argv[0], leaving nine script arguments. The guest guard incorrectly required ten and read the last key from `${10}`.
+- **Fix:** align the guard and SFTP key lookup to nine arguments and add a regression assertion for the contract.
+- **Impact:** the guest script stopped before setting cleanup traps or changing package/firewall/service state. The private transfer directory may remain in `/tmp`; inspect its exact generated name and remove only the validated task-created directory before retrying.
+
+- Before retry, removed the single verified task-created staging directory: exact 32-hex generated path; expected five files only; package digest matched the reviewed artifact; a guard then removed only that directory. No other `/tmp` path was touched.
+- Adjusted SSH bootstrap authentication order to use the already authorized pinned key first and request a password only if needed. This makes retries idempotent and avoids a second credential prompt after a successful initial bootstrap.
+
+## Collector live smoke and adapter recovery — 2026-12-22 04:42 UTC
+
+- **Issue:** OpenSSH SFTP v3 does not supply `st_ino`/`st_dev` to Paramiko, so file-generation detection could not safely distinguish append from rotation.
+- **Fix:** derive generation from a bounded SHA-256 of the first complete immutable alert line; use a pending sentinel until a first line is complete. The adapter still skips historical contents on first attach and only returns bounded new payload after a checkpoint.
+- **Additional hardening:** use a CA-loaded `SSLContext` with TLS 1.2 minimum; correct collector enable flag; enforce exact read-only API role set; do not rotate a pre-existing identity's password on retry; log gateway upstream exception class without response body.
+- **Verification:** tests assert generation remains stable after append, changes for a rotated source, and existing policy cases remain covered. Backend 58/58, helper 28/28, Ruff and Python compile PASS. Live API/SFTP read-only smoke PASS with zero payload.
+- No database, service, firewall, VM or production collector-worker mutation occurred.
+
+## Guest SSH/listener verification — 2026-12-22 04:49 UTC
+
+- The first key-only SSH check used the literal IP for `known_hosts`; the verified host entry is stored under alias `cyberlab-wazuh`. A single retry with `HostKeyAlias=cyberlab-wazuh` passed host-key verification and authentication. No password was tried.
+- A service check initially queried a guessed gateway unit name. Read-only enumeration identified `cyberlab-wazuh-api-gateway.service` as active; the already-working 55000 listener/API needed no restart.
+- Guest RAM/disk/listener facts were read without writes. Noninteractive UFW query could not authenticate, so no firewall policy or rule was changed.
+
+## Host query correction and privileged firewall read — 2026-12-22 06:18 UTC
+
+- One read-only VMware guest-IP query started with a stale VMX path; `vmrun list` exposed the registered VM path and the corrected `getGuestIPAddress` query succeeded. An unsupported `getGuestProperty` subcommand was dropped. No VM power/config command was issued.
+- The SSH key's host entry is intentionally keyed by `cyberlab-wazuh`, not the literal address. A strict key-only probe first rejected the literal-address lookup, then passed with the configured `HostKeyAlias`; no host-key check was disabled.
+- An owner-provided sudo prompt enabled a read-only `ufw status verbose`/`ufw show added`. UFW is active with default-deny inbound and only host-only TCP/22 and TCP/55000 allows. No firewall rule or service changed.
+## Browser login và VMware lock recovery — 2026-12-22 15:27 UTC
+
+- **Browser defect:** login API và profile trả 200 nhưng route resolver giữ `/login`. Root cause là `/login` được phép như app path; sửa post-login resolver về `/dashboard` và giữ deep link được allowlist. Bổ sung generation guard để late `/auth/me` 401 không hủy session mới. Frontend tests 62/62, lint/typecheck/build pass.
+- **VMware dialog:** Workstation UI cố mở lại VMX đang được headless `vmrun` giữ exclusive lock. Không có dấu hiệu hỏng VM; Wazuh Manager và API gateway đều active. Không xóa lock, không force-kill VMX, không start duplicate. Giữ instance để bảo toàn Manager.
+
+## Windows Agent route diagnostic recovery — 2026-12-22 16:54 UTC
+
+- **Failure:** the elevated install attempt stopped before MSI execution while looking up the selected route source with `Get-NetIPAddress -IPAddress`. On this Windows host, `Test-NetConnection -DiagnoseRouting` returns `SelectedSourceAddress` as a `Microsoft.Management.Infrastructure.CimInstance`; its string conversion is `MSFT_NetIPAddress (...)`, not an IPv4 literal.
+- **Fix:** route validation now reads `OutgoingInterfaceIndex`, verifies the route alias and adapter are VMware VMnet1, enumerates assigned IPv4 addresses, and matches the CIM `IPAddress` property without using it as a CIM filter value.
+- **Verification:** live read-only helper resolves the assigned source address on interface 17 (`VMware Network Adapter VMnet1`); TCP/1514 and TCP/1515 probes pass; `WazuhSvc` is still absent, proving the previous attempt stopped before MSI. PowerShell regression/parser checks and `git diff --check` pass.
+- **Certificate:** the previous attempt passed exact SHA-256, self-issued, validity and `CA:TRUE` checks before reaching the route lookup. Only the public certificate was staged; no credentials or private keys were transferred.
+- **Next gate:** rerun the owner-approved elevated wrapper with the exact command in `docs/reports/m11-m14/OWNER-UAT.md`. Agent heartbeat, production Collector enablement, and production event are not yet verified.
+
+## Windows Agent stopped-service recovery — 2026-12-23 04:54 UTC
+
+- The owner-reported wrapper installed/configured the approved Wazuh 4.14.11 Agent but reported no connected state after 90 seconds. A fresh non-elevated read confirms `WazuhSvc=Stopped`, exit code 0, no state file and empty `client.keys`. No new service start or MSI run was attempted.
+- Root cause cannot be inferred from service status. `ossec.log` is present but ACL-protected, and `ossec.conf` is likewise unreadable by the current process. No matching System/Application event was found in the inspected four-hour window.
+- Recovery guard defect fixed: an existing file differing from the MSI baseline is now eligible only if the full approved-scope validator accepts it. Config drift still rejects. Failure output now includes a bounded redacted log summary and exits the poll early on a stopped service.
+- `scripts/tests/test_wazuh_windows_agent_config.ps1` PASS; PowerShell parser checks for the installer and helper PASS. This is isolated code verification, not evidence of a live Agent start.
+- **Next step:** owner runs the sanitized read-only diagnostic in `docs/reports/m11-m14/OWNER-UAT.md` in elevated PowerShell; inspect output before another service attempt. Keep MSI installed; do not reinstall or create a FIM event yet.
+# Recovery — approved Wazuh guest start requires elevation — 2026-12-23 15:45 UTC
+
+- Read-only host state: `VMAuthdService=Stopped`, `vmrun list` reports zero running VMs, and strict pinned SSH times out. The exact approved VMX exists at `<VM_STORAGE_ROOT>\dedicated Wazuh VM\dedicated Wazuh VM.vmx`.
+- A single `vmrun -T ws start ... nogui` attempt returned `Unknown error`. No retry was made. The `.vmss` suspend state was left intact. Starting `VMAuthdService` from the non-elevated process was denied before changing service or VM state.
+- Follow-up read-only inspection found no guest `vmware-vmx.exe`, no `.lck` entries, and unchanged VMX/VMSS timestamps. No stale-lock cleanup is indicated.
+- Root cause for the start failure is host service access/elevation; no evidence indicates a broken VM configuration. The owner explicitly instructed skipping RAM measurement.
+- Next safe procedure: owner runs the exact service/VM start block in Administrator PowerShell; then recheck `vmrun list`, pinned SSH, Manager/API and Windows Agent heartbeat. Do not remove lock/suspend files or edit VMX settings.

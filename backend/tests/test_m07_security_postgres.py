@@ -34,7 +34,14 @@ from app.core.config import load_dotenv
 from app.core.security import hash_password, hash_session_token
 from app.database.engine import create_engine_for_url
 from app.events.notifications import MAX_CONNECTIONS_PER_USER, NotificationHub, notification_hub
-from app.integrations.wazuh import AgentObservation, SourceRead, WazuhSettings, WazuhSourceError, parse_json_lines
+from app.integrations.wazuh import (
+    MISSING_ALERT_SOURCE_GENERATION,
+    AgentObservation,
+    SourceRead,
+    WazuhSettings,
+    WazuhSourceError,
+    parse_json_lines,
+)
 from app.main import create_app
 from app.models.identity import AuditLog, AuthSession, Role, User
 from app.models.inventory import Asset, Hypervisor, VirtualMachine, VMJob
@@ -61,13 +68,15 @@ from app.services.security import (
     add_incident_comment,
     create_incident,
     create_policy,
+    initialize_checkpoint_skipping_existing_history,
     link_alert,
     persist_collector_batch,
     persist_initial_checkpoint,
     sync_agents,
     transition_incident,
 )
-from app.workers.security_collector import SecurityCollectorWorker
+from app.tools.wazuh_cursor import acquire_collector_lock, release_collector_lock
+from app.workers.security_collector import ADVISORY_LOCK_KEY, SecurityCollectorWorker
 
 load_dotenv()
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "").strip()
@@ -80,6 +89,28 @@ if TEST_URL.database != "cyberlab_test" or MIGRATION_URL.database != "cyberlab_t
     pytest.fail("M07 automated tests may only connect to the dedicated cyberlab_test database.")
 if TEST_URL.username == MIGRATION_URL.username:
     pytest.fail("M07 tests require separate runtime and migration database roles.")
+
+
+@pytest.fixture(autouse=True)
+def isolate_external_wazuh_configuration(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep PostgreSQL API tests independent from the operator's live .env."""
+    for name in (
+        "WAZUH_MANAGER_KEY",
+        "WAZUH_VERSION_LINE",
+        "WAZUH_API_URL",
+        "WAZUH_API_USER",
+        "WAZUH_API_PASSWORD",
+        "WAZUH_API_CA_BUNDLE",
+        "WAZUH_SSH_HOST",
+        "WAZUH_SSH_PORT",
+        "WAZUH_SSH_USER",
+        "WAZUH_SSH_KEY_FILE",
+        "WAZUH_SSH_KNOWN_HOSTS",
+        "WAZUH_ALERTS_FILE",
+        "WAZUH_POLL_SECONDS",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("CYBERLAB_SECURITY_COLLECTOR_ENABLED", "false")
 
 
 @dataclass
@@ -748,6 +779,35 @@ def test_collector_batch_deduplicates_atomically_and_quarantines_bad_lines(m07_e
         assert not hasattr(quarantined, "raw_payload")
         assert session.scalar(select(func.count()).select_from(SecurityAlert).where(SecurityAlert.manager_key == manager_key)) == 1
 
+    nul_start = malformed.next_offset
+    nul_tail = parse_json_lines(b"\x00" * 3_835, start_offset=nul_start)
+    with m07_environment.factory() as session:
+        result = persist_collector_batch(
+            session,
+            manager_key=manager_key,
+            expected_generation=source_generation,
+            expected_offset=nul_start,
+            source_generation=source_generation,
+            file_size=nul_tail.next_offset,
+            parse_result=nul_tail,
+            gap_detected=False,
+        )
+        assert result == {"alerts": 0, "quarantined": 1, "incidents": 0}
+        nul_quarantine = session.scalar(
+            select(SecurityQuarantine).where(
+                SecurityQuarantine.manager_key == manager_key,
+                SecurityQuarantine.reason == "nul_byte_in_record",
+            )
+        )
+        assert nul_quarantine is not None
+        assert (nul_quarantine.offset_start, nul_quarantine.offset_end) == (nul_start, nul_start + 3_835)
+        checkpoint = session.get(SecurityCheckpoint, manager_key)
+        assert checkpoint is not None and checkpoint.byte_offset == nul_start + 3_835
+        assert checkpoint.pending_line_bytes == 0 and checkpoint.pending_line_start is None
+        assert session.scalar(
+            select(func.count()).select_from(SecurityAlert).where(SecurityAlert.manager_key == manager_key)
+        ) == 1
+
 
 def test_collector_transaction_rolls_back_alert_and_cursor_together(m07_environment: M07Environment) -> None:
     manager_key = f"test-rollback-{uuid4().hex[:8]}"
@@ -852,6 +912,165 @@ def test_collector_records_source_failure_before_first_success_and_recovers_chec
         assert checkpoint.source_status == "healthy"
         assert checkpoint.error_code is None
         assert checkpoint.initial_history_skipped is True
+
+
+def test_operator_cursor_baseline_skips_existing_history_only_from_missing_sentinel(
+    m07_environment: M07Environment,
+) -> None:
+    manager_key = f"cursor-baseline-{uuid4().hex[:8]}"
+    generation = "sftp-v3:first-line-sha256:" + "a" * 64
+    file_size = 6_000_000
+    with m07_environment.factory() as session:
+        session.add(
+            SecurityCheckpoint(
+                manager_key=manager_key,
+                source_generation=MISSING_ALERT_SOURCE_GENERATION,
+                byte_offset=0,
+                observed_file_size=0,
+                source_status="healthy",
+            )
+        )
+        session.commit()
+        assert initialize_checkpoint_skipping_existing_history(
+            session, manager_key=manager_key, source_generation=generation, file_size=file_size
+        )
+
+    with m07_environment.factory() as session:
+        checkpoint = session.get(SecurityCheckpoint, manager_key)
+        assert checkpoint is not None
+        assert checkpoint.source_generation == generation
+        assert checkpoint.byte_offset == file_size
+        assert checkpoint.observed_file_size == file_size
+        assert checkpoint.initial_history_skipped is True
+        assert checkpoint.gap_detected is False
+        assert not initialize_checkpoint_skipping_existing_history(
+            session, manager_key=manager_key, source_generation=generation, file_size=file_size
+        )
+
+
+def test_operator_cursor_baseline_recovers_degraded_missing_source_checkpoint(
+    m07_environment: M07Environment,
+) -> None:
+    manager_key = f"cursor-unavailable-{uuid4().hex[:8]}"
+    generation = "sftp-v3:first-line-sha256:" + "d" * 64
+    file_size = 2_641_640
+    with m07_environment.factory() as session:
+        session.add(
+            SecurityCheckpoint(
+                manager_key=manager_key,
+                source_generation=MISSING_ALERT_SOURCE_GENERATION,
+                byte_offset=0,
+                observed_file_size=0,
+                source_status="degraded",
+                error_code="source_unavailable",
+            )
+        )
+        session.commit()
+        assert initialize_checkpoint_skipping_existing_history(
+            session, manager_key=manager_key, source_generation=generation, file_size=file_size
+        )
+
+    with m07_environment.factory() as session:
+        checkpoint = session.get(SecurityCheckpoint, manager_key)
+        assert checkpoint is not None
+        assert checkpoint.source_generation == generation
+        assert checkpoint.byte_offset == file_size
+        assert checkpoint.observed_file_size == file_size
+        assert checkpoint.source_status == "healthy"
+        assert checkpoint.error_code is None
+        assert checkpoint.initial_history_skipped is True
+
+
+@pytest.mark.parametrize(
+    ("source_status", "error_code"),
+    [("degraded", "authentication_failed"), ("healthy", "source_unavailable"), ("unknown", None)],
+)
+def test_operator_cursor_baseline_rejects_other_checkpoint_health_states(
+    m07_environment: M07Environment,
+    source_status: str,
+    error_code: str | None,
+) -> None:
+    manager_key = f"cursor-reject-state-{uuid4().hex[:8]}"
+    with m07_environment.factory() as session:
+        session.add(
+            SecurityCheckpoint(
+                manager_key=manager_key,
+                source_generation=MISSING_ALERT_SOURCE_GENERATION,
+                byte_offset=0,
+                observed_file_size=0,
+                source_status=source_status,
+                error_code=error_code,
+            )
+        )
+        session.commit()
+        assert not initialize_checkpoint_skipping_existing_history(
+            session,
+            manager_key=manager_key,
+            source_generation="sftp-v3:first-line-sha256:" + "e" * 64,
+            file_size=2_641_640,
+        )
+
+    with m07_environment.factory() as session:
+        checkpoint = session.get(SecurityCheckpoint, manager_key)
+        assert checkpoint is not None
+        assert checkpoint.source_generation == MISSING_ALERT_SOURCE_GENERATION
+        assert checkpoint.byte_offset == 0
+        assert checkpoint.error_code == error_code
+
+
+def test_operator_cursor_baseline_refuses_existing_quarantine(
+    m07_environment: M07Environment,
+) -> None:
+    manager_key = f"cursor-baseline-quarantine-{uuid4().hex[:8]}"
+    with m07_environment.factory() as session:
+        session.add(
+            SecurityCheckpoint(
+                manager_key=manager_key,
+                source_generation=MISSING_ALERT_SOURCE_GENERATION,
+                byte_offset=0,
+                observed_file_size=0,
+                source_status="healthy",
+            )
+        )
+        session.add(
+            SecurityQuarantine(
+                manager_key=manager_key,
+                source_generation="fixture-generation",
+                offset_start=0,
+                offset_end=12,
+                digest_sha256="b" * 64,
+                reason="invalid_json",
+            )
+        )
+        session.commit()
+        assert not initialize_checkpoint_skipping_existing_history(
+            session,
+            manager_key=manager_key,
+            source_generation="sftp-v3:first-line-sha256:" + "c" * 64,
+            file_size=12,
+        )
+
+    with m07_environment.factory() as session:
+        checkpoint = session.get(SecurityCheckpoint, manager_key)
+        assert checkpoint is not None
+        assert checkpoint.source_generation == MISSING_ALERT_SOURCE_GENERATION
+        assert checkpoint.byte_offset == 0
+
+
+def test_operator_cursor_baseline_uses_collector_singleton_lock(m07_environment: M07Environment) -> None:
+    owner = m07_environment.runtime_engine.connect()
+    assert owner.execute(text("SELECT pg_try_advisory_lock(:lock_key)"), {"lock_key": ADVISORY_LOCK_KEY}).scalar_one() is True
+    owner.commit()
+    try:
+        assert acquire_collector_lock(m07_environment.runtime_engine) is None
+    finally:
+        owner.execute(text("SELECT pg_advisory_unlock(:lock_key)"), {"lock_key": ADVISORY_LOCK_KEY})
+        owner.commit()
+        owner.close()
+
+    acquired = acquire_collector_lock(m07_environment.runtime_engine)
+    assert acquired is not None
+    release_collector_lock(acquired)
 
 
 def test_collector_advisory_lock_allows_only_one_worker_instance(m07_environment: M07Environment) -> None:

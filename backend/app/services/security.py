@@ -12,7 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..events.notifications import notification_hub
-from ..integrations.wazuh import AgentObservation, ParseResult, normalize_alert
+from ..integrations.wazuh import MISSING_ALERT_SOURCE_GENERATION, AgentObservation, ParseResult, normalize_alert
 from ..models.identity import Role, User
 from ..models.security import (
     Incident,
@@ -483,6 +483,113 @@ def persist_initial_checkpoint(db: Session, manager_key: str, source_generation:
         db.rollback()
         return False
     return True
+
+
+def initialize_checkpoint_skipping_existing_history(
+    db: Session,
+    *,
+    manager_key: str,
+    source_generation: str,
+    file_size: int,
+) -> bool:
+    """Anchor a missing-source sentinel at EOF without importing old alerts.
+
+    This is an explicit one-time operational action. It only replaces the exact
+    zero-offset missing-file sentinel, and only while no alert or quarantine
+    has been persisted for the manager. The caller must obtain the source
+    generation and EOF using the pinned, read-only SFTP source.
+    """
+    generation_prefix = "sftp-v3:first-line-sha256:"
+    digest = source_generation.removeprefix(generation_prefix)
+    if (
+        not manager_key
+        or file_size <= 0
+        or not source_generation.startswith(generation_prefix)
+        or len(digest) != 64
+        or any(character not in "0123456789abcdef" for character in digest)
+    ):
+        return False
+
+    checkpoint = db.scalar(
+        select(SecurityCheckpoint)
+        .where(SecurityCheckpoint.manager_key == manager_key)
+        .with_for_update()
+    )
+    if checkpoint is None:
+        return False
+    if not is_empty_missing_source_checkpoint(
+        source_generation=checkpoint.source_generation,
+        byte_offset=checkpoint.byte_offset,
+        observed_file_size=checkpoint.observed_file_size,
+        source_status=checkpoint.source_status,
+        error_code=checkpoint.error_code,
+        gap_detected=checkpoint.gap_detected,
+        initial_history_skipped=checkpoint.initial_history_skipped,
+        discard_until_newline=checkpoint.discard_until_newline,
+        pending_line_start=checkpoint.pending_line_start,
+        pending_line_bytes=checkpoint.pending_line_bytes,
+        pending_line_digest=checkpoint.pending_line_digest,
+    ):
+        return False
+    existing_alert = db.scalar(
+        select(SecurityAlert.id).where(SecurityAlert.manager_key == manager_key).limit(1)
+    )
+    existing_quarantine = db.scalar(
+        select(SecurityQuarantine.id).where(SecurityQuarantine.manager_key == manager_key).limit(1)
+    )
+    if existing_alert is not None or existing_quarantine is not None:
+        return False
+
+    checkpoint.source_generation = source_generation
+    checkpoint.byte_offset = file_size
+    checkpoint.observed_file_size = file_size
+    checkpoint.source_status = "healthy"
+    checkpoint.error_code = None
+    checkpoint.gap_detected = False
+    checkpoint.initial_history_skipped = True
+    checkpoint.discard_until_newline = False
+    checkpoint.pending_line_start = None
+    checkpoint.pending_line_bytes = 0
+    checkpoint.pending_line_digest = None
+    checkpoint.updated_at = datetime.now(UTC)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        return False
+    return True
+
+
+def is_empty_missing_source_checkpoint(
+    *,
+    source_generation: str | None,
+    byte_offset: int,
+    observed_file_size: int | None,
+    source_status: str,
+    error_code: str | None,
+    gap_detected: bool,
+    initial_history_skipped: bool,
+    discard_until_newline: bool = False,
+    pending_line_start: int | None = None,
+    pending_line_bytes: int = 0,
+    pending_line_digest: str | None = None,
+) -> bool:
+    """Recognize only an empty missing-source cursor, including its recoverable poll failure."""
+    status_is_initial_or_unavailable = (source_status == "healthy" and error_code is None) or (
+        source_status == "degraded" and error_code == "source_unavailable"
+    )
+    return (
+        source_generation == MISSING_ALERT_SOURCE_GENERATION
+        and byte_offset == 0
+        and observed_file_size == 0
+        and status_is_initial_or_unavailable
+        and not gap_detected
+        and not initial_history_skipped
+        and not discard_until_newline
+        and pending_line_start is None
+        and pending_line_bytes == 0
+        and pending_line_digest is None
+    )
 
 
 def persist_collector_batch(

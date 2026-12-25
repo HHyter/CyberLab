@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import ssl
 from pathlib import Path
 
 import pytest
@@ -15,6 +16,7 @@ from app.integrations.wazuh import (
     WazuhSFTPAlertSource,
     WazuhSourceError,
     _extract_manager_version,
+    _generation_from_prefix,
     normalize_alert,
     parse_json_lines,
     severity_for_level,
@@ -93,6 +95,36 @@ def test_partial_and_finalized_truncated_lines_are_distinguished() -> None:
     assert not partial.quarantined
     assert finalized.next_offset == 18
     assert [item.reason for item in finalized.quarantined] == ["truncated_line_at_rotation"]
+
+
+def test_unterminated_nul_tail_is_quarantined_without_modifying_source() -> None:
+    start_offset = 19_218_693
+    raw = b"\x00" * 3_835
+
+    result = parse_json_lines(raw, start_offset=start_offset)
+
+    assert not result.records
+    assert len(result.quarantined) == 1
+    item = result.quarantined[0]
+    assert item.reason == "nul_byte_in_record"
+    assert (item.offset_start, item.offset_end) == (start_offset, start_offset + len(raw))
+    assert item.digest_sha256 == hashlib.sha256(raw).hexdigest()
+    assert result.next_offset == start_offset + len(raw)
+    assert not result.discard_until_newline
+    assert result.pending_line_start is None
+    assert result.pending_line_bytes == 0
+    assert result.pending_line_digest is None
+
+
+def test_unterminated_valid_json_remains_pending() -> None:
+    raw = b'{"id":"partial-record"'
+
+    result = parse_json_lines(raw, start_offset=40)
+
+    assert not result.records
+    assert not result.quarantined
+    assert result.next_offset == 40
+    assert result.pending_line_start is None
 
 
 @pytest.mark.parametrize(
@@ -214,8 +246,15 @@ def _manager_settings(ca_bundle: Path) -> WazuhSettings:
     )
 
 
+@pytest.fixture
+def fake_tls_context(monkeypatch: pytest.MonkeyPatch) -> ssl.SSLContext:
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    monkeypatch.setattr("app.integrations.wazuh.ssl.create_default_context", lambda **_kwargs: context)
+    return context
+
+
 def test_manager_api_verifies_actual_release_and_paginates_complete_inventory(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, fake_tls_context: ssl.SSLContext
 ) -> None:
     ca_bundle = tmp_path / "test-ca.pem"
     ca_bundle.write_text("fixture", encoding="utf-8")
@@ -234,7 +273,9 @@ def test_manager_api_verifies_actual_release_and_paginates_complete_inventory(
     assert fake_client.offsets == [0, 500]
 
 
-def test_manager_api_refuses_incompatible_actual_major_version(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_manager_api_refuses_incompatible_actual_major_version(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, fake_tls_context: ssl.SSLContext
+) -> None:
     ca_bundle = tmp_path / "test-ca.pem"
     ca_bundle.write_text("fixture", encoding="utf-8")
     fake_client = _FakeManagerClient("v5.0.0", [])
@@ -246,7 +287,9 @@ def test_manager_api_refuses_incompatible_actual_major_version(monkeypatch: pyte
     assert fake_client.offsets == []
 
 
-def test_manager_api_maps_missing_optional_agent_fields_to_unknown(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_manager_api_maps_missing_optional_agent_fields_to_unknown(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, fake_tls_context: ssl.SSLContext
+) -> None:
     ca_bundle = tmp_path / "test-ca.pem"
     ca_bundle.write_text("fixture", encoding="utf-8")
     fake_client = _FakeManagerClient("v4.14.11", [{"id": "009", "name": "", "status": "new-status"}])
@@ -257,8 +300,30 @@ def test_manager_api_maps_missing_optional_agent_fields_to_unknown(monkeypatch: 
     assert result == [AgentObservation("009", "Agent 009", "unknown", None, None)]
 
 
+def test_manager_api_maps_year_9999_manager_sentinel_to_unknown_timestamp(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, fake_tls_context: ssl.SSLContext
+) -> None:
+    ca_bundle = tmp_path / "test-ca.pem"
+    ca_bundle.write_text("fixture", encoding="utf-8")
+    fake_client = _FakeManagerClient(
+        "v4.14.11",
+        [
+            {"id": "000", "name": "wazuh-manager", "status": "active", "lastKeepAlive": "9999-12-31T23:59:59+00:00"},
+            {"id": "001", "name": "linux-agent", "status": "active", "lastKeepAlive": "2026-12-22T05:13:08+00:00"},
+        ],
+    )
+    monkeypatch.setattr("app.integrations.wazuh.httpx.Client", lambda **_kwargs: fake_client)
+
+    result = WazuhManagerAPI(_manager_settings(ca_bundle)).list_agents()
+
+    assert result[0].external_id == "000"
+    assert result[0].last_seen_at is None
+    assert result[1].last_seen_at is not None
+    assert result[1].last_seen_at.year == 2026
+
+
 def test_manager_api_uses_configured_ca_and_fails_closed_on_tls_error(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, fake_tls_context: ssl.SSLContext
 ) -> None:
     import httpx
 
@@ -284,13 +349,13 @@ def test_manager_api_uses_configured_ca_and_fails_closed_on_tls_error(
     with pytest.raises(WazuhSourceError, match="status lookup failed"):
         WazuhManagerAPI(settings).list_agents()
 
-    assert captured["verify"] == str(ca_bundle)
+    assert captured["verify"] is fake_tls_context
     assert captured["follow_redirects"] is False
     assert captured["timeout"] == httpx.Timeout(5.0, connect=3.0)
 
 
 def test_manager_api_invalid_credentials_fail_without_echoing_secret(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, fake_tls_context: ssl.SSLContext
 ) -> None:
     import httpx
 
@@ -347,8 +412,6 @@ def test_sftp_source_requires_pinned_host_key_and_performs_only_bounded_reads(
             attrs = paramiko.SFTPAttributes()
             attrs.st_mode = stat.S_IFREG | 0o640
             attrs.st_size = len(payload)
-            attrs.st_dev = 4
-            attrs.st_ino = 12
             return attrs
 
         def open(self, path: str, mode: str):
@@ -397,17 +460,71 @@ def test_sftp_source_requires_pinned_host_key_and_performs_only_bounded_reads(
     monkeypatch.setattr("app.integrations.wazuh.paramiko.SSHClient", FakeSSHClient)
     source = WazuhSFTPAlertSource(settings)
     initial = source.read(None, 0)
-    result = source.read("4:12", 0)
+    result = source.read(initial.source_generation, 0)
 
     assert initial.data == b""
     assert initial.initial_history_skipped is True
     assert result.data == payload
-    assert result.source_generation == "4:12"
+    assert result.source_generation == _generation_from_prefix(payload)
     assert result.file_size == len(payload)
     assert ("read", len(payload)) in calls
     assert ("known-hosts", str(known_hosts)) in calls
     assert ("host-key-policy", paramiko.RejectPolicy) in calls
     assert not any(name in {"put", "remove", "rename", "exec-command"} for name, _value in calls)
+
+
+def test_sftp_initial_cursor_inspection_rejects_file_rotation_during_identity_read(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import io
+    import stat
+
+    import paramiko
+
+    known_hosts = tmp_path / "known-hosts.pem"
+    known_hosts.write_text("isolated fixture", encoding="utf-8")
+    settings = _manager_settings(known_hosts)
+    original_payload = b'{"id":"original-log-generation"}\n'
+    rotated_payload = b'{"id":"rotated-log-generation-with-different-size"}\n'
+
+    class RotatingSFTP:
+        def __init__(self) -> None:
+            self.lstat_calls = 0
+
+        def lstat(self, _path: str):
+            self.lstat_calls += 1
+            payload = original_payload if self.lstat_calls == 1 else rotated_payload
+            attrs = paramiko.SFTPAttributes()
+            attrs.st_mode = stat.S_IFREG | 0o640
+            attrs.st_size = len(payload)
+            attrs.st_mtime = self.lstat_calls
+            return attrs
+
+        def open(self, _path: str, _mode: str):
+            return io.BytesIO(original_payload)
+
+        def close(self) -> None:
+            return None
+
+    class FakeSSHClient:
+        def load_host_keys(self, _path: str) -> None:
+            return None
+
+        def set_missing_host_key_policy(self, policy) -> None:
+            assert isinstance(policy, paramiko.RejectPolicy)
+
+        def connect(self, **_kwargs) -> None:
+            return None
+
+        def open_sftp(self):
+            return RotatingSFTP()
+
+        def close(self) -> None:
+            return None
+
+    monkeypatch.setattr("app.integrations.wazuh.paramiko.SSHClient", FakeSSHClient)
+    with pytest.raises(WazuhSourceError, match="changed during initial cursor inspection"):
+        WazuhSFTPAlertSource(settings).read(None, 0)
 
 
 def test_sftp_source_fails_closed_on_unknown_host_key(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -453,8 +570,6 @@ def test_sftp_source_marks_missing_file_as_unavailable_and_tolerates_short_read(
             attrs = paramiko.SFTPAttributes()
             attrs.st_mode = stat.S_IFREG | 0o640
             attrs.st_size = len(payload)
-            attrs.st_dev = 4
-            attrs.st_ino = 12
             return attrs
 
         def open(self, _path: str, _mode: str):
@@ -486,10 +601,11 @@ def test_sftp_source_marks_missing_file_as_unavailable_and_tolerates_short_read(
 
     monkeypatch.setattr("app.integrations.wazuh.paramiko.SSHClient", FakeSSHClient)
     source = WazuhSFTPAlertSource(settings)
-    short = source.read("4:12", 0)
+    initial = source.read(None, 0)
+    short = source.read(initial.source_generation, 0)
     assert 0 < len(short.data) < len(payload)
     assert short.file_size == len(payload)
-    assert short.source_generation == "4:12"
+    assert short.source_generation == initial.source_generation
     assert short.gap_detected is False
 
     class MissingSFTP(FakeSFTP):
@@ -503,6 +619,135 @@ def test_sftp_source_marks_missing_file_as_unavailable_and_tolerates_short_read(
     monkeypatch.setattr("app.integrations.wazuh.paramiko.SSHClient", MissingSSHClient)
     with pytest.raises(WazuhSourceError, match="read-only SFTP connection failed"):
         WazuhSFTPAlertSource(settings).read("4:12", 0)
+
+
+def test_sftp_source_waits_for_initial_file_then_reads_first_alert_without_gap(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import io
+    import stat
+
+    import paramiko
+
+    known_hosts = tmp_path / "known-hosts.pem"
+    known_hosts.write_text("isolated fixture", encoding="utf-8")
+    settings = _manager_settings(known_hosts)
+    state: dict[str, bytes | None] = {"payload": None}
+
+    class FakeSFTP:
+        def lstat(self, _path: str):
+            payload = state["payload"]
+            if payload is None:
+                raise FileNotFoundError("isolated source has not been created")
+            attrs = paramiko.SFTPAttributes()
+            attrs.st_mode = stat.S_IFREG | 0o640
+            attrs.st_size = len(payload)
+            return attrs
+
+        def open(self, _path: str, _mode: str):
+            payload = state["payload"]
+            assert payload is not None
+            return io.BytesIO(payload)
+
+        def close(self) -> None:
+            return None
+
+    class FakeSSHClient:
+        def load_host_keys(self, _path: str) -> None:
+            return None
+
+        def set_missing_host_key_policy(self, policy) -> None:
+            assert isinstance(policy, paramiko.RejectPolicy)
+
+        def connect(self, **_kwargs) -> None:
+            return None
+
+        def open_sftp(self):
+            return FakeSFTP()
+
+        def close(self) -> None:
+            return None
+
+    monkeypatch.setattr("app.integrations.wazuh.paramiko.SSHClient", FakeSSHClient)
+    source = WazuhSFTPAlertSource(settings)
+    initial = source.read(None, 0)
+    assert initial.data == b""
+    assert initial.source_generation == "sftp-v3:source-not-created"
+    assert initial.start_offset == initial.file_size == 0
+    assert initial.initial_history_skipped is False
+    waiting = source.read(initial.source_generation, initial.start_offset)
+    assert waiting.data == b""
+    assert waiting.source_generation == initial.source_generation
+    assert waiting.start_offset == waiting.file_size == 0
+    assert waiting.gap_detected is False
+
+    payload = b'{"id":"first-real-alert"}\n'
+    state["payload"] = payload
+    result = source.read(initial.source_generation, initial.start_offset)
+    assert result.data == payload
+    assert result.source_generation == _generation_from_prefix(payload)
+    assert result.start_offset == 0
+    assert result.file_size == len(payload)
+    assert result.gap_detected is False
+
+
+def test_sftp_source_reads_first_alert_when_initial_file_is_empty(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import io
+    import stat
+
+    import paramiko
+
+    known_hosts = tmp_path / "known-hosts.pem"
+    known_hosts.write_text("isolated fixture", encoding="utf-8")
+    settings = _manager_settings(known_hosts)
+    state: dict[str, bytes] = {"payload": b""}
+
+    class FakeSFTP:
+        def lstat(self, _path: str):
+            attrs = paramiko.SFTPAttributes()
+            attrs.st_mode = stat.S_IFREG | 0o640
+            attrs.st_size = len(state["payload"])
+            return attrs
+
+        def open(self, _path: str, _mode: str):
+            return io.BytesIO(state["payload"])
+
+        def close(self) -> None:
+            return None
+
+    class FakeSSHClient:
+        def load_host_keys(self, _path: str) -> None:
+            return None
+
+        def set_missing_host_key_policy(self, policy) -> None:
+            assert isinstance(policy, paramiko.RejectPolicy)
+
+        def connect(self, **_kwargs) -> None:
+            return None
+
+        def open_sftp(self):
+            return FakeSFTP()
+
+        def close(self) -> None:
+            return None
+
+    monkeypatch.setattr("app.integrations.wazuh.paramiko.SSHClient", FakeSSHClient)
+    source = WazuhSFTPAlertSource(settings)
+    initial = source.read(None, 0)
+    assert initial.source_generation == "sftp-v3:pending-first-line"
+    assert initial.start_offset == initial.file_size == 0
+    assert initial.initial_history_skipped is False
+
+    payload = b'{"id":"first-alert-in-empty-file"}\n'
+    state["payload"] = payload
+    result = source.read(initial.source_generation, initial.start_offset)
+    assert result.data == payload
+    assert result.source_generation == _generation_from_prefix(payload)
+    assert result.start_offset == 0
+    assert result.file_size == len(payload)
+    assert result.gap_detected is False
 
 
 def test_sftp_source_reads_matching_rotated_generation_without_inventing_a_gap(
@@ -519,20 +764,18 @@ def test_sftp_source_reads_matching_rotated_generation_without_inventing_a_gap(
     rotated_payload = b'{"id":"rotated-generation"}\n'
     current_payload = b'{"id":"current-generation"}\n'
 
-    def file_attributes(inode: int, size: int) -> paramiko.SFTPAttributes:
+    def file_attributes(size: int) -> paramiko.SFTPAttributes:
         attrs = paramiko.SFTPAttributes()
         attrs.st_mode = stat.S_IFREG | 0o640
         attrs.st_size = size
-        attrs.st_dev = 4
-        attrs.st_ino = inode
         return attrs
 
     class FakeSFTP:
         def lstat(self, path: str):
             if path == settings.alerts_file:
-                return file_attributes(13, len(current_payload))
+                return file_attributes(len(current_payload))
             if path.endswith("alerts.json.1"):
-                return file_attributes(12, len(rotated_payload))
+                return file_attributes(len(rotated_payload))
             raise FileNotFoundError(path)
 
         def listdir_attr(self, _directory: str):
@@ -563,10 +806,19 @@ def test_sftp_source_reads_matching_rotated_generation_without_inventing_a_gap(
             return None
 
     monkeypatch.setattr("app.integrations.wazuh.paramiko.SSHClient", FakeSSHClient)
-    result = WazuhSFTPAlertSource(settings).read("4:12", 0)
+    result = WazuhSFTPAlertSource(settings).read(_generation_from_prefix(rotated_payload), 0)
 
     assert result.data == rotated_payload
-    assert result.source_generation == "4:12"
+    assert result.source_generation == _generation_from_prefix(rotated_payload)
     assert result.file_size == len(rotated_payload)
     assert result.finalized is True
     assert result.gap_detected is False
+
+
+def test_sftp_generation_is_stable_for_appends_and_changes_after_rotation() -> None:
+    first = b'{"timestamp":"2026-12-22T04:00:00Z","id":"first"}\n'
+    appended = first + b'{"timestamp":"2026-12-22T04:00:03Z","id":"next"}\n'
+    rotated = b'{"timestamp":"2026-12-22T04:01:00Z","id":"rotated"}\n'
+
+    assert _generation_from_prefix(first) == _generation_from_prefix(appended)
+    assert _generation_from_prefix(first) != _generation_from_prefix(rotated)
