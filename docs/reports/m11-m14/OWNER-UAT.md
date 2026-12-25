@@ -1,5 +1,12 @@
 # Unified M07–M14 owner UAT checklist
 
+## Latest live evidence — 2026-12-25 08:23 UTC
+
+- **PASS — upstream Wazuh FIM:** two genuine production syscheck alerts (145/146) from the Windows Agent match the approved benign marker. The underlying alert persistence is verified in a guarded read-only transaction.
+- **BLOCKED — cursor integrity:** saved checkpoint has `gap=true` and `initial_history_skipped=true`; the one-time initializer correctly refuses the now-nonempty production checkpoint. No cursor mutation or history import was attempted.
+- **NOT RUN — downstream and owner assertions:** verify this event’s Dashboard details, notification, incident, audit detail, CSV export and locally saved file; actual Narrator speech; one app-mediated lifecycle operation for the owner-selected VM/action; owner sign-off. Current production counts are 0 incidents, 0 notifications and 0 enabled policies.
+- Do not interpret UAT fixtures or the existing alert rows as proof of downstream production workflow. M07–M14 remains **NOT READY** until the open assertions are completed and the owner accepts it.
+
 ## Production asset links — 2026-12-25 08:10 UTC
 
 - **PASS — guarded target:** before writing, verified `cyberlab/public`, runtime `cyberlab_app`, loopback, 4 active VM records, 0 active assets and 0 VM-asset links.

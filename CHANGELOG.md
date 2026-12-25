@@ -1,3 +1,9 @@
+## 2026-12-25 08:23 UTC — xác minh FIM production và chặn cursor rebase
+
+- Xác minh chỉ đọc hai alert Wazuh/syscheck thật đã tồn tại cho marker được duyệt; ghi rõ chúng chưa có incident/notification và chưa đủ bằng chứng CSV/audit event-specific.
+- Chạy cursor preflight mặc định read-only; guard từ chối checkpoint đã có dữ liệu và vẫn báo `gap=true`. Không apply, reset, import lịch sử, dừng Collector hoặc ghi production.
+- Cập nhật tiến độ giữ M07–M14 **NOT READY** với các cổng UAT còn mở.
+
 ## 2026-12-25 08:10 UTC — nối asset production
 
 - Nối 4/4 VM đã có trong production inventory với asset qua API được bảo vệ bởi RBAC/CSRF; ghi 4 asset và 4 quan hệ một-một.

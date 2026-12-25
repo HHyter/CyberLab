@@ -1,3 +1,11 @@
+## Verification checkpoint — 2026-12-25 08:23 UTC
+
+- [x] Read-only production guard confirmed `cyberlab/public`, `cyberlab_app`, loopback. Current counts: 6,401 Wazuh alerts, 0 incidents, 0 notifications, 0 enabled policies.
+- [x] Verified the two already persisted Windows FIM alerts (IDs 145 and 146) match the approved benign marker; rules 554/level 5 and 550/level 7. This proves alert persistence only, not the downstream incident/notification/export path.
+- [x] Collector configuration flag is `true`; API health is `ok`, frontend returns HTTP 200, and Manager API reported both agents active (Windows Agent last seen 08:17:14 UTC).
+- [ ] Cursor retains `gap=true`, `initial_history_skipped=true`, offset/observed size 5,675,906. A fresh bounded source read found 2,819 bytes / 3 complete valid records. `wazuh_cursor.py --skip-existing-history` read-only preflight returned `BLOCKED reason=source_or_state_guard_failed` because the production checkpoint and alert table are no longer the empty sentinel. No `--apply`, cursor reset, Collector control, policy change, or production write was performed.
+- [ ] Event-specific incident/notification/audit/CSV browser proof and local CSV save, Narrator speech, one owner-selected app-mediated VM lifecycle action, and owner acceptance remain open. M07–M14 is **NOT READY**; M03–M06 remain accepted; M15 is unopened.
+
 ## Production asset-link checkpoint — 2026-12-25 08:10 UTC
 
 - [x] Linked all four active production VM records to assets through the authenticated API route. Pre-write guard confirmed `cyberlab/public`, `cyberlab_app`, loopback, 4 VMs, 0 active assets and 0 links.

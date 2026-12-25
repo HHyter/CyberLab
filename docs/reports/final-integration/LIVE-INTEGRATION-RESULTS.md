@@ -1,5 +1,13 @@
 # Kết quả tích hợp hạ tầng live
 
+## Revalidation — persisted Wazuh FIM and cursor guard — 2026-12-25 08:23 UTC
+
+- **PASS — production/read-only target:** `cyberlab/public`, runtime `cyberlab_app`, loopback. The guarded snapshot contains 6,401 alerts, 0 incidents, 0 notifications and 0 enabled policies. Backend health is `ok`; frontend root returns HTTP 200. Manager API reports two active agents; Windows Agent 001 last seen `2026-12-25T08:17:14Z`.
+- **PASS — genuine FIM alerts persisted:** read-only PostgreSQL checks confirm alert IDs 145 and 146 belong to `cyberlab-windows-host`, carry Wazuh syscheck evidence, and match the approved benign marker. They are rule 554/level 5 and rule 550/level 7 at `2026-12-24T09:23:34.963Z` and `09:23:35.004Z`. This is evidence of upstream alert persistence only.
+- **BLOCKED — cursor integrity remains visible:** checkpoint generation matches the bounded source read, but persisted status is `gap`, `gap_detected=true`, and `initial_history_skipped=true`; offset/observed size is 5,675,906. Source currently has 2,819 bytes after that offset, comprising three complete valid JSON records with no malformed or partial tail. Read-only `wazuh_cursor.py --skip-existing-history` returned `BLOCKED reason=source_or_state_guard_failed` because the database no longer has the empty checkpoint/alert sentinel required for baseline initialization. No `--apply`, cursor reset, source alteration, history import, or Collector control was performed.
+- The ignored local environment flag is `CYBERLAB_SECURITY_COLLECTOR_ENABLED=true`; this setting alone is not reported as proof of worker state. Current DB/source snapshots are recorded above without exposing credentials or alert payloads.
+- **NOT RUN / still open:** event-specific incident/notification/audit and CSV UI proof, local CSV save, actual Narrator speech, app-mediated lifecycle for an owner-selected VM/action, and owner acceptance. No production policy or new marker was created in this checkpoint. M07–M14 remains **NOT READY**; M03–M06 stay accepted and M15 is unopened.
+
 ## Production VM-to-asset links — 2026-12-25 08:10 UTC
 
 - **PASS — target guard:** the pre-write check confirmed `cyberlab/public`, runtime role `cyberlab_app`, loopback, 4 active VMs, 0 active assets and 0 links.

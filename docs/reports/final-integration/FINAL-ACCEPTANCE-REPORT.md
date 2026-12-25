@@ -6,6 +6,13 @@
 
 **Owner acceptance:** M03–M06 đã nghiệm thu; M07–M14 chưa được owner nghiệm thu; M15 chưa mở.
 
+## Revalidation — Wazuh FIM persistence and cursor guard — 2026-12-25 08:23 UTC
+
+- **PASS — production guard/liveness:** read-only target is `cyberlab/public` on loopback as `cyberlab_app`; 6,401 alerts, 0 incidents, 0 notifications and 0 enabled policies. Backend health is `ok`; frontend root returns HTTP 200. Wazuh API reports both agents active; Windows Agent last seen `08:17:14Z`.
+- **PASS — genuine upstream event:** existing production alert IDs 145/146 are Wazuh syscheck alerts from `cyberlab-windows-host` matching the approved benign FIM marker, rules 554/level 5 and 550/level 7. This does not establish event-specific incident, notification, audit UI or CSV completion.
+- **BLOCKED — cursor:** persisted `gap=true` and `initial_history_skipped=true`; offset/observed size 5,675,906. Same-generation source read has 2,819 bytes and three complete valid records. Read-only `wazuh_cursor.py --skip-existing-history` was rejected by the non-empty-checkpoint guard. No cursor apply/reset, history import, Collector control, or new production event was done. Keep the recorded integrity gap visible.
+- **NOT RUN / open:** event-specific incident/notification/audit/CSV browser verification and local CSV save; real Narrator speech; app-mediated VM lifecycle using an owner-selected VM/action; final owner acceptance. Overall M07–M14 is **NOT READY**.
+
 ## Revalidation — production asset links — 2026-12-25 08:10 UTC
 
 - **PASS — VM-to-asset association:** production target guard was `cyberlab/public` on loopback as `cyberlab_app`; the pre-state was four active VM rows, zero assets and zero links. The authenticated Admin API created and linked four assets to the four existing inventory records.

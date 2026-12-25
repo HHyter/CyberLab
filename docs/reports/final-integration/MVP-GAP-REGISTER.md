@@ -1,5 +1,13 @@
 # Sổ đăng ký khoảng trống MVP M00–M14
 
+## Wazuh production revalidation — 2026-12-25 08:23 UTC
+
+- **GAP-10 — upstream FIM evidence PASS, integrity BLOCKED:** read-only query confirms genuine Windows Agent syscheck alerts 145/146 for the approved marker. Production cursor remains `gap=true` with history skipped; offset/observed `5,675,906`, while the same-generation source has 2,819 bytes / three complete valid records after that point. The read-only cursor initializer is ineligible because the database is no longer an empty sentinel. No apply/reset/import or Collector control occurred.
+- **GAP-11/GAP-13 — downstream NOT RUN:** production currently has 0 incidents, 0 notifications and 0 enabled policies. Event-specific UI audit detail, CSV export and local file-save have not been verified. Existing alert rows do not pass these criteria by themselves.
+- **GAP-12 — NOT RUN:** no targetable Narrator application/window was exposed; actual spoken output remains unverified.
+- **GAP-14 — production VM assets PASS:** all four existing production inventory VMs are linked to assets with Admin audit evidence (recorded at 08:10 UTC). No `CyberLab-Wazuh` inventory row exists in production, so it was not created or linked.
+- App-mediated live lifecycle for an owner-selected VM/action and owner acceptance remain open. Overall M07–M14 remains **NOT READY**; M03–M06 are accepted; M15 is unopened.
+
 ## Asset association production — 2026-12-25 08:10 UTC
 
 - **GAP-14 — PASS cho inventory production hiện có:** trước ghi xác nhận đúng `cyberlab/public`, `cyberlab_app`, loopback, 4 VM, 0 asset và 0 link. Tạo asset + link qua API authenticated cho cả bốn VM hiện có; tên lấy từ inventory, hostname/IP bỏ trống, type `other`, criticality `unknown`.

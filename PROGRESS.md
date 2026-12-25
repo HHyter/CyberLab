@@ -1,3 +1,10 @@
+## 2026-12-25 08:23 UTC — recheck Wazuh và event FIM đã lưu
+
+- **PASS — production guard/liveness:** read-only truy vấn xác nhận `cyberlab/public`, `cyberlab_app`, loopback; 6.401 alert, 0 incident, 0 notification, 0 policy bật. API `8000/health` trả `ok`, UI `5173` trả HTTP 200. Manager API báo hai agent active; Windows Agent last seen `08:17:14Z`.
+- **PASS — alert thật đã lưu:** alert 145/146 được xác nhận là syscheck do `cyberlab-windows-host`, khớp marker benign đã duyệt; rule 554 level 5 và rule 550 level 7. Đây là bằng chứng upstream alert persistence; chưa chứng minh incident, notification, audit event chi tiết hoặc CSV tương ứng.
+- **BLOCKED — integrity/cursor:** checkpoint vẫn `gap=true`, `initial_history_skipped=true`, offset/observed `5,675,906`; nguồn cùng generation có 2.819 byte mới, 3 record hoàn chỉnh hợp lệ và không có tail dở dang. Read-only `wazuh_cursor.py --skip-existing-history` bị guard từ chối vì checkpoint/alert table không còn là sentinel rỗng. Không chạy `--apply`, không reset cursor, không stop/restart Collector và không ghi production.
+- **Còn mở:** event-specific incident/notification/audit/CSV trên UI và tải CSV về máy; Narrator speech thật; thao tác lifecycle qua ứng dụng trên VM/action owner chọn; owner acceptance. M07–M14 **NOT READY**, M03–M06 **ACCEPTED**, M15 chưa mở.
+
 ## 2026-12-25 08:10 UTC — nối asset cho inventory production hiện có
 
 - **PASS — target guard:** trước ghi xác nhận `cyberlab/public`, runtime `cyberlab_app`, loopback; 4 VM đang hoạt động, 0 asset, 0 link.
