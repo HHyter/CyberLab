@@ -1062,3 +1062,7 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 ## 2026-12-25 18:04 UTC — app/resource gate recheck
 
 - Production and isolated UAT UI/API endpoints returned HTTP 200 on loopback. Three host samples showed 0.88/1.02/1.02 GiB available; the ≥4 GiB VM-start gate remains unmet. VMware lists only the already-running Wazuh guest; VirtualBox has no running VM. No VM action was issued.
+
+## 2026-12-25 18:10 UTC — owner Narrator observation
+
+- Owner reports Narrator spoke a label and Escape returned focus to Notifications on UAT. Exact spoken strings remain unverified; no application or production state changed.

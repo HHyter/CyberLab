@@ -6,6 +6,11 @@
 - **NOT MET — VM start gate:** three host samples show 0.88/1.02/1.02 GiB available, below the required 4 GiB. VMware lists only the already-running Wazuh guest; VirtualBox has no running guests. No VM command/job was issued.
 - This is one finite snapshot. Do not repeat sampling until an external resource-state change; Narrator speech and owner acceptance remain open.
 
+## Owner-run Narrator report — 2026-12-25 18:10 UTC
+
+- **PASS — owner-reported partial result:** Narrator spoke a label and Escape restored focus to Notifications on isolated UAT.
+- **NOT VERIFIED:** exact spoken labels/state remain undocumented. Lifecycle and final owner acceptance are still open; the low-RAM gate remains as last measured at 18:04 UTC.
+
 ## Latest production/Wazuh read-only verification — 2026-12-25 18:00 UTC
 
 - **PASS — database/runtime:** production guard confirms `cyberlab/public`, revision `20261221_03`, loopback DB and non-superuser migration identity. UI/API listeners bind to `127.0.0.1`; UI root and `/api/v1/health` return HTTP 200.

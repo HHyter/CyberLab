@@ -930,3 +930,8 @@ Current-source UAT is reachable on loopback `5175/8012`, health is HTTP 200 and 
 
 - **PASS — availability:** both production and isolated UAT UI/API remain loopback-bound and returned HTTP 200 for root/health.
 - **NOT READY — lifecycle:** available RAM samples were 0.88/1.02/1.02 GiB, below the active ≥4 GiB guest-start gate. No guest or lifecycle job was operated. Narrator speech and owner acceptance remain outstanding; M15 remains unopened.
+
+### Owner-run Narrator evidence — 2026-12-25 18:10 UTC
+
+- **PASS — owner-reported speech/focus:** Narrator spoke a label; Escape returned focus to Notifications on the isolated UAT Dashboard.
+- **NOT VERIFIED:** exact spoken page/button/panel/live-update labels are not recorded. Live VM lifecycle remains blocked by the unmet resource gate and the missing exact owner-selected VM/action. M07–M14 remains **NOT READY**; owner acceptance is pending.

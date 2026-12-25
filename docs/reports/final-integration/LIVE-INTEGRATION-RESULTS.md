@@ -1545,3 +1545,9 @@ The release check found Wazuh 4.14.12 released 2026-12-21 and Wazuh 5.0.0 releas
 - **PASS — read-only availability:** production UI `5173`, UAT UI `5177`, production API `8000`, and UAT API `8014` are bound to `127.0.0.1`; both UI roots and both `/api/v1/health` requests returned HTTP 200.
 - **NOT MET — guest-start gate:** finite samples reported 0.88/1.02/1.02 GiB available and 63/57/57% CPU; D: has 110.9 GiB free. VMware reports only the already-running `CyberLab-Wazuh`; VirtualBox reports no running guests.
 - No VM power/job action was issued. Do not sample repeatedly without an external resource-state change; existing browser UAT PASS evidence is unchanged, while Narrator speech and owner acceptance remain open.
+
+### Owner-run Narrator check — 2026-12-25 18:10 UTC
+
+- **PASS — owner-reported partial accessibility evidence:** Narrator spoke a label and Escape returned focus to the Notifications control on the isolated UAT Dashboard.
+- **NOT VERIFIED:** exact spoken strings for the page heading, Notifications control, panel heading and live-update status were not provided. No accessibility-tree result is being substituted for speech evidence.
+- No VM, production database or Wazuh state was changed. Lifecycle and owner acceptance remain open.

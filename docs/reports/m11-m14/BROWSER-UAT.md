@@ -1,8 +1,8 @@
 # Browser UAT — tiến độ và evidence
 
-**Cập nhật:** 2026-12-25 17:38 UTC
+**Cập nhật:** 2026-12-25 18:10 UTC
 
-**Trạng thái:** IN PROGRESS; chưa phải nghiệm thu owner. Existing role/dialog/CSV/simulation/keyboard/responsive and isolated login-focus evidence stays dated PASS and was not repeated. Production event-specific browser and CSV assertions for the persisted genuine FIM alert remain PASS. UAT at `127.0.0.1:5177` remains separate `cyberlab_test` evidence. The latest read-only Dashboard view shows five VMs and five linked assets. Actual Narrator speech and app-mediated VM lifecycle remain NOT RUN.
+**Trạng thái:** IN PROGRESS; chưa phải nghiệm thu owner. Existing role/dialog/CSV/simulation/keyboard/responsive and isolated login-focus evidence stays dated PASS and was not repeated. Production event-specific browser and CSV assertions for the persisted genuine FIM alert remain PASS. UAT at `127.0.0.1:5177` remains separate `cyberlab_test` evidence. The latest read-only Dashboard view shows five VMs and five linked assets. Owner now reports Narrator spoke a label and Escape returned focus to Notifications; exact spoken strings remain NOT VERIFIED. App-mediated VM lifecycle remains NOT RUN.
 
 ## Isolated Dashboard refresh — 2026-12-25 17:34 UTC
 
@@ -428,3 +428,9 @@ Owner-run elevated diagnostics found repeated host-only duplicate-IP enrollment 
 - Production UI/API and isolated UAT UI/API listeners remained loopback-bound; the two UI roots and two API health endpoints returned HTTP 200.
 - This was an HTTP availability check, not a browser interaction. No page, role, control, dialog, export, keyboard, responsive, or Narrator assertion was run. Existing dated Browser UAT evidence is unchanged.
 - Host RAM was 0.88/1.02/1.02 GiB available. No guest/lifecycle job was issued; the 4 GiB guest-start gate remains unmet. Narrator speech and owner acceptance remain open.
+
+## Owner-run Narrator check — 2026-12-25 18:10 UTC
+
+- **PASS — owner-reported speech/focus:** owner confirms Narrator spoke a label and Escape returned focus to the Notifications control on the UAT Dashboard.
+- **NOT VERIFIED — exact spoken content:** the actual words for the page heading, Notifications control, panel heading and live-update status have not yet been recorded. Do not infer them from the accessibility tree.
+- This was an owner observation on isolated UAT; no production data or VM lifecycle action was involved. M07–M14 remains **NOT READY** pending exact accessibility evidence, lifecycle acceptance and owner acceptance.

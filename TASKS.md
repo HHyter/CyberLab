@@ -1317,3 +1317,9 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [x] Confirm production/UAT loopback listeners and HTTP 200 health/root responses.
 - [x] Record one finite three-sample host check and read-only VMware/VirtualBox running inventory.
 - [ ] Keep VM lifecycle execution closed: available RAM is below 4 GiB in every sample; do not repeat sampling without an external resource-state change. Complete Narrator and owner acceptance gates.
+
+## 2026-12-25 18:10 UTC — owner Narrator observation
+
+- [x] Record owner report that Narrator spoke a label and Escape restored focus to Notifications on UAT.
+- [ ] Record exact spoken labels/status; keep those individual assertions NOT VERIFIED until supplied.
+- [ ] Keep live lifecycle closed while the ≥4 GiB RAM gate is unmet; obtain exact safe VM/action and final owner acceptance.

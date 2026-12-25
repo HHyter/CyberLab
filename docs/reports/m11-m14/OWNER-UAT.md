@@ -972,3 +972,9 @@ Owner-run helper trước sửa trả `KEY_MATCH=BLOCKED reason=manager_key_read
 - **PASS — read-only availability:** production and isolated UAT UI roots/API health returned HTTP 200 on loopback.
 - **NOT MET — live lifecycle:** host samples were 0.88/1.02/1.02 GiB available; VMware lists the already-running Wazuh guest, VirtualBox none. No lifecycle job or power command was issued. Do not repeat sampling until an external resource-state change.
 - Existing browser PASS evidence remains dated evidence; this HTTP check is not a new Browser UAT assertion. Narrator speech and owner acceptance remain open.
+
+## Owner-run Narrator check — 2026-12-25 18:10 UTC
+
+- **PASS — owner-reported:** owner says Narrator spoke a label and focus returned to the Notifications control after Escape on the UAT Dashboard.
+- **NOT VERIFIED:** exact spoken strings for the page heading, Notifications button, panel title and live-update status were not included yet. This does not establish those individual accessible-name assertions.
+- No production data, VM state or app data was changed. Owner acceptance remains pending.

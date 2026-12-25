@@ -1461,3 +1461,9 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - [x] Production and isolated UAT UI/API are loopback-bound; both UI roots and API health endpoints returned HTTP 200.
 - [x] Finite host snapshot: available RAM 0.88/1.02/1.02 GiB, CPU 63/57/57%, D: free 110.9 GiB. VMware still has only the already-running CyberLab-Wazuh guest; VirtualBox has none running.
 - [ ] Three-sample ≥4 GiB guest-start gate remains unmet. No guest power or lifecycle job was issued. Narrator speech and owner acceptance remain open.
+
+## 2026-12-25 18:10 UTC — owner Narrator observation
+
+- [x] Owner reports Narrator spoke a label on UAT and Escape returned focus to Notifications.
+- [ ] Capture exact spoken page/button/panel/live-update labels before closing the accessibility assertions.
+- [ ] Lifecycle remains unrun: host RAM gate is unmet and no exact owner-selected safe VM/action is established. Owner acceptance is pending.
