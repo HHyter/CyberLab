@@ -1,3 +1,8 @@
+## 2026-12-25 05:52 UTC — Wazuh generation-gap safety
+
+- Added regression tests for a missing rotated source generation and for ingestion that retains an explicit source-gap state in PostgreSQL.
+- Recorded the latest read-only Manager socket evidence and targeted test results. Production Collector remains disabled; no production records or cursor were changed.
+
 ## Local production runtime restored — 2026-12-25 05:45 UTC
 
 - Khởi động lại giao diện/API local sau khi guarded DB-role/target check PASS.

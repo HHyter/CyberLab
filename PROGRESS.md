@@ -1,3 +1,10 @@
+## Wazuh socket recheck and generation-gap regression — 2026-12-25 05:52 UTC
+
+- Owner-provided read-only snapshot: Manager unit active with `NRestarts=0`; `wazuh-remoted` is sleeping in normal wait states, RSS about 16.4 MiB, and has 27 threads. TCP/1514 accept queue was `0/128` with one established host-only connection. This does not establish a root cause for the earlier full queue; no service or network setting changed.
+- Added regression coverage for unavailable prior SFTP generation and PostgreSQL ingestion that persists current-generation alerts while retaining `source_status=gap`, `source_gap`, and `gap_detected=true`.
+- **PASS:** Wazuh parser suite 36/36; targeted PostgreSQL Collector regression 2/2 on disposable schemas in `cyberlab_test`; targeted Ruff PASS. Existing Starlette/httpx deprecation warning remains.
+- Production Collector stays disabled. Production source generation still differs from the saved cursor; no cursor apply, alert import, FIM marker, policy change, database write, or VM operation occurred. M07–M14 remains **NOT READY**; M03–M06 remain accepted; M15 remains unopened.
+
 ## Production loopback runtime restored — 2026-12-25 05:45 UTC
 
 - Restored production UI/API at `127.0.0.1:5173/8000` with `scripts/start.ps1`. The production DB target/least-privilege guard passed.

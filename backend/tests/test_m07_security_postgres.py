@@ -809,6 +809,57 @@ def test_collector_batch_deduplicates_atomically_and_quarantines_bad_lines(m07_e
         ) == 1
 
 
+def test_collector_ingests_new_generation_while_preserving_source_gap(m07_environment: M07Environment) -> None:
+    manager_key = f"generation-gap-{uuid4().hex[:8]}"
+    previous_generation = "isolated-previous-generation"
+    current_generation = "isolated-current-generation"
+    previous_offset = 12_345
+    raw = _alert_line("generation-gap-alert", level=3, description="isolated low-severity fixture")
+
+    with m07_environment.factory() as session:
+        assert persist_initial_checkpoint(
+            session, manager_key, previous_generation, previous_offset, previous_offset, False
+        )
+
+    parse_result = parse_json_lines(raw, start_offset=0)
+    with m07_environment.factory() as session:
+        result = persist_collector_batch(
+            session,
+            manager_key=manager_key,
+            expected_generation=previous_generation,
+            expected_offset=previous_offset,
+            source_generation=current_generation,
+            file_size=len(raw),
+            parse_result=parse_result,
+            gap_detected=True,
+        )
+        assert result == {"alerts": 1, "quarantined": 0, "incidents": 0}
+
+    with m07_environment.factory() as session:
+        alert = session.scalar(
+            select(SecurityAlert).where(
+                SecurityAlert.manager_key == manager_key,
+                SecurityAlert.external_id == "generation-gap-alert",
+            )
+        )
+        assert alert is not None
+        checkpoint = session.get(SecurityCheckpoint, manager_key)
+        assert checkpoint is not None
+        assert checkpoint.source_generation == current_generation
+        assert checkpoint.byte_offset == len(raw)
+        assert checkpoint.observed_file_size == len(raw)
+        assert checkpoint.source_status == "gap"
+        assert checkpoint.error_code == "source_gap"
+        assert checkpoint.gap_detected is True
+        assert session.scalar(
+            select(func.count())
+            .select_from(Incident)
+            .join(IncidentAlert, IncidentAlert.incident_id == Incident.id)
+            .join(SecurityAlert, SecurityAlert.id == IncidentAlert.alert_id)
+            .where(SecurityAlert.manager_key == manager_key)
+        ) == 0
+
+
 def test_collector_transaction_rolls_back_alert_and_cursor_together(m07_environment: M07Environment) -> None:
     manager_key = f"test-rollback-{uuid4().hex[:8]}"
     generation = "rollback-test-device:inode"

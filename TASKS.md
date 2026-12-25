@@ -1,3 +1,12 @@
+## Wazuh generation-gap regression — 2026-12-25 05:52 UTC
+
+- [x] Record the latest read-only Manager transport snapshot: active unit, no restart, empty TCP/1514 accept queue and one established host-only session. This is current state evidence, not a root-cause explanation for the earlier backlog.
+- [x] Add an SFTP regression proving that an unavailable old generation falls back to byte zero of the current generation and reports a gap.
+- [x] Add a PostgreSQL regression in isolated `cyberlab_test` schemas proving current-generation ingestion preserves the gap flag and does not create an incident for the level-3 fixture.
+- [x] Verify parser suite **36/36 PASS**, targeted PostgreSQL Collector tests **2/2 PASS**, and Ruff **PASS**.
+- [ ] Obtain fresh scoped owner authorization before enabling production Collector or writing real current-generation alerts/cursor. Do not clear the gap or skip source records.
+- [ ] Produce a new approved genuine FIM event and verify event-specific Dashboard, Notification, Incident, Audit and CSV; complete local CSV-save, Narrator and app-mediated VM lifecycle evidence. M07–M14 remains **NOT READY**.
+
 ## M07–M14 live integration continuation — 2026-12-24 18:10 UTC
 
 - [x] Guarded read-only diagnosis confirmed the production Wazuh EOF tail is stable and consists of exactly 3,835 NUL bytes; source file and cursor were unchanged.

@@ -1,5 +1,12 @@
 # Kết quả tích hợp hạ tầng live
 
+## Wazuh transport và source-generation regression — 2026-12-25 05:52 UTC
+
+- **PASS — read-only guest snapshot:** `wazuh-manager` active, `NRestarts=0`; `wazuh-remoted` has 27 threads and about 16.4 MiB RSS. TCP/1514 showed `Recv-Q=0`, `Send-Q=128`, and one established host-only session. This confirms the earlier full queue is no longer present in this snapshot; it does not identify why it filled previously. No service, firewall or network setting was changed.
+- **PASS — isolated regressions:** parser/SFTP suite **36/36**; PostgreSQL Collector tests **2/2** in `cyberlab_test` disposable schemas; targeted Ruff **PASS**. One existing Starlette/httpx deprecation warning was emitted by the PostgreSQL test.
+- The new tests verify that a missing previous SFTP generation starts the current source at offset zero with a visible gap, and that batch persistence keeps `source_status=gap`, `error_code=source_gap`, and `gap_detected=true` after ingesting a low-level fixture alert.
+- **BLOCKED — production ingestion:** the real source generation still differs from the production cursor generation. Collector remains disabled. No cursor apply, real alert ingestion, FIM marker, policy mutation, production write, or VM operation occurred. M07–M14 remains **NOT READY**.
+
 ## Tóm tắt trạng thái mới nhất — 2026-12-25 02:29 UTC
 
 M07–M14 vẫn **NOT READY**. Owner-run guarded start xác nhận VM `CyberLab-Wazuh` chạy; ba RAM mẫu là 5.30, 5.27, 5.28 GiB. Strict pinned SSH hoạt động. Wazuh Manager API tiếp tục báo Agent 001 `disconnected` (last seen `2026-12-24T15:49:46Z`); Agent key identity match trước đó là `KEY_MATCH=PASS`. Listener 1514 có hàng đợi `129/128`, host Agent ở `SYN_SENT`, và host probes cho 1514 thất bại trong khi 22/1515/55000 thành công. Kernel-wide counters là 3,318 ListenOverflows/ListenDrops; chưa quy toàn bộ counters đó cho Wazuh. Root-only `ossec.log` và `wazuh-control status` cần sudo tương tác; chưa restart hay sửa service/firewall. Production DB/cursor vẫn read-only tại EOF, không bytes mới. UAT API/UI còn HTTP 200, chỉ trên loopback/test database. Event chain production, Narrator và app-mediated VM lifecycle còn mở.

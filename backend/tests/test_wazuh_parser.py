@@ -815,6 +815,68 @@ def test_sftp_source_reads_matching_rotated_generation_without_inventing_a_gap(
     assert result.gap_detected is False
 
 
+def test_sftp_source_starts_current_generation_at_zero_when_old_generation_is_missing(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import io
+    import stat
+
+    import paramiko
+
+    known_hosts = tmp_path / "known-hosts.pem"
+    known_hosts.write_text("isolated fixture", encoding="utf-8")
+    settings = _manager_settings(known_hosts)
+    current_payload = b'{"id":"current-generation-after-unavailable-rotation"}\n'
+
+    def file_attributes(size: int) -> paramiko.SFTPAttributes:
+        attrs = paramiko.SFTPAttributes()
+        attrs.st_mode = stat.S_IFREG | 0o640
+        attrs.st_size = size
+        return attrs
+
+    class FakeSFTP:
+        def lstat(self, path: str):
+            if path == settings.alerts_file:
+                return file_attributes(len(current_payload))
+            raise FileNotFoundError(path)
+
+        def listdir_attr(self, _directory: str):
+            return []
+
+        def open(self, path: str, _mode: str):
+            assert path == settings.alerts_file
+            return io.BytesIO(current_payload)
+
+        def close(self) -> None:
+            return None
+
+    class FakeSSHClient:
+        def load_host_keys(self, _path: str) -> None:
+            return None
+
+        def set_missing_host_key_policy(self, policy) -> None:
+            assert isinstance(policy, paramiko.RejectPolicy)
+
+        def connect(self, **_kwargs) -> None:
+            return None
+
+        def open_sftp(self):
+            return FakeSFTP()
+
+        def close(self) -> None:
+            return None
+
+    monkeypatch.setattr("app.integrations.wazuh.paramiko.SSHClient", FakeSSHClient)
+    result = WazuhSFTPAlertSource(settings).read("sftp-v3:unavailable-old-generation", 7_654_321)
+
+    assert result.data == current_payload
+    assert result.source_generation == _generation_from_prefix(current_payload)
+    assert result.start_offset == 0
+    assert result.file_size == len(current_payload)
+    assert result.gap_detected is True
+    assert result.finalized is False
+
+
 def test_sftp_generation_is_stable_for_appends_and_changes_after_rotation() -> None:
     first = b'{"timestamp":"2026-12-22T04:00:00Z","id":"first"}\n'
     appended = first + b'{"timestamp":"2026-12-22T04:00:03Z","id":"next"}\n'

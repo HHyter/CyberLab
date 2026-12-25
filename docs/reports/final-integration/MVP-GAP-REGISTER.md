@@ -1,6 +1,12 @@
 # Sổ đăng ký khoảng trống MVP M00–M14
 
-**Mốc rà soát cuối:** 2026-12-25 05:45 UTC
+## Cập nhật an toàn source generation — 2026-12-25 05:52 UTC
+
+- Latest read-only Manager snapshot: TCP/1514 queue `0/128`, one established host-only session, service active and no restart. The earlier saturated queue is not present in this sample; root cause remains undetermined.
+- Added and ran two isolated generation-gap regressions: missing old generation starts current source at byte zero while flagging the gap; PostgreSQL persistence retains the gap marker after accepting current-generation fixture data. Parser 36/36, PostgreSQL Collector 2/2, Ruff PASS.
+- **Open:** production cursor still references a different generation. Collector is disabled; no current-generation production records have been imported. A new scoped owner authorization is required before any real production alert/cursor write. The event-backed acceptance chain, Narrator, app-mediated VM lifecycle and owner acceptance remain open. M07–M14 is NOT READY; M15 is unopened.
+
+**Mốc rà soát cuối:** 2026-12-25 05:52 UTC
 **Kết luận:** M07–M14 vẫn **NOT READY**; M03–M06 giữ trạng thái `ACCEPTED`, M15 chưa mở. Production PostgreSQL vẫn revision `20261221_03`, 347 alert / 0 incident / 0 notification / 0 policy bật. Agent 001 hiện được Manager API xác nhận `active` lúc `05:35:55Z` và TCP/1514 đã có kết nối; đây là phục hồi quan sát được, chưa phải nguyên nhân gốc đã sửa. Wazuh source generation đã đổi trong khi cursor còn ở EOF generation cũ; adapter báo `gap=true`, có 29 JSON record ở lần đọc sau và chưa có syscheck record. Không import, skip hay chạy Collector. UAT được khởi động an toàn trên `cyberlab_test`; Audit/Dashboard đã tải trong browser, và dữ liệu UAT không đại diện production Wazuh. Production UI/API cũng được khởi động trên loopback với mọi background worker tắt. Event-specific production chain, Narrator và app-mediated VM lifecycle còn mở.
 
 **Service revalidation 2026-12-25 05:45 UTC:** guarded production start completed on loopback with Collector, VM worker, inventory sync and metrics disabled through process-only environment overrides. Production health/OpenAPI/UI and UAT health/UI return HTTP 200; `.env` is unchanged and no production mutation occurred.

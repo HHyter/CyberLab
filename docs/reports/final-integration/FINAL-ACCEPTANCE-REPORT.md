@@ -1,6 +1,12 @@
 # Báo cáo nghiệm thu cuối M00–M14
 
-**Ngày cập nhật:** 2026-12-25 05:41 UTC
+## Bổ sung bằng chứng Wazuh — 2026-12-25 05:52 UTC
+
+- Owner-provided read-only Manager snapshot shows an active service with no restart, one established host-only TCP/1514 connection, and an empty `0/128` listener queue. This supersedes the earlier saturated-queue observation for the time of this snapshot only; no root cause was established and no service/network change was made.
+- Added source-generation gap regressions. Parser/SFTP **36/36 PASS**, isolated PostgreSQL Collector **2/2 PASS**, targeted Ruff **PASS**. Existing deprecation warning is non-blocking for these focused tests.
+- Live production remains **NOT READY**: source generation and saved cursor differ; Collector stays disabled, and no production write/cursor advance or genuine new FIM event occurred. Browser event-specific downstream assertions, actual Narrator speech, app-mediated VM lifecycle and owner acceptance remain incomplete. M03–M06 remain accepted; M15 remains unopened.
+
+**Ngày cập nhật:** 2026-12-25 05:52 UTC
 **Khuyến nghị:** **NOT READY**
 **Owner acceptance:** M03 và M04–M06 giữ `ACCEPTED`; M07–M10 và M11–M14 vẫn `PENDING`. Báo cáo này không tự nghiệm thu milestone.
 
