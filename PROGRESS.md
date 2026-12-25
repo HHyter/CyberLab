@@ -1,3 +1,12 @@
+## Wazuh live revalidation — 2026-12-25 06:52 UTC
+
+- **PASS — Agent/Manager transport:** CA-verified Manager API reports Agent 001 active, Wazuh 4.14.11, last keepalive `2026-12-25T06:52:29Z`. Owner-provided read-only guest output reports Manager active with `NRestarts=0`, `wazuh-remoted` 27 threads, TCP/1514 listener `0/128`, and one established host-only connection. The older saturation cause remains unknown.
+- **PASS — production target/schema:** database guard confirms `cyberlab/public`, `cyberlab_app`, loopback. `db_migrate --verify-head` using the migration role confirms head `20261221_03`; no migration ran. Production and isolated UAT API/UI endpoints return HTTP 200.
+- **PASS with integrity warning — live source:** read-only DB snapshot contains 2,450 real alerts, zero incidents, zero notifications and zero enabled policies. Cursor/source generation match, but the stored state remains `gap=true`; the cursor has skipped earlier history. A bounded tail read found five complete JSON records, no quarantined or partial lines, and zero Windows Agent/FIM records. No raw alert content was printed.
+- **PASS — isolated UAT view:** the existing UAT Audit page on `127.0.0.1:5177` rendered 85 records. No form was submitted and no UAT or production write occurred.
+- **NOT RUN / OPEN:** no new genuine Windows FIM event or event-specific production Dashboard/Notification/Incident/Audit/CSV chain; production CSV local-save evidence, actual Narrator speech and app-mediated lifecycle for an exact selected VM remain open. The policy is disabled; its current threshold applies globally, so it was not enabled for this check.
+- **M07–M14 remains NOT READY.** M03–M06 remain ACCEPTED; M15 remains unopened. This was documentation and read-only verification only; no database, cursor, source, policy, VM power, network or Wazuh configuration changed. No source tests were rerun because source code did not change.
+
 ## Wazuh / UAT recheck — 2026-12-25 06:34 UTC
 
 - **PASS — Agent và Manager:** CA-verified Wazuh API báo Agent 001 `cyberlab-windows-host` `active`, version 4.14.11, heartbeat lúc `2026-12-25T06:33:47Z`. Owner-provided guest snapshot cùng thời điểm cho thấy Manager `active`, `NRestarts=0`, `wazuh-remoted` 27 threads, listener 1514 `0/128` và một kết nối host-only established. Không restart/chỉnh dịch vụ, key, enrollment, firewall hay network.

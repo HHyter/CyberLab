@@ -1,5 +1,14 @@
 # Sổ đăng ký khoảng trống MVP M00–M14
 
+## Revalidation — 2026-12-25 06:52 UTC
+
+- **GAP-10 — Manager/Agent transport PASS:** Agent 001 is active at `2026-12-25T06:52:29Z`; Manager service has zero restarts in the owner read-only snapshot and one established host-only 1514 connection. No service or firewall change was made.
+- **GAP-10/GAP-13 — production ingestion PARTIAL:** `cyberlab/public`, loopback, head `20261221_03`; 2,450 alert rows, zero incidents/notifications/enabled policies. Pinned SFTP generation matches the checkpoint and five valid complete tail records were observed, but the persisted gap flag remains true and none of those records came from Windows Agent 001/FIM.
+- **GAP-11 — event-to-incident/notification chain OPEN:** policy remains disabled; current schema supports only a global threshold, not one-agent/path scope. No marker or policy was created. A fresh explicit authorization is needed for the next production write.
+- **GAP-12 — UAT observation PASS:** existing UAT Audit page shows 85 records in `cyberlab_test`; no write was submitted. Previously completed role/browser tests were not repeated. Narrator speech remains NOT RUN.
+- **GAP-11/GAP-14 — lifecycle/owner gates NOT RUN:** no exact test VM/action was selected for this checkpoint. No real VM power change occurred. Local CSV save and final owner acceptance also remain open.
+- M03–M06 remain ACCEPTED; M07–M14 remains NOT READY; M15 is unopened.
+
 ## Revalidation — 2026-12-25 06:34 UTC
 
 - **Transport hiện tại PASS:** Wazuh API xác nhận Agent 001 active (heartbeat `2026-12-25T06:33:47Z`). Owner-provided Manager snapshot ghi service active, không restart, accept queue 1514 `0/128` và một kết nối host-only established. Điều này supersedes trạng thái disconnected/full queue của các snapshot cũ tại thời điểm mới; không xác định hồi tố nguyên nhân queue cũ.

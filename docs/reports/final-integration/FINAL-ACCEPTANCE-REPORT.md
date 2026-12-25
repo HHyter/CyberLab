@@ -1,10 +1,18 @@
 # Báo cáo nghiệm thu cuối M00–M14
 
-**Cập nhật evidence gần nhất:** 2026-12-25 06:34 UTC
+**Cập nhật evidence gần nhất:** 2026-12-25 06:52 UTC
 
 **Khuyến nghị M07–M14:** **NOT READY**
 
 **Owner acceptance:** M03–M06 đã nghiệm thu; M07–M14 chưa được owner nghiệm thu; M15 chưa mở.
+
+## Revalidation — 2026-12-25 06:52 UTC
+
+- **PASS — Wazuh Agent/Manager:** read-only Manager API reports Agent 001 active, Wazuh 4.14.11, keepalive at `2026-12-25T06:52:29Z`. Owner-provided guest snapshot reports the Manager active without restart, a `0/128` TCP/1514 accept queue, and one established host-only connection.
+- **PASS — production database and source:** target `cyberlab/public`, `cyberlab_app`, loopback; supported Alembic head `20261221_03`. The read-only live snapshot contains 2,450 alerts and no incidents, notifications or enabled policies. Source generation matches the checkpoint, while `gap=true` and skipped-history state remain. The bounded post-cursor tail contains five complete valid records and no Windows Agent/FIM record.
+- **PASS — app availability/UAT observation:** production and UAT API/UI endpoints return HTTP 200. Existing isolated UAT Audit view renders 85 records; no UAT write occurred.
+- **NOT RUN / OPEN:** no new genuine Windows FIM event, event-specific production Dashboard/Notification/Incident/Audit/CSV proof or production CSV file save. The live policy remains disabled. Actual Narrator speech and app-mediated lifecycle for an exact selected VM/action are not verified.
+- No database, migration, cursor, event marker, policy, network, Wazuh configuration, key or VM power operation occurred. M07–M14 remains **NOT READY**; M03–M06 remain accepted and M15 remains unopened.
 
 ## Read-only revalidation — 2026-12-25 06:34 UTC
 

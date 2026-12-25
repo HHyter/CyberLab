@@ -1,5 +1,14 @@
 # Kết quả tích hợp hạ tầng live
 
+## Revalidation — 2026-12-25 06:52 UTC
+
+- **PASS — Agent/Manager:** CA-verified Manager API reports Agent 001 active on Wazuh 4.14.11, last keepalive `2026-12-25T06:52:29Z`. Owner-provided read-only guest output reports `wazuh-manager` active, `NRestarts=0`, 27 `wazuh-remoted` threads, TCP/1514 accept queue `0/128`, and one established host-only TCP connection. This supersedes earlier transport snapshots only; it does not explain the prior queue saturation.
+- **PASS — target/schema and reachability:** production guard verifies `cyberlab/public`, runtime `cyberlab_app`, loopback; migration-role `db_migrate --verify-head` confirms `20261221_03`. Production and isolated UAT API/UI endpoints all return HTTP 200.
+- **PASS with integrity warning — production ingestion:** read-only snapshot reports 2,450 alerts, 0 incidents, 0 notifications, and 0 enabled policies. Cursor offset is `1,964,105`; current source size observed by the bounded SFTP read is `1,968,994`. Source generation matches, but stored cursor state remains `gap=true` and history-skipped. Five complete JSON records after the cursor parsed successfully; 0 quarantined, 0 pending, and 0 records from Windows Agent 001 or FIM. No raw payload was printed.
+- **PASS — isolated Browser UAT observation:** the already-authenticated UAT Audit page on `127.0.0.1:5177` rendered 85 records. No form or write control was used; UAT data is not production evidence.
+- **NOT RUN / OPEN:** no new genuine Windows FIM event; no event-specific production Dashboard/Notification/Incident/Audit/CSV path or local CSV save. Policy remains disabled because the schema supports only global minimum-rule-level matching. Actual Narrator speech and app-mediated lifecycle for an exact selected VM/action remain NOT RUN. M07–M14 is still **NOT READY**.
+- `db_migrate --verify-head` passed with the migration role. An auxiliary read-only query for `alembic_version` through `cyberlab_app` was denied as intended by least privilege; no write occurred. No application migration, event, policy, cursor, service, network or VM power change was made. Source tests were not rerun because source code did not change.
+
 ## Read-only recheck — 2026-12-25 06:34 UTC
 
 - Wazuh API trả Agent 001 `cyberlab-windows-host` active, version 4.14.11, last keepalive `2026-12-25T06:33:47Z`. Owner-provided Manager snapshot: unit active, `NRestarts=0`, `wazuh-remoted` 27 threads, TCP/1514 queue `0/128`, một kết nối host-only established. Không có operational mutation trong lượt này.

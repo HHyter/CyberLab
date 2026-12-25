@@ -1,3 +1,9 @@
+## 2026-12-25 06:52 UTC — Wazuh live revalidation
+
+- Cập nhật evidence Manager/Agent, production DB/source cursor và isolated UAT Audit view.
+- Xác nhận production Collector đang ghi alert thật, nhưng cursor còn `gap=true`; tail sample không có Windows FIM record, incident hoặc notification.
+- Không đổi source code, database, cursor, policy, service, network hoặc VM; không đánh dấu M07–M14 accepted.
+
 ## 2026-12-25 06:34 UTC — evidence update
 
 - Updated final integration records with the current read-only Wazuh Agent heartbeat, production cursor/source gap state, live alert counts, and the isolated UAT Audit refresh.

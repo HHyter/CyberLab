@@ -1,3 +1,13 @@
+## Verification checkpoint — 2026-12-25 06:52 UTC
+
+- [x] Confirm Wazuh Agent 001 active through CA-verified Manager API; record the owner-provided live Manager listener snapshot without changing service state.
+- [x] Reconfirm production database target and supported Alembic head; keep all production queries read-only.
+- [x] Recheck the real source tail by pinned SFTP and bounded parsing: generation matches, five valid complete records, no malformed/partial lines, and no Windows Agent/FIM record in this tail. Preserve `gap=true` and skipped-history marker.
+- [x] Confirm production/UI/UAT health and inspect the existing isolated UAT Audit view without submitting forms.
+- [ ] Obtain a fresh narrowly scoped authorization before creating a genuine production FIM marker or enabling the global threshold policy; verify the event-specific downstream chain only after that gate.
+- [ ] Complete local production CSV-save evidence, actual Narrator listening, and app-mediated lifecycle on an exact owner-selected VM/action.
+- M07–M14 remains **NOT READY**; M03–M06 remain accepted; M15 is not started.
+
 ## Verification checkpoint — 2026-12-25 06:34 UTC
 
 - [x] Read-only confirm Wazuh Agent 001 active and Manager listener queue drained (`0/128`), with one established host-only session; preserve prior transport failure evidence as historical, not current state.

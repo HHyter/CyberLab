@@ -1,5 +1,13 @@
 # Unified M07–M14 owner UAT checklist
 
+## Latest live revalidation — 2026-12-25 06:52 UTC
+
+- **PASS — transport:** CA-verified Manager API reports Windows Agent 001 active at `2026-12-25T06:52:29Z`; owner-provided read-only guest output shows Manager active, zero restarts and one established host-only TCP/1514 connection with accept queue `0/128`.
+- **PASS with integrity warning — production source:** target is `cyberlab/public`, runtime `cyberlab_app`, loopback, Alembic head `20261221_03`. There are 2,450 alerts, no incidents/notifications/enabled policies. Cursor and source generation match, but persisted `gap=true` and skipped-history state are retained. Bounded tail parse found five complete records, zero malformed/partial records, and no Windows Agent/FIM event.
+- **PASS — isolated UAT read:** current UAT Audit page at `127.0.0.1:5177/audit` rendered 85 rows. It remains isolated UAT evidence; no form/write was submitted.
+- **NOT RUN:** no fresh FIM marker or event-specific production Dashboard/Notification/Incident/Audit/CSV chain; production CSV local-save, Narrator speech and app-mediated lifecycle on a selected exact VM/action remain open. Do not reuse a prior single-event policy authorization for another live write.
+- **Status:** PARTIAL; M07–M14 is NOT READY and not owner-accepted. M03–M06 remain accepted; M15 remains unopened. No live state was changed in this revalidation.
+
 ## Browser recheck and live status — 2026-12-25 06:34 UTC
 
 - **PASS — isolated UAT Audit read:** the existing UAT Admin session on `127.0.0.1:5177` loaded `/audit` after reload and rendered 85 records. The Dashboard also rendered persisted UAT values. No credentials were entered and no form/write control was submitted in this recheck.
