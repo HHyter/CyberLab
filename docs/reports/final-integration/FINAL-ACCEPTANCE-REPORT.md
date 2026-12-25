@@ -879,3 +879,9 @@ Current-source UAT is reachable on loopback `5175/8012`, health is HTTP 200 and 
 - **PASS with exposure note:** Manager is active; 1514 and 55000 bind host-only. Port 1515 binds all IPv4 addresses, while the owner-provided UFW evidence limits inbound enrollment to the host-only interface/address under default-deny inbound. No listener/firewall change was made.
 - **PASS:** production and UAT API health plus both UI roots return HTTP 200. Chrome activation failed twice, so no new Browser UAT assertion ran.
 - **Still NOT READY:** Narrator spoken output, app-mediated VM lifecycle and owner acceptance remain open. The active lifecycle start gate remains three stable host samples at or above 4 GiB and an exact owner-selected safe VM/action. M15 remains unopened.
+
+### Alert metadata and cursor follow-up — 2026-12-25 11:42 UTC
+
+- **PASS — safe classification:** a read-only, target-guarded query inspected metadata for 12 alerts since the prior review. All are low-severity Manager status rules `5501/5502/5715`; none contains a `syscheck` key. No raw payload or description was selected, and these rows are not counted as FIM evidence.
+- **PASS — cursor:** the production cursor remains healthy/no-gap/history-skipped at EOF `8,175,928`, with no pending bytes or source tail. Current aggregates are 8,994 alerts / 1 incident / 1 notification / 0 enabled policies.
+- No production write, policy change, marker, cursor apply, Wazuh change, or VM action occurred. The existing event-chain evidence remains separate; acceptance is still **NOT READY** pending Narrator, lifecycle and owner gates.

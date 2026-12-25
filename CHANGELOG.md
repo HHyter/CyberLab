@@ -1,3 +1,8 @@
+## 2026-12-25 11:42 UTC — phân loại alert và cursor
+
+- Ghi nhận truy vấn production chỉ đọc, target guard PASS; 12 alert được rà là trạng thái Manager, không có `syscheck`, không tính là FIM.
+- Cursor healthy/no-gap ở EOF `8,175,928`, không có bytes chờ. Không tạo dữ liệu/policy, áp cursor hoặc thao tác VM.
+
 ## 2026-12-25 11:35 UTC — Wazuh/live revalidation
 
 - Cập nhật bằng chứng read-only: production cursor healthy ở EOF `8,173,112`, Agent 001 active, Manager active, các API/UI loopback trả HTTP 200.

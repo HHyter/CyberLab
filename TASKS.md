@@ -1272,5 +1272,7 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [x] Verify the already-running Collector advanced to EOF and drained the observed source tail after the two-record read-only preflight.
 - [x] Refresh read-only production cursor, Agent heartbeat, Manager/listener state and loopback health at 11:35 UTC; record the wildcard bind on 1515 separately from the host-only UFW rule.
 - [x] Record Chrome activation failure without sending UI input; preserve earlier dated Browser UAT PASS evidence.
+- [x] Classify the latest production alert window using a read-only target guard and safe metadata only; confirm Manager status records are not FIM.
+- [x] Recheck production cursor EOF and source tail without applying/resetting the cursor.
 - [ ] **NOT RUN:** owner Narrator speech and app-mediated lifecycle; exact safe VM/action and the ≥4 GiB three-sample host gate remain required.
 - [ ] **OPEN:** M07–M14 owner acceptance; do not start M15.

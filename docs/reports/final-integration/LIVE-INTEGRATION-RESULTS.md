@@ -1482,3 +1482,10 @@ The release check found Wazuh 4.14.12 released 2026-12-21 and Wazuh 5.0.0 releas
 - **PASS — app availability:** production and isolated UAT health endpoints `/api/v1/health`, plus both UI roots, returned HTTP 200. These checks do not prove a new event-specific browser chain.
 - **NOT RUN — browser refresh:** Chrome window activation failed on the first attempt and after refreshing the returned window handle. No browser input, form submission or navigation was sent. Earlier dated UAT PASS evidence remains in force; this attempt adds no UI result.
 - **OPEN — final gates:** owner-run Narrator speech, an explicitly selected non-vulnerable VM/action with the active three-sample ≥4 GiB host RAM gate, and owner acceptance remain unresolved. No guest was started or stopped, no lifecycle job was submitted, and no M15 work began. M07–M14 remains **NOT READY**.
+
+### Production alert metadata follow-up — 2026-12-25 11:42 UTC
+
+- **PASS — guarded metadata-only query:** database target is `cyberlab/public`, runtime `cyberlab_app`, loopback. It read only alert ID/time, agent, rule, level, severity, and a boolean for presence of the `syscheck` key; no descriptions or raw alert payloads were selected.
+- The query found 12 records since the prior metadata window. All are Manager agent status rules `5501`, `5502`, or `5715`, severity low, and `syscheck=false`. These records are not FIM evidence.
+- **PASS — source cursor:** current read-only cursor snapshot is healthy/no-gap/history-skipped at EOF `8,175,928`, pending bytes 0, and SFTP returned zero bytes after the cursor. Aggregates are 8,994 alerts / 1 incident / 1 notification / 0 enabled policies.
+- No database write, policy change, FIM marker, cursor apply, Wazuh config change, or VM lifecycle action was performed. Earlier genuine FIM event-chain evidence remains separate; no new event-specific Browser UAT ran.

@@ -1406,3 +1406,9 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - **PASS — Agent/Manager:** API qua CA báo Agent 001 active lúc `11:34:59Z`; SSH pin báo Manager active. Listener 1514 và API 55000 bind host-only; 1515 bind mọi IPv4 nhưng UFW owner xác nhận chỉ cho inbound từ host-only. Không đổi cấu hình.
 - **PASS — local services:** production/UAT API health và UI roots HTTP 200. Chrome activation thất bại sau một lần làm mới handle; không gửi input và không có assertion UAT mới.
 - **NOT RUN:** Narrator speech và app-mediated lifecycle; chưa có lựa chọn VM/action cụ thể và gate bắt buộc là ≥4 GiB qua ba mẫu ổn định. M07–M14 **NOT READY**, M03–M06 accepted, M15 chưa mở.
+
+### 2026-12-25 11:42 UTC — phân loại metadata alert production
+
+- **PASS — target guard:** truy vấn read-only xác nhận `cyberlab/public`, role `cyberlab_app`, schema `public`, kết nối loopback. Chỉ đọc ID/thời gian, agent, rule, level, severity và boolean `syscheck`; không đọc description/raw payload.
+- 12 alert trong cửa sổ rà soát đều là Manager status rules `5501/5502/5715`, level thấp, `syscheck=false`; không tính là FIM. Cursor healthy/no-gap/history-skipped ở EOF `8,175,928`, không có bytes chờ/bytes mới; tổng hiện tại 8.994 alert / 1 incident / 1 notification / 0 policy bật.
+- Không ghi DB, áp cursor, đổi policy, tạo marker hay thay đổi Wazuh/VM. Narrator, lifecycle qua ứng dụng và owner acceptance vẫn mở; M07–M14 **NOT READY**.

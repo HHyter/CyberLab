@@ -927,3 +927,8 @@ Owner-run helper trước sửa trả `KEY_MATCH=BLOCKED reason=manager_key_read
 - Owner-provided console screenshot shows Manager active after restart and UFW inbound default deny with host-only scoped rules. A separate pinned SSH read confirms port 1515 listens on all IPv4 interfaces while its UFW ingress rule is scoped to host-only; no network or firewall change was made.
 - Production/UAT APIs and UI roots return HTTP 200. The latest Chrome automation attempt could not activate its window and sent no input.
 - **Owner actions remain:** use Narrator on the isolated UAT Dashboard and record the spoken heading/button/panel labels; select one non-vulnerable VM and a specific app-mediated lifecycle action. The active goal requires three stable host readings at or above 4 GiB before starting any guest. Do not infer owner acceptance from these operational checks.
+
+## Alert classification follow-up — 2026-12-25 11:42 UTC
+
+- **PASS — production read-only:** guarded metadata query confirms the 12 alerts in the reviewed window are Manager status rules `5501/5502/5715`, all `syscheck=false`; raw payloads and descriptions were not selected. Current cursor is healthy at EOF `8,175,928`, with no pending/source-tail bytes.
+- This does not create a new FIM assertion. Existing genuine event-chain evidence remains the only event-specific production evidence; Narrator, selected lifecycle job and owner acceptance remain open.
