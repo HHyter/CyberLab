@@ -1,3 +1,9 @@
+## Verification checkpoint — 2026-12-25 07:57 UTC
+
+- [x] Recheck production and isolated UAT API/UI liveness: HTTP 200 on loopback `8000/5173` and `8014/5177`.
+- [x] Update `docs/reports/final-integration/FINAL-ACCEPTANCE-REPORT.md` with the 07:51 browser focus/asset evidence and current liveness result.
+- [ ] Keep production event, local CSV save, Narrator, live lifecycle and owner acceptance gates open. No production or VM mutation in this check.
+
 ## Verification checkpoint — 2026-12-25 07:51 UTC
 
 - [x] Xác nhận 5/5 VM trong UAT có asset link; không tạo thêm link trùng.

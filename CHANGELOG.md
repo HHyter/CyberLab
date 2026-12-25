@@ -1,3 +1,8 @@
+## 2026-12-25 07:57 UTC — cập nhật báo cáo nghiệm thu tổng hợp
+
+- Ghi nhận production/UAT API và UI đều trả HTTP 200 trên loopback.
+- Cập nhật báo cáo nghiệm thu tổng hợp; giữ trạng thái M07–M14 **NOT READY** vì production event chain, CSV save, Narrator, lifecycle thật và owner acceptance chưa đủ bằng chứng.
+
 ## 2026-12-25 07:51 UTC — xác minh asset links và sửa keyboard focus
 
 - Xác minh lại 5/5 VM UAT đang liên kết asset; không tạo liên kết trùng và không sửa production.

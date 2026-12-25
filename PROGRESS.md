@@ -1,3 +1,9 @@
+## Runtime liveness và acceptance report — 2026-12-25 07:57 UTC
+
+- **PASS — service liveness:** production API/UI và isolated UAT API/UI đều trả HTTP 200 trên loopback `8000/5173` và `8014/5177`.
+- **PASS — evidence report:** cập nhật `FINAL-ACCEPTANCE-REPORT.md` với browser evidence asset links, focus sau Escape/Cancel và regression 62/62 cùng lint/typecheck/build.
+- Không ghi production, thay Collector/cursor/policy, chạy lifecycle command hoặc đổi VM. M07–M14 vẫn **NOT READY**; các gate live event, production CSV, Narrator, lifecycle và owner acceptance còn mở.
+
 ## UAT asset links và keyboard focus — 2026-12-25 07:51 UTC
 
 - **PASS — liên kết asset:** xác nhận lại trên `5177/vms`, cả 5 VM đều hiện asset đã liên kết và nút `Unlink asset`. 5 asset/5 link đã được tạo trước đó trong schema UAT có guard; lượt này không tạo link trùng và không ghi `cyberlab` production.

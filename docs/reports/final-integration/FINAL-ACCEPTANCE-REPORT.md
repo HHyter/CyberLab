@@ -1,10 +1,19 @@
 # Báo cáo nghiệm thu cuối M00–M14
 
-**Cập nhật evidence gần nhất:** 2026-12-25 07:10 UTC
+**Cập nhật evidence gần nhất:** 2026-12-25 07:57 UTC
 
 **Khuyến nghị M07–M14:** **NOT READY**
 
 **Owner acceptance:** M03–M06 đã nghiệm thu; M07–M14 chưa được owner nghiệm thu; M15 chưa mở.
+
+## Revalidation — 2026-12-25 07:57 UTC
+
+- **PASS — isolated VM/asset UAT:** `5177/vms` shows all five current VM records linked to an asset. The guarded links are in `cyberlab_test`; no additional link or production write occurred in this checkpoint.
+- **FIX/PASS — lifecycle dialog keyboard behavior:** the confirmation dialog now receives the clicked action trigger explicitly. Browser checks opened Start on `Metasploitable2-Linux`, canceled once with Escape and once with Cancel, and observed focus return to Start both times. `Queue Start` was not activated and no VM job/power transition occurred.
+- **PASS — service liveness:** production API/UI and isolated UAT API/UI returned HTTP 200 at loopback `8000/5173` and `8014/5177`. This is liveness evidence only; UAT data is not production evidence.
+- **PASS — frontend checks:** 62/62 automated tests, ESLint, TypeScript check and Vite production build passed.
+- **Open gates:** the last guarded production-source evidence still records the Wazuh cursor integrity gap and no event-specific incident/notification chain. Production CSV file-save, actual Narrator speech, a real app-mediated VM lifecycle job for an owner-selected VM/action, and owner acceptance remain unverified. Recommendation remains **NOT READY**.
+- No migration, production cursor/policy/event write, Collector control, VM lifecycle command, network change or Wazuh service/configuration change was performed in this checkpoint. M03–M06 remain accepted; M15 remains unopened.
 
 ## Revalidation — 2026-12-25 07:10 UTC
 
