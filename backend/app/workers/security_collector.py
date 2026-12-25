@@ -27,7 +27,12 @@ from ..integrations.wazuh import (
 )
 from ..models.security import SecurityCheckpoint
 from ..repositories import security as repository
-from ..services.security import persist_collector_batch, persist_initial_checkpoint, sync_agents
+from ..services.security import (
+    persist_collector_batch,
+    persist_initial_checkpoint,
+    persist_source_generation_gap,
+    sync_agents,
+)
 
 logger = logging.getLogger("cyberlab.security_collector")
 ADVISORY_LOCK_KEY = 773043850035
@@ -41,10 +46,16 @@ class _CheckpointSnapshot:
     def __init__(self, checkpoint: SecurityCheckpoint | None) -> None:
         self.generation = checkpoint.source_generation if checkpoint else None
         self.offset = checkpoint.byte_offset if checkpoint else 0
+        self.source_status = checkpoint.source_status if checkpoint else "unknown"
+        self.gap_detected = checkpoint.gap_detected if checkpoint else False
         self.discard_until_newline = checkpoint.discard_until_newline if checkpoint else False
         self.pending_line_start = checkpoint.pending_line_start if checkpoint else None
         self.pending_line_bytes = checkpoint.pending_line_bytes if checkpoint else 0
         self.pending_line_digest = checkpoint.pending_line_digest if checkpoint else None
+
+
+class UnresolvedSourceGap(WazuhSourceError):
+    """Raised while collection is paused pending an explicit source rebaseline."""
 
 
 class SecurityCollectorWorker:
@@ -76,6 +87,8 @@ class SecurityCollectorWorker:
         self.interval_seconds = configured_interval
         self.agent_sync_seconds = agent_sync_seconds
         self._last_agent_sync = 0.0
+        self._source: ReadOnlyAlertSource | None = None
+        self._source_identity: tuple[object, ...] | None = None
 
     def _engine(self) -> Engine:
         engine = self.session_factory.kw.get("bind")
@@ -122,13 +135,16 @@ class SecurityCollectorWorker:
                     raise
                 except Exception as exc:  # logged only by safe, local category
                     failure_count += 1
-                    if isinstance(exc, WazuhSourceError):
+                    if isinstance(exc, WazuhSourceError) and not isinstance(exc, UnresolvedSourceGap):
                         try:
                             settings = self.settings_factory()
                             self._record_source_failure(settings.manager_key, "source_unavailable")
                         except Exception:
                             logger.warning("source_health_update_failed reason=configuration_unavailable")
-                    reason = "source_error" if isinstance(exc, WazuhSourceError) else "collector_error"
+                    if isinstance(exc, UnresolvedSourceGap):
+                        reason = "source_gap_requires_rebaseline"
+                    else:
+                        reason = "source_error" if isinstance(exc, WazuhSourceError) else "collector_error"
                     logger.warning("collector_iteration_failed reason=%s consecutive=%s", reason, failure_count)
                     delay = min(30.0, self.interval_seconds * (2 ** min(failure_count, 4)))
                 try:
@@ -136,11 +152,48 @@ class SecurityCollectorWorker:
                 except TimeoutError:
                     continue
         finally:
+            self.close()
             self._release_singleton_lock(lock_connection)
+
+    @staticmethod
+    def _source_identity_for(settings: WazuhSettings) -> tuple[object, ...]:
+        return (
+            settings.manager_key,
+            settings.status,
+            settings.ssh_host,
+            settings.ssh_port,
+            settings.ssh_username,
+            str(settings.ssh_key_file) if settings.ssh_key_file else None,
+            str(settings.ssh_known_hosts) if settings.ssh_known_hosts else None,
+            settings.alerts_file,
+        )
+
+    def _close_source(self) -> None:
+        source, self._source = self._source, None
+        self._source_identity = None
+        close = getattr(source, "close", None)
+        if callable(close):
+            try:
+                close()
+            except Exception:
+                logger.warning("collector_source_close_failed reason=transport_cleanup")
+
+    def close(self) -> None:
+        """Release persistent integration connections owned by the worker."""
+        self._close_source()
+
+    def _get_source(self, settings: WazuhSettings) -> ReadOnlyAlertSource:
+        identity = self._source_identity_for(settings)
+        if self._source is None or self._source_identity != identity:
+            self._close_source()
+            self._source = self.source_factory(settings)
+            self._source_identity = identity
+        return self._source
 
     def run_once(self) -> dict[str, int]:
         settings = self.settings_factory()
         if settings.status != "configured_unverified":
+            self._close_source()
             self._record_source_failure(settings.manager_key, "incomplete_configuration")
             raise WazuhSourceError("Wazuh source configuration is incomplete.")
 
@@ -148,12 +201,30 @@ class SecurityCollectorWorker:
         with self.session_factory() as db:
             snapshot = _CheckpointSnapshot(repository.checkpoint_by_manager(db, settings.manager_key))
 
-        source = self.source_factory(settings)
+        if snapshot.gap_detected or snapshot.source_status == "gap":
+            self._close_source()
+            raise UnresolvedSourceGap("The Wazuh source checkpoint requires operator review.")
+
+        source = self._get_source(settings)
         try:
             source_read = source.read(snapshot.generation, snapshot.offset)
         except WazuhSourceError:
+            self._close_source()
             self._record_source_failure(settings.manager_key, "source_unavailable")
             raise
+        if source_read.gap_detected:
+            self._close_source()
+            if snapshot.generation is None:
+                raise UnresolvedSourceGap("The Wazuh source generation is not continuous.")
+            with self.session_factory() as db:
+                persist_source_generation_gap(
+                    db,
+                    manager_key=settings.manager_key,
+                    expected_generation=snapshot.generation,
+                    expected_offset=snapshot.offset,
+                    observed_file_size=source_read.file_size,
+                )
+            raise UnresolvedSourceGap("The Wazuh source generation changed; ingestion is paused for review.")
         if snapshot.generation is None:
             with self.session_factory() as db:
                 persist_initial_checkpoint(

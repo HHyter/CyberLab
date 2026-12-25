@@ -65,6 +65,7 @@ from app.services.auth import create_first_admin
 from app.services.monitoring_history import record_host_sample
 from app.services.security import (
     SecurityOperationError,
+    SourceGenerationGap,
     add_incident_comment,
     create_incident,
     create_policy,
@@ -72,11 +73,12 @@ from app.services.security import (
     link_alert,
     persist_collector_batch,
     persist_initial_checkpoint,
+    rebaseline_gap_checkpoint_at_eof,
     sync_agents,
     transition_incident,
 )
-from app.tools.wazuh_cursor import acquire_collector_lock, release_collector_lock
-from app.workers.security_collector import ADVISORY_LOCK_KEY, SecurityCollectorWorker
+from app.tools.wazuh_cursor import _read_stable_eof, acquire_collector_lock, release_collector_lock
+from app.workers.security_collector import ADVISORY_LOCK_KEY, SecurityCollectorWorker, UnresolvedSourceGap
 
 load_dotenv()
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "").strip()
@@ -496,6 +498,10 @@ class _FixtureAlertSource:
         self.new_data = new_data
         self.fail_first = fail_first
         self.calls: list[tuple[str | None, int]] = []
+        self.close_calls = 0
+
+    def close(self) -> None:
+        self.close_calls += 1
 
     def read(self, source_generation: str | None, byte_offset: int) -> SourceRead:
         self.calls.append((source_generation, byte_offset))
@@ -809,7 +815,7 @@ def test_collector_batch_deduplicates_atomically_and_quarantines_bad_lines(m07_e
         ) == 1
 
 
-def test_collector_ingests_new_generation_while_preserving_source_gap(m07_environment: M07Environment) -> None:
+def test_collector_generation_change_records_gap_without_importing_new_file(m07_environment: M07Environment) -> None:
     manager_key = f"generation-gap-{uuid4().hex[:8]}"
     previous_generation = "isolated-previous-generation"
     current_generation = "isolated-current-generation"
@@ -821,19 +827,34 @@ def test_collector_ingests_new_generation_while_preserving_source_gap(m07_enviro
             session, manager_key, previous_generation, previous_offset, previous_offset, False
         )
 
-    parse_result = parse_json_lines(raw, start_offset=0)
-    with m07_environment.factory() as session:
-        result = persist_collector_batch(
-            session,
-            manager_key=manager_key,
-            expected_generation=previous_generation,
-            expected_offset=previous_offset,
-            source_generation=current_generation,
-            file_size=len(raw),
-            parse_result=parse_result,
-            gap_detected=True,
-        )
-        assert result == {"alerts": 1, "quarantined": 0, "incidents": 0}
+    class RotatedSource:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def read(self, source_generation: str | None, byte_offset: int) -> SourceRead:
+            self.calls += 1
+            assert source_generation == previous_generation
+            assert byte_offset == previous_offset
+            return SourceRead(
+                data=raw,
+                source_generation=current_generation,
+                start_offset=0,
+                file_size=len(raw),
+                gap_detected=True,
+            )
+
+    source = RotatedSource()
+    worker = SecurityCollectorWorker(
+        m07_environment.factory,
+        settings_factory=lambda: _worker_settings(manager_key),
+        source_factory=lambda _settings: source,
+        api_factory=lambda _settings: _FixtureAgentAPI(),
+        interval_seconds=2,
+        agent_sync_seconds=10,
+    )
+    with pytest.raises(UnresolvedSourceGap):
+        worker.run_once()
+    assert source.calls == 1
 
     with m07_environment.factory() as session:
         alert = session.scalar(
@@ -842,21 +863,91 @@ def test_collector_ingests_new_generation_while_preserving_source_gap(m07_enviro
                 SecurityAlert.external_id == "generation-gap-alert",
             )
         )
-        assert alert is not None
+        assert alert is None
         checkpoint = session.get(SecurityCheckpoint, manager_key)
         assert checkpoint is not None
-        assert checkpoint.source_generation == current_generation
-        assert checkpoint.byte_offset == len(raw)
+        assert checkpoint.source_generation == previous_generation
+        assert checkpoint.byte_offset == previous_offset
         assert checkpoint.observed_file_size == len(raw)
         assert checkpoint.source_status == "gap"
         assert checkpoint.error_code == "source_gap"
         assert checkpoint.gap_detected is True
+
+
+def test_collector_does_not_read_or_advance_an_existing_gap_checkpoint(m07_environment: M07Environment) -> None:
+    manager_key = f"existing-gap-{uuid4().hex[:8]}"
+    generation = "isolated-existing-gap-generation"
+    with m07_environment.factory() as session:
+        session.add(
+            SecurityCheckpoint(
+                manager_key=manager_key,
+                source_generation=generation,
+                byte_offset=1234,
+                observed_file_size=5678,
+                source_status="gap",
+                error_code="source_gap",
+                gap_detected=True,
+                initial_history_skipped=True,
+            )
+        )
+        session.commit()
+
+    class MustNotReadSource:
+        calls = 0
+
+        def read(self, source_generation: str | None, byte_offset: int) -> SourceRead:
+            self.calls += 1
+            raise AssertionError("Collector must not read a source while the persisted gap is unresolved.")
+
+    source = MustNotReadSource()
+    worker = SecurityCollectorWorker(
+        m07_environment.factory,
+        settings_factory=lambda: _worker_settings(manager_key),
+        source_factory=lambda _settings: source,
+        api_factory=lambda _settings: _FixtureAgentAPI(),
+        interval_seconds=2,
+        agent_sync_seconds=10,
+    )
+    with pytest.raises(UnresolvedSourceGap):
+        worker.run_once()
+    assert source.calls == 0
+    with m07_environment.factory() as session:
+        checkpoint = session.get(SecurityCheckpoint, manager_key)
+        assert checkpoint is not None
+        assert checkpoint.source_generation == generation
+        assert checkpoint.byte_offset == 1234
+        assert checkpoint.source_status == "gap"
+        assert checkpoint.gap_detected is True
+        assert session.scalar(select(func.count()).select_from(SecurityAlert).where(SecurityAlert.manager_key == manager_key)) == 0
+
+
+def test_collector_batch_rejects_gap_even_if_called_directly(m07_environment: M07Environment) -> None:
+    manager_key = f"batch-gap-guard-{uuid4().hex[:8]}"
+    generation = "isolated-batch-gap-generation"
+    raw = _alert_line("must-not-persist-across-gap", level=5)
+    with m07_environment.factory() as session:
+        assert persist_initial_checkpoint(session, manager_key, generation, 0, 0, False)
+
+    with m07_environment.factory() as session, pytest.raises(SourceGenerationGap):
+        persist_collector_batch(
+            session,
+            manager_key=manager_key,
+            expected_generation=generation,
+            expected_offset=0,
+            source_generation="isolated-new-generation",
+            file_size=len(raw),
+            parse_result=parse_json_lines(raw, start_offset=0),
+            gap_detected=True,
+        )
+
+    with m07_environment.factory() as session:
+        checkpoint = session.get(SecurityCheckpoint, manager_key)
+        assert checkpoint is not None
+        assert checkpoint.source_generation == generation
+        assert checkpoint.byte_offset == 0
+        assert checkpoint.gap_detected is False
         assert session.scalar(
-            select(func.count())
-            .select_from(Incident)
-            .join(IncidentAlert, IncidentAlert.incident_id == Incident.id)
-            .join(SecurityAlert, SecurityAlert.id == IncidentAlert.alert_id)
-            .where(SecurityAlert.manager_key == manager_key)
+            select(func.count()).select_from(SecurityAlert).where(SecurityAlert.manager_key == manager_key)
         ) == 0
 
 
@@ -895,10 +986,17 @@ def test_collector_worker_skips_old_history_then_ingests_incremental_data(m07_en
     new_event = _alert_line("worker-incremental-alert", level=3)
     source = _FixtureAlertSource(old_history_size, new_event)
     agent_api = _FixtureAgentAPI()
+    source_factory_calls = 0
+
+    def source_factory(_settings: WazuhSettings) -> _FixtureAlertSource:
+        nonlocal source_factory_calls
+        source_factory_calls += 1
+        return source
+
     worker = SecurityCollectorWorker(
         m07_environment.factory,
         settings_factory=lambda: _worker_settings(manager_key),
-        source_factory=lambda _settings: source,
+        source_factory=source_factory,
         api_factory=lambda _settings: agent_api,
         interval_seconds=2,
         agent_sync_seconds=10,
@@ -912,15 +1010,7 @@ def test_collector_worker_skips_old_history_then_ingests_incremental_data(m07_en
         assert checkpoint.initial_history_skipped is True
         assert session.scalar(select(func.count()).select_from(SecurityAlert).where(SecurityAlert.manager_key == manager_key)) == 0
 
-    restarted_worker = SecurityCollectorWorker(
-        m07_environment.factory,
-        settings_factory=lambda: _worker_settings(manager_key),
-        source_factory=lambda _settings: source,
-        api_factory=lambda _settings: agent_api,
-        interval_seconds=2,
-        agent_sync_seconds=10,
-    )
-    result = restarted_worker.run_once()
+    result = worker.run_once()
     assert result == {"alerts": 1, "quarantined": 0, "incidents": 0}
     with m07_environment.factory() as session:
         checkpoint = session.get(SecurityCheckpoint, manager_key)
@@ -930,6 +1020,9 @@ def test_collector_worker_skips_old_history_then_ingests_incremental_data(m07_en
         assert agent is not None and agent.external_id == "009" and agent.status == "active"
         assert session.scalar(select(func.count()).select_from(SecurityAlert).where(SecurityAlert.manager_key == manager_key)) == 1
     assert agent_api.calls == 1
+    assert source_factory_calls == 1
+    worker.close()
+    assert source.close_calls == 1
 
 
 def test_collector_records_source_failure_before_first_success_and_recovers_checkpoint(
@@ -937,10 +1030,17 @@ def test_collector_records_source_failure_before_first_success_and_recovers_chec
 ) -> None:
     manager_key = f"worker-recovery-{uuid4().hex[:8]}"
     source = _FixtureAlertSource(128, fail_first=True)
+    source_factory_calls = 0
+
+    def source_factory(_settings: WazuhSettings) -> _FixtureAlertSource:
+        nonlocal source_factory_calls
+        source_factory_calls += 1
+        return source
+
     worker = SecurityCollectorWorker(
         m07_environment.factory,
         settings_factory=lambda: _worker_settings(manager_key),
-        source_factory=lambda _settings: source,
+        source_factory=source_factory,
         api_factory=lambda _settings: _FixtureAgentAPI(),
         interval_seconds=2,
         agent_sync_seconds=10,
@@ -956,6 +1056,8 @@ def test_collector_records_source_failure_before_first_success_and_recovers_chec
         assert checkpoint.error_code == "source_unavailable"
 
     assert worker.run_once()["initialized"] == 1
+    assert source_factory_calls == 2
+    assert source.close_calls == 1
     with m07_environment.factory() as session:
         checkpoint = session.get(SecurityCheckpoint, manager_key)
         assert checkpoint is not None
@@ -1122,6 +1224,144 @@ def test_operator_cursor_baseline_uses_collector_singleton_lock(m07_environment:
     acquired = acquire_collector_lock(m07_environment.runtime_engine)
     assert acquired is not None
     release_collector_lock(acquired)
+
+
+def test_operator_gap_rebaseline_preserves_existing_alerts_and_quarantine(m07_environment: M07Environment) -> None:
+    manager_key = f"gap-rebaseline-{uuid4().hex[:8]}"
+    previous_generation = "sftp-v3:first-line-sha256:" + "a" * 64
+    current_generation = "sftp-v3:first-line-sha256:" + "b" * 64
+    raw = _alert_line("preserve-existing-alert", level=3)
+    quarantine_digest = "c" * 64
+
+    with m07_environment.factory() as session:
+        assert persist_initial_checkpoint(session, manager_key, previous_generation, 0, 0, False)
+        result = persist_collector_batch(
+            session,
+            manager_key=manager_key,
+            expected_generation=previous_generation,
+            expected_offset=0,
+            source_generation=previous_generation,
+            file_size=len(raw),
+            parse_result=parse_json_lines(raw, start_offset=0),
+            gap_detected=False,
+        )
+        assert result["alerts"] == 1
+        session.add(
+            SecurityQuarantine(
+                manager_key=manager_key,
+                source_generation=previous_generation,
+                offset_start=len(raw),
+                offset_end=len(raw) + 3,
+                digest_sha256=quarantine_digest,
+                reason="invalid_json",
+            )
+        )
+        checkpoint = session.get(SecurityCheckpoint, manager_key)
+        assert checkpoint is not None
+        old_offset = checkpoint.byte_offset
+        checkpoint.source_status = "gap"
+        checkpoint.error_code = "source_gap"
+        checkpoint.gap_detected = True
+        checkpoint.initial_history_skipped = True
+        checkpoint.observed_file_size = len(raw) + 3
+        session.commit()
+
+    new_eof = 7_500_416
+    with m07_environment.factory() as session:
+        assert rebaseline_gap_checkpoint_at_eof(
+            session,
+            manager_key=manager_key,
+            expected_generation=previous_generation,
+            expected_offset=old_offset,
+            source_generation=current_generation,
+            file_size=new_eof,
+        )
+
+    with m07_environment.factory() as session:
+        checkpoint = session.get(SecurityCheckpoint, manager_key)
+        assert checkpoint is not None
+        assert checkpoint.source_generation == current_generation
+        assert checkpoint.byte_offset == new_eof
+        assert checkpoint.observed_file_size == new_eof
+        assert checkpoint.source_status == "healthy"
+        assert checkpoint.error_code is None
+        assert checkpoint.gap_detected is False
+        assert checkpoint.initial_history_skipped is True
+        assert session.scalar(
+            select(func.count()).select_from(SecurityAlert).where(SecurityAlert.manager_key == manager_key)
+        ) == 1
+        quarantine = session.scalar(
+            select(SecurityQuarantine).where(SecurityQuarantine.manager_key == manager_key)
+        )
+        assert quarantine is not None and quarantine.digest_sha256 == quarantine_digest
+
+
+def test_operator_gap_rebaseline_rejects_stale_or_partial_checkpoint(m07_environment: M07Environment) -> None:
+    manager_key = f"gap-rebaseline-guard-{uuid4().hex[:8]}"
+    generation = "sftp-v3:first-line-sha256:" + "d" * 64
+    with m07_environment.factory() as session:
+        session.add(
+            SecurityCheckpoint(
+                manager_key=manager_key,
+                source_generation=generation,
+                byte_offset=1234,
+                observed_file_size=5678,
+                source_status="gap",
+                error_code="source_gap",
+                gap_detected=True,
+                initial_history_skipped=True,
+                pending_line_start=1200,
+                pending_line_bytes=34,
+                pending_line_digest="e" * 64,
+            )
+        )
+        session.commit()
+
+    with m07_environment.factory() as session:
+        assert not rebaseline_gap_checkpoint_at_eof(
+            session,
+            manager_key=manager_key,
+            expected_generation=generation,
+            expected_offset=1233,
+            source_generation="sftp-v3:first-line-sha256:" + "f" * 64,
+            file_size=9000,
+        )
+
+    with m07_environment.factory() as session:
+        assert not rebaseline_gap_checkpoint_at_eof(
+            session,
+            manager_key=manager_key,
+            expected_generation=generation,
+            expected_offset=1234,
+            source_generation="sftp-v3:first-line-sha256:" + "f" * 64,
+            file_size=9000,
+        )
+        checkpoint = session.get(SecurityCheckpoint, manager_key)
+        assert checkpoint is not None
+        assert checkpoint.source_generation == generation
+        assert checkpoint.byte_offset == 1234
+        assert checkpoint.gap_detected is True
+        assert checkpoint.pending_line_bytes == 34
+
+
+def test_operator_gap_rebaseline_requires_two_stable_metadata_only_reads() -> None:
+    generation = "sftp-v3:first-line-sha256:" + "a" * 64
+
+    class StableSource:
+        def __init__(self, sizes: list[int]) -> None:
+            self.sizes = iter(sizes)
+
+        def read(self, source_generation: str | None, byte_offset: int) -> SourceRead:
+            assert source_generation is None and byte_offset == 0
+            size = next(self.sizes)
+            return SourceRead(b"", generation, size, size, initial_history_skipped=True)
+
+    result = _read_stable_eof(StableSource([9000, 9000]))
+    assert result.source_generation == generation
+    assert result.start_offset == result.file_size == 9000
+
+    with pytest.raises(RuntimeError, match="source_not_stable"):
+        _read_stable_eof(StableSource([9000, 9001]))
 
 
 def test_collector_advisory_lock_allows_only_one_worker_instance(m07_environment: M07Environment) -> None:

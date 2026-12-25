@@ -2,6 +2,7 @@
 
 | ID | Symptom | Root cause | Safe fix | Retest/result | Remaining |
 |---|---|---|---|---|---|
+| R14-45 | Collector-generated SSH/PAM alert churn | `WazuhSFTPAlertSource.read()` opened and closed SSH/SFTP on every 3-second poll; authenticated sessions generated manager-local login/session telemetry | Reuse a host-key-pinned, read-only SFTP session; on transport error discard both channels and reconnect on the next poll; worker owns cleanup on config change, source gap and shutdown | Wazuh parser/SFTP 37 passed, isolated M07 PostgreSQL 43 passed, Ruff/Mypy passed; guarded production restart/DB guard/health passed; two DB reads 35 seconds apart remained at 8,939 alerts and later 45-second sample had no new alerts; genuine event 8521 verified in production Alert/Incident/Notification/Audit and Medium CSV (39 rows, local save and export audit) | Narrator speech, selected app-mediated VM lifecycle, owner acceptance remain open; no DB migration, Wazuh upgrade, network or VM power change |
 | R14-01 | M14 restore rehearsal initially failed while upgrading a temporary schema | `migrations/env.py` allowlist did not accept the new M14 schema token | Added only the bounded random `m14_test_<hex>`/`m14_restore_<hex>` names to the isolated schema allowlist | `test_m14_backup_restore.py` passed in the final full backend suite; temporary schemas cleaned | None |
 | R14-02 | M14 disposable first-admin setup conflicted with transaction context | Existing bootstrap helper commits internally | Used a plain SQLAlchemy session and explicit commit for the isolated test fixture | Backup/restore/app-read test passed | None |
 | R14-03 | Restore API smoke returned 404 | Test used a stale route rather than `/api/v1/inventory/assets` | Corrected the test to the current OpenAPI/API path | M14 test and full suite passed | None |
@@ -98,3 +99,32 @@ No real alert/incident was created, no SQLite file was imported, no VM power sta
 - **R14-39 — isolated UAT boundary:** loopback production/UAT health and UAT UI returned HTTP 200; anonymous UAT Users API returned HTTP 401. Earlier dated Admin/Analyst/Operator/Viewer and interaction assertions remain PASS; they were not repeated in this refresh.
 - **R14-40 — feature checkpoint:** secret scan and staged diff review passed; commits `e2b32168dcf14825cf0e609e56d959ed7f1a3891` and `1ac050bda0cefa4f9a8b60636210b2483903477f` are pushed to `feature/final-live-integration`. No main merge, force push or history rewrite.
 - **Remaining acceptance:** genuine new Windows-Agent FIM event and incident/notification chain, event-specific production UI/CSV and local file-save verification, Narrator and app-mediated VM lifecycle. Earlier isolated role-matrix UAT remains PASS. M07–M14 remains **NOT READY**; M03–M06 remain accepted; M15 is not started.
+## Fail-closed Collector source-generation recovery — 2026-12-25 09:13 UTC
+
+- **Root cause:** on source rotation, SecurityCollectorWorker.run_once forwarded the newly rotated file bytes to persist_collector_batch with gap_detected=true; persistence stored those records while marking the checkpoint gap. This allowed real history from the new generation to enter production despite the approved EOF-baseline intent.
+- **Impact/evidence:** read-only production aggregation found 8,336 authentic alerts total (7,989 current-generation and 347 previous-generation); the inspected current-generation aggregate contained zero syscheck records. The checkpoint is gap-marked and retains the prior generation/offset 7,493,750; the source size observed was 7,500,416. The guarded cursor apply refused because the production state was not empty. No destructive recovery was attempted.
+- **Correction:** detect and persist the gap before parsing; keep the previous generation and byte offset; fail before any subsequent source read while gap is unresolved; reject direct persistence of gap batches as defense in depth. Transaction rollback is preserved on rejection.
+- **Verification:** isolated PostgreSQL regression subset passed 18 tests / 22 deselected; Ruff and git diff --check passed. Worker restart and read-only double snapshot confirmed state stable after the guard. No migrations, source writes, data deletion, Wazuh config/service change, policy/event creation, VM action or network change occurred.
+- **Recovery boundary:** do not run apply, clear the gap, delete rows or start event-chain testing until a recovery procedure is reviewed for the non-empty production state. Preserve current production alerts and the source file.
+## Pause Collector and validate non-destructive gap recovery — 2026-12-25 09:25 UTC
+
+- Used the guarded production helper to set the ignored Collector flag false and restart only the tracked backend. Guard output confirmed cyberlab/public, cyberlab_app, loopback and backend health OK; frontend was not restarted.
+- Added an explicit, separate read-only gap-rebaseline preflight and write path. It requires a gap-marked, history-skipped checkpoint with no pending partial line, exact production target, and two matching metadata-only source reads. A successful apply would update only the checkpoint to the current EOF while preserving all existing alerts and quarantine rows.
+- Dry-run returned READY with 8,336 alerts and 2 quarantine rows preserved and latest EOF 7,512,427. An earlier dry-run returned 7,505,012, so source size advanced between invocations; the apply path must perform a fresh stable read under lock.
+- No apply, backup restore, row deletion, production event, policy, schema migration, VM power or network/firewall change was performed. Owner approval and a fresh verified backup are required before checkpoint application.
+- Final verification after adding the guarded rebaseline path: the complete M07 PostgreSQL test file passed 43/43 with one existing Starlette/httpx deprecation warning; Ruff, Mypy for the three changed source modules and git diff --check passed.
+
+
+## Revalidation and verified backup — 2026-12-25 09:37 UTC
+
+- Production Collector flag remains false. API health is HTTP 200; no new collector process or write was started.
+- Read-only production inspection confirms `cyberlab/public`, `cyberlab_app`, persisted gap/history-skipped state, no pending bytes, 8,336 alerts and 2 quarantine rows. A read-only two-read cursor preflight passed at EOF 7,540,972 (`apply=false`). A previous source pair had EOF 7,537,404; the source advanced between calls, so the apply operation must recheck stable EOF under its advisory lock.
+- Created `logs/backups/cyberlab_pre_wazuh_gap_rebaseline_20261225T093729Z.dump` using the guarded non-superuser migration connection. Custom-format archive verification: 387 TOC entries, 1,000,855 bytes, SHA-256 `d9a02df60aa931470d9f1ca19e05f82dab24c15da418afc0d0291ab0c438eea0`. It is Git-ignored. No restore occurred.
+- Pinned Wazuh API read reports Agent 001 active. UAT read-only guard and authenticated Dashboard render pass; UAT data remains isolated.
+- No checkpoint write, Collector enablement, policy or event was performed. Owner approval for the metadata-only rebaseline remains outstanding; a separate approval is required for a new production event/policy scope.
+
+## Browser UAT and Narrator automation limit — 2026-12-25 09:49 UTC
+
+- The owner confirmed the isolated UAT Admin session was on the Dashboard at `127.0.0.1:5177`. Computer Use opened and closed the Notifications panel; live updates were shown as connected and one UAT notification remained unread. No mark-read action or production request occurred.
+- Narrator was absent from the app/window inventory; two launch attempts did not expose a targetable window. A later activation resolved to a different Chrome window. The input call failed before dispatching a keypress; no action was sent to that page. This is **NOT RUN/BLOCKED**, not a screen-reader PASS.
+- Do not retry global hotkeys against native app windows. The remaining speech assertion needs owner listening evidence or a correctly targetable Narrator window. The isolated UAT dashboard remains available.

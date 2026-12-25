@@ -1,5 +1,14 @@
 # Sổ đăng ký khoảng trống MVP M00–M14
 
+## Revalidation — production FIM chain, browser and CSV — 2026-12-25 10:32 UTC
+
+- **PASS — cursor/event integrity:** sau khi apply rebaseline đã được owner duyệt, target production là `cyberlab/public`, runtime `cyberlab_app`, revision `20261221_03`. Cursor healthy/no-gap, history-skipped, offset và observed EOF đều `8,125,234`, pending 0. Existing alert/quarantine data được giữ nguyên khi apply; không import source history.
+- **PASS — genuine event downstream:** Wazuh alert `8521`, rule `554` level 5, agent `cyberlab-windows-host`, FIM `added` cho marker được duyệt đã được lưu vào production; incident `1` mở, một notification tham chiếu alert/incident, audit `security.incident.auto_create` success. Policy tạm đã disabled lại. Không tính fixture/UAT rows vào evidence.
+- **FIX/PASS — SFTP feedback loop:** worker trước đây mở/đóng SSH/SFTP lại ở mỗi poll 3 giây, tạo logon/session telemetry từ chính Collector. Source nay tái sử dụng một session đã pin, cleanup/reconnect khi transport fail, và đóng lúc worker kết thúc/config đổi/gap. Parser/SFTP 37/37 và M07 PostgreSQL 43/43 (isolated `cyberlab_test`) PASS; Ruff/Mypy PASS. Guarded production restart PASS. Alert total ổn định ở 8,939 giữa 2 snapshot cách 35 giây; mẫu tiếp theo 45 giây không có alert mới.
+- **PASS — runtime/Agent:** API health `ok`, Windows Agent active, Collector enabled; database roles/loopback guard PASS.
+- **PASS — production browser/export:** Dashboard/Alerts shows the event; Alert #8521 detail identifies medium rule 554 and Windows Agent; Incident #1 links to Alert #8521; Notification Center shows the matching unread notification; Audit details show `alert id=8521`; Medium CSV download is 39 rows and contains alert 8521 once. Local save and export audit are verified. UAT on 5177 remains separate test evidence.
+- **NOT RUN / OPEN:** actual Narrator speech, app-mediated lifecycle on a VM/action explicitly selected by owner, and owner acceptance. **M07–M14 NOT READY**; M03–M06 accepted; M15 unopened.
+
 ## GAP-14 resolution — production inventory/link now complete — 2026-12-25 08:47 UTC
 
 - **PASS:** the stale backend process was restarted through the tracked launcher after its environment was confirmed older than the saved ignored VMware-root configuration. Complete discovery and Admin provider sync now show 4 VMware + 1 VirtualBox VM in production.
@@ -518,3 +527,33 @@ Manager hiện đã trình bày trên TCP/1515 cert SHA-256 <current-Manager-cer
 - The Manager log repeatedly rejects automatic enrollment for existing Agent 001/IP because force replacement is disabled; it explicitly keeps the old record. Windows elevated diagnostic reports `WazuhSvc=Running`, `AgentStateStatus=disconnected`, valid XML and approved FIM scope. The previously verified HMAC match remains PASS. Windows log has both duplicate-IP enrollment rejection and TCP/1514 connection timeouts.
 - **FAIL/BLOCKED:** this establishes repeated rejected auto-enrollment and a saturated 1514 listener, but not why `wazuh-remoted` is not draining its TCP accept queue. No force, deletion, key rotation, restart, configuration or firewall change was made. Do not create another event until a connected heartbeat and safe source tail are verified.
 - Wazuh 4.14 reference says the agent enrollment `enabled` setting controls enrollment, and Manager force settings can replace an existing record. Any change must preserve Agent 001 and its matching key. Treat Wazuh internal `remote queue_size` separately from the OS TCP listen backlog; no queue tuning is justified by the present evidence.
+## Collector generation-gap fail-closed fix — 2026-12-25 09:13 UTC
+
+- **GAP-10 — FAIL / data-integrity regression confirmed:** production held 8,336 authentic Wazuh alerts at the latest snapshot: 7,989 associated with the newly observed source generation and 347 with the previous generation. The prior Collector detected rotation but still ingested the new generation from byte zero. No new-generation syscheck event was present. This historical import was unintended; rows were preserved and were not fabricated.
+- **GAP-10 — BLOCKED / checkpoint recovery:** checkpoint remains gap=true, with the prior generation/offset 7,493,750; source size at the read-only snapshot was 7,500,416. Cursor apply did not run because its existing-data sentinel correctly rejects the non-empty production state. No reset, delete, re-import, source modification or migration was performed.
+- **GAP-10 — PASS / guard correction:** local code now records generation discontinuity without advancing the old cursor, blocks source reads while the persisted gap remains, and rejects direct batch persistence across a gap. Isolated PostgreSQL regression subset: 18 passed, 22 deselected; Ruff and diff checks passed.
+- **GAP-11/GAP-13 — NOT RUN:** no new FIM marker was produced; incidents, notifications and enabled policy count remain zero. Event-specific production Dashboard/CSV evidence is not available.
+- **GAP-12 — NOT RUN:** the UAT tab was observed on /login; no authenticated Browser UAT or Narrator speech assertion ran in this continuation.
+- **GAP-14 — PASS:** the previously verified production inventory contains five VMs, five assets and five links; the app-mediated asset link was already recorded. No lifecycle action was issued.
+- Overall M07–M14 remains NOT READY. M03–M06 remain accepted; M15 is unopened.
+## Collector paused; non-destructive rebaseline dry-run — 2026-12-25 09:25 UTC
+
+- **GAP-10 — PASS:** guarded helper paused the production Collector, verified cyberlab/public + cyberlab_app + loopback, and health remained HTTP 200.
+- **GAP-10 — PASS, read-only:** the dedicated gap-rebaseline preflight confirmed checkpoint/source guards and two matching metadata reads. It reported 8,336 alerts and 2 quarantine rows preserved and EOF 7,512,427. No checkpoint/data write occurred.
+- **BLOCKED — apply:** source size advanced from an earlier dry-run EOF of 7,505,012. Apply must rerun the stable-EOF check under the Collector advisory lock, and requires a fresh verified backup plus owner approval. The apply path preserves all alerts/quarantine rows.
+- No incident, notification, policy, marker, migration, VM or network change occurred.
+
+
+## Revalidation after owner UAT sign-in — 2026-12-25 09:37 UTC
+
+- **GAP-10 — PASS, read-only preflight:** production target remains `cyberlab/public`, runtime role `cyberlab_app`, loopback. Collector flag is disabled. The latest `--rebaseline-after-gap` run returned READY with `apply=false`, preserving 8,336 alert rows and 2 quarantine rows; stable EOF for that run was 7,540,972. A prior metadata pair saw 7,537,404, so the source advanced between separate checks. The apply path must acquire the Collector advisory lock and revalidate immediately before changing the checkpoint.
+- **GAP-10 — PASS, backup readiness:** a fresh local Git-ignored custom-format dump was verified with 387 `pg_restore --list` entries, 1,000,855 bytes and SHA-256 `d9a02df60aa931470d9f1ca19e05f82dab24c15da418afc0d0291ab0c438eea0`. No restore or database write occurred.
+- **GAP-11 — PASS, Agent status only:** CA-verified Manager API reports Windows Agent 001 active. This does not prove a new FIM event or its downstream processing.
+- **GAP-12 — PASS, partial UAT:** guarded read-only target is `cyberlab_test` / schema `m12_test_164f760d21a644baa506437ee4b6ab8a` / revision `20261221_03`; user is signed in and Dashboard renders. No prior PASS assertions were repeated; dashboard records are isolated UAT data.
+- **BLOCKED:** owner approval is still needed for the checkpoint-only rebaseline. No apply, event, policy, incident, production CSV, Narrator or VM lifecycle operation occurred. M07–M14 remains NOT READY.
+
+
+## Production VM linkage read-only snapshot — 2026-12-25 09:45 UTC
+
+- **GAP-14 — PASS, inventory/linkage only:** read-only production query found five non-archived VMs and five VM-asset links. State totals are one running, three stopped, one suspended; no persisted observation is stale.
+- **NOT RUN — lifecycle:** no app or CLI power action was issued. Owner-selected VM/action and the active goal's resource gate remain required before lifecycle acceptance.

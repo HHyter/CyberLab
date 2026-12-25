@@ -1,3 +1,12 @@
+## 2026-12-25 10:32 UTC — Wazuh production event chain qua browser
+
+- **PASS — live event chain:** alert thật `8521` (rule 554, FIM `added`, Agent `cyberlab-windows-host`) hiện trong production Alerts, Incident #1 liên kết Alert #8521, Notification Center có thông báo medium chưa đọc, Audit detail hiển thị `alert_id=8521`, và CSV Medium tải được 39 dòng, bao gồm Alert #8521 đúng một lần. `report.export` audit success; file 5,763 bytes, SHA-256 `816513DDAF302D4ABC10BA0D37630037B0EE1C7132129031E15CA48C7C84BCA8`. Notification không bị đánh dấu đã đọc.
+- **PASS — cursor/runtime:** target `cyberlab/public`, `cyberlab_app`, loopback; revision vẫn `20261221_03`; Collector bật, API health `ok`, Agent active; cursor healthy/no-gap tại `8,125,234`, pending 0.
+- **FIX/PASS — Collector SSH churn:** SFTP session được tái dùng thay vì login mỗi 3 giây. Targeted tests: parser/SFTP 37/37; M07 PostgreSQL 43/43 trên test schema; Ruff/Mypy PASS. Sau controlled restart, hai read-only DB snapshots cách 35 giây đều có 8,939 alerts và snapshot mới không có alert trong 45 giây gần nhất.
+- **Browser scope:** UAT `5177` remains a distinct test session; production proof came from authenticated `5173`. Narrator speech chưa chạy; app-mediated VM lifecycle và owner acceptance chưa hoàn tất.
+- Không migrate database, không cài/nâng Wazuh, không đổi network/firewall hoặc VM power. Git ở HEAD `dd2bd4859426786cec08b854fda1cc0241e7d8d2`; 18 paths đang modified, không staged/commit/push trong checkpoint này.
+- M03–M06 giữ **ACCEPTED**; M07–M14 vẫn **NOT READY**; M15 chưa mở.
+
 ## 2026-12-25 08:47 UTC — đồng bộ đủ năm VM và liên kết asset production
 
 - **PASS — runtime reload:** `.env` đã có root VM mới nhưng backend production chạy từ trước khi cấu hình đó được lưu. Restart đúng process API/frontend được PID tracker quản lý bằng `scripts\stop.ps1` và `scripts\start.ps1`; health `8000` trả `ok`, UI `5173` trả HTTP 200.
@@ -1297,3 +1306,45 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - Owner-run elevated Windows artifact: `WazuhSvc=Running`, Agent state `disconnected`, XML and approved FIM scope PASS; local Agent log reports duplicate-IP enrollment and TCP/1514 timeouts. The previously owner-verified HMAC match still stands. No enrollment, key, service, firewall, network, DB, cursor, policy, alert-source or VM mutation was made.
 - Diagnosis is partial: repeated rejected enrollment is confirmed; why `wazuh-remoted` is not draining the listen queue is not. No `force`, deletion, re-enrollment, restart or queue tuning was attempted. Internal Wazuh message queue size is not the kernel TCP listen backlog.
 - M07–M14 remains **NOT READY**. New production event chain, remaining Browser UAT/Narrator, app-mediated lifecycle and owner acceptance are still outstanding; M03–M06 remain accepted and M15 is not started.
+### 2026-12-25 09:13 UTC — chặn Collector khi source generation đổi
+
+- **FAIL — lỗi toàn vẹn được xác nhận:** production snapshot có 8.336 alert Wazuh thật; 7.989 alert thuộc generation mới và 347 thuộc generation cũ. Collector cũ nhận diện gap nhưng vẫn ingest record mới; dữ liệu này không phải fixture nhưng là lịch sử đã vào DB ngoài ý định baseline-at-EOF. Không xóa hoặc sửa các dòng này.
+- **PASS — sửa fail-closed:** gap mới chỉ cập nhật metadata checkpoint, giữ generation/offset cũ; checkpoint đã có gap dừng trước source I/O; persistence từ chối batch có gap. cyberlab_test: targeted PostgreSQL 18 passed, 22 deselected; Ruff và diff check PASS.
+- **BLOCKED:** cursor apply sentinel thất bại đúng vì dữ liệu production không còn rỗng. Cursor giữ gap tại offset 7,493,750; observed file size 7,500,416. Không reset/rebaseline/xóa/import thêm, không migration và không tạo marker/policy.
+- Browser kiểm tra thấy tab UAT 5177/login, nên không ghi thêm authenticated UAT evidence. Production inventory/link 5/5 vẫn đã PASS trước đó. Event chain thật, Narrator, app-mediated lifecycle và owner acceptance vẫn còn; M07–M14 NOT READY, M03–M06 accepted, M15 unopened.
+### 2026-12-25 09:25 UTC — Collector đã dừng, preflight recovery PASS
+
+- **PASS:** helper production xác minh cyberlab/public, cyberlab_app, loopback; đặt Collector flag false và restart đúng backend. API health HTTP 200; frontend không restart.
+- **PASS — dry-run chỉ đọc:** preflight gap riêng xác nhận checkpoint gap/no pending bytes và hai metadata reads khớp; báo bảo toàn 8.336 alerts, 2 quarantine rows, latest EOF 7.512.427. Lần trước EOF 7.505.012; nguồn tiếp tục tăng giữa các lần gọi.
+- **NOT RUN:** chưa apply checkpoint. Cần backup mới đã xác minh, owner phê duyệt chính xác, và chạy lại stable EOF dưới advisory lock. Apply dự kiến chỉ đổi checkpoint, không xóa/sửa alert/quarantine.
+- Không tạo alert/incident/notification/policy, không đổi Wazuh/VM/network, không migration. M07–M14 NOT READY; M03–M06 accepted; M15 unopened.
+- **PASS — hồi quy cuối:** toàn bộ file PostgreSQL M07 có 43/43 test PASS, một cảnh báo deprecation Starlette/httpx có sẵn; Ruff, Mypy 3 module và git diff --check PASS.
+
+
+### 2026-12-25 09:37 UTC — xác minh lại UAT, Agent và backup
+
+- **PASS — target UAT:** API/UI loopback ở 8014/5177. Giao dịch chỉ đọc xác nhận `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`; runtime và migration roles là non-superuser tách biệt. Chủ dự án đã đăng nhập; `/dashboard` render trong UAT.
+- **PASS — Agent thật:** CA-verified Wazuh Manager API báo Agent 001 `cyberlab-windows-host` active. SSH user thường không có quyền đọc file `agent_control`; API là bằng chứng trạng thái có thẩm quyền. Không thay key, cấu hình hay service.
+- **PASS — cursor preflight chỉ đọc:** production Collector vẫn disabled; target `cyberlab/public`, 8.336 alert và 2 quarantine rows. Preflight `--rebaseline-after-gap` báo READY ở EOF 7.540.972, `apply=false`. Nguồn đã tăng giữa các lần kiểm tra riêng, nên thao tác apply vẫn phải lấy EOF ổn định mới dưới advisory lock.
+- **PASS — backup:** tạo dump custom-format local, Git-ignored; `pg_restore --list` đọc được 387 entries, kích thước 1.000.855 bytes, SHA-256 `d9a02df60aa931470d9f1ca19e05f82dab24c15da418afc0d0291ab0c438eea0`.
+- **BLOCKED:** chưa có phê duyệt owner cho checkpoint-only rebaseline; không ghi cursor. Backup và preflight không thay đổi production DB. Collector giữ tắt.
+- **NOT RUN:** event FIM mới và chuỗi production Dashboard/Notification/Incident/Audit/CSV; Narrator speech; app-mediated VM lifecycle. Dữ liệu đang thấy trên dashboard là UAT, không phải bằng chứng production. M07–M14 NOT READY; M03–M06 accepted; M15 unopened.
+
+
+### 2026-12-25 09:45 UTC — inventory production chỉ đọc
+
+- **PASS:** truy vấn read-only trên `cyberlab/public` xác nhận 5 VM, 5 VM-asset links; trạng thái tổng hợp 1 running, 3 stopped, 1 suspended; cả 5 observation không stale.
+- **NOT RUN:** không gửi thao tác Start/Stop/Resume/Restart. Lifecycle acceptance vẫn cần VM/action cụ thể do owner chọn và đáp ứng cổng tài nguyên của goal.
+
+### 2026-12-25 09:49 UTC — UAT Notification Center và giới hạn Narrator
+
+- **PASS — UAT cô lập:** phiên Admin tại `127.0.0.1:5177/dashboard` mở/đóng Notification Center; trạng thái `Live updates connected`, một notification UAT còn unread. Không đánh dấu đã đọc và không ghi production.
+- **NOT RUN — Narrator:** không có cửa sổ Narrator targetable; automation dừng trước khi gửi phím vào một cửa sổ Chrome khác. Cần bằng chứng nghe thực tế từ owner hoặc một cửa sổ Narrator điều khiển được.
+- **BLOCKED — VM lifecycle:** Dashboard chỉ hiển thị một mẫu 2.6 GB RAM khả dụng, thấp hơn gate 4 GiB ổn định; không khởi động guest hoặc gửi lifecycle job.
+- Production Collector vẫn tắt; rebaseline cursor chỉ có dry-run/backup PASS, chưa được apply. M07–M14 vẫn **NOT READY**.
+
+### 2026-12-25 09:49 UTC — đối chiếu yêu cầu và release Wazuh
+
+- **PASS — tương thích nền tảng:** tài liệu chính thức Wazuh 4.14 hỗ trợ Ubuntu 24.04; Manager tối thiểu 2 GB/2 core, khuyến nghị 4 GB/8 core và cần 20 GB trống trên volume `/var/ossec` trước first start. Guest Ubuntu 24.04.5 amd64 có 2 vCPU/3.8 GiB: đạt minimum nhưng thấp hơn mức CPU khuyến nghị; root LV 55 GiB có hơn 20 GB trống trước first start. Throughput bền vững chưa nghiệm thu.
+- **PASS — phiên bản đã triển khai:** Manager và Windows Agent 4.14.11-1; Agent hiện active qua API đã pin CA. Release index liệt kê 4.14.12 ngày 21/12/2026, nên 4.14.11 không còn là patch mới nhất. Không nâng cấp.
+- **NOT ESTABLISHED:** tài liệu release công khai được rà không công bố mốc hết hỗ trợ riêng cho 4.14.11. Không suy diễn thời hạn hỗ trợ.

@@ -89,3 +89,22 @@ try { .\.venv\Scripts\python.exe -B -m app.tools.hypervisor_smoke } finally { Po
 ```
 
 The output contains provider availability, inventory counts and state counts; VMware is reported as detected without inferring a version from its inventory command. The output omits VM names, IDs and local paths. For the authenticated API view, sign in to the local app and open `http://127.0.0.1:8000/docs`, then call `GET /api/v1/hypervisors` with the browser session. This smoke check never starts, stops, pauses or resumes a VM. Keep actual lifecycle acceptance manual and operator initiated.
+## Cursor recovery after a Wazuh source gap
+
+A source-generation gap is not recoverable by the ordinary empty-state initializer. Keep the Collector disabled and do not reset the checkpoint or delete historical rows. The separate read-only preflight is the command below, run from the backend directory:
+
+.\.venv\Scripts\python.exe -m app.tools.wazuh_cursor --rebaseline-after-gap
+
+It requires the exact cyberlab/public target, a persisted gap with initial history already skipped, no incomplete line state, and two matching metadata-only EOF reads. It reports counts of existing alerts/quarantine rows that will be preserved. The Wazuh source file is read only.
+
+The write mode is a separate action and requires a fresh verified production backup and explicit owner approval:
+
+.\.venv\Scripts\python.exe -m app.tools.wazuh_cursor --rebaseline-after-gap --apply
+
+Apply acquires the Collector advisory lock, repeats the source-stability guard, and updates only the checkpoint to the verified current EOF. It preserves every alert and quarantine row; it does not import history, remove data, create a policy or create an event. If any target, checkpoint, pending-line, source-stability or lock guard fails, stop and do not bypass the check. A later file rotation is guarded as a new gap.
+
+The ordinary --skip-existing-history mode remains restricted to an empty initial sentinel and must not be used to clear an existing gap.
+
+## Wazuh Collector SFTP session lifecycle
+
+The production alert reader uses one host-key-pinned, read-only SSH/SFTP session across bounded polling iterations. It does not execute remote commands, upload/delete/rename files, or relax host-key verification. On transport failure the source closes both channels and the worker recreates it on the next iteration; the worker also closes it on source-setting changes, an unresolved source gap, or shutdown. This avoids opening a new authenticated SSH session for each 2–5 second poll while retaining recovery after disconnects. A controlled backend restart is required to load this implementation into the running Collector.

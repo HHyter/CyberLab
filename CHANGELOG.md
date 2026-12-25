@@ -1,3 +1,11 @@
+## 2026-12-25 10:32 UTC — production FIM browser/CSV và Collector ổn định
+
+- Wazuh SFTP source giữ một SSH/SFTP session đã pin host key qua nhiều lượt poll; worker tái sử dụng source và đóng/tạo lại sau lỗi transport, khi cấu hình đổi hoặc khi worker dừng.
+- Thêm regression cho một kết nối dùng lại qua nhiều lần đọc, reconnect sau lỗi SFTP và vòng đời source của Collector.
+- Targeted verification: Wazuh parser/SFTP 37/37 PASS; M07 PostgreSQL 43/43 PASS trên `cyberlab_test`; Ruff/Mypy PASS. Collector production đã restart có guard và bật lại; health/DB target PASS. Hai snapshot cách nhau 35 giây giữ nguyên 8,939 alert; cửa sổ gần nhất không có alert mới.
+- Production browser xác nhận alert 8521 → Incident #1 → Notification chưa đọc → Audit success; export CSV Medium có 39 dòng, chứa đúng một dòng alert 8521, 5,763 bytes; `report.export` audit thành công. File được tải vào Downloads; hash được ghi trong evidence, không đưa path máy vào source.
+- Policy tạm đã tắt lại. Narrator speech, app-mediated VM lifecycle và owner acceptance vẫn mở. Không commit/push trong mục cập nhật này.
+
 ## 2026-12-25 08:47 UTC — đồng bộ VM production thứ năm
 
 - Reload backend/frontend bằng launcher có PID guard sau khi phát hiện backend đã khởi chạy trước cấu hình VMware root mới; health/UI PASS.
@@ -930,3 +938,35 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 
 - Owner chạy lại helper đã sửa; `KEY_MATCH=PASS` xác nhận Windows Agent 001/name/key khớp với Manager record. Không cần đổi key hoặc enrollment.
 - Wazuh API vẫn báo Agent disconnected; host TCP/1514 thất bại, TCP/1515 kết nối được. Tiếp tục chẩn đoán chỉ đọc trạng thái `wazuh-remoted`, socket, UFW và log bằng sudo; chưa restart hoặc sửa cấu hình.
+### 2026-12-25 09:13 UTC — Collector generation-gap fail-closed fix
+
+- Corrected Collector rotation handling so a source-generation gap cannot ingest new-file history or advance the prior cursor; persisted gaps short-circuit before source reads, and batch persistence rejects gap input.
+- Added isolated PostgreSQL regressions for changed generation, existing gap, and direct persistence bypass. Targeted run: 18 passed, 22 deselected; Ruff and git diff --check passed.
+- Documented the unintended prior import of 7,989 authentic records (8,336 total production alerts at snapshot); preserved production rows and the Wazuh source. The guarded cursor apply remains blocked on its non-empty-data sentinel. No event, policy, migration, VM, Wazuh service, or network action occurred.
+- Isolated UAT remains at /login during this browser check; no new authenticated assertion. M07–M14 is NOT READY; no M15 or merge.
+### 2026-12-25 09:25 UTC — guarded Collector pause and recovery preflight
+
+- Paused the production Collector through the target-guarded helper; API health remained 200.
+- Added a distinct, read-only source-gap rebaseline preflight with exact production, checkpoint, no-pending-line and stable-EOF checks. A separate apply path changes checkpoint metadata only and preserves alerts/quarantine rows.
+- Dry-run preserved 8,336 alert and 2 quarantine rows; latest EOF was 7,512,427. No apply, database row cleanup, event, policy, migration, VM or network change occurred. Fresh verified backup and owner approval remain required.
+- Final verification: all 43 M07 PostgreSQL integration tests passed (one pre-existing Starlette/httpx deprecation warning); Ruff, Mypy and diff check passed.
+
+
+### 2026-12-25 09:37 UTC — live state revalidation
+
+- Verified the isolated UAT database target/revision with separate runtime and migration roles and observed the authenticated UAT Dashboard render.
+- CA-verified Wazuh Manager API reports the Windows Agent active. No Manager/Agent configuration or service was changed.
+- Re-ran the read-only gap-rebaseline preflight: 8,336 alerts and 2 quarantine rows preserved; READY at EOF 7,540,972 with `apply=false`. Production Collector remains disabled.
+- Created a Git-ignored production backup and verified its custom-format archive list (387 entries) and SHA-256. Cursor apply, new event, incident policy, VM action and Git publish remain pending their respective owner gates.
+
+## 2026-12-25 09:49 UTC — UAT notification check and Narrator boundary
+
+- Xác minh bằng browser UAT rằng Notification Center mở/đóng được, live updates connected và một notification thử nghiệm còn unread; không ghi thay đổi notification.
+- Ghi chính xác Narrator speech là NOT RUN: không có cửa sổ targetable và automation dừng trước khi gửi phím tới Chrome ngoài UAT.
+- Collector production vẫn tắt; cursor checkpoint chưa apply; chưa tạo event mới hoặc đổi VM state. M07–M14 vẫn NOT READY, không merge và không mở M15.
+
+## 2026-12-25 09:49 UTC — xác minh yêu cầu Wazuh 4.14
+
+- Đối chiếu hướng dẫn chính thức Wazuh 4.14: Ubuntu 24.04 được hỗ trợ; Manager tối thiểu 2 GB RAM/2 core và cần 20 GB trống trên volume `/var/ossec` trước first start. Guest 2 vCPU/3.8 GiB và root LV 55 GiB đáp ứng baseline đã xác minh.
+- Ghi nhận 4.14.12 được phát hành 21/12/2026, sau Manager/Agent 4.14.11-1 đang chạy. Không nâng cấp; release notes công khai không cung cấp ngày hết hỗ trợ cho từng patch.
+- Không thay đổi Wazuh, database, VM, Collector hay network.

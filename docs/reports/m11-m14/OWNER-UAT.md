@@ -1,5 +1,12 @@
 # Unified M07–M14 owner UAT checklist
 
+## Production FIM browser evidence and remaining owner assertions — 2026-12-25 10:32 UTC
+
+- **PASS — production browser evidence:** authenticated Admin session at `http://127.0.0.1:5173` showed Alert `8521`, its detail, Incident `1` linked to the alert, the matching unread notification, and a successful `security.incident.auto_create` audit with `alert_id=8521`.
+- **PASS — production export:** Medium CSV downloaded and checked as 39 data rows / 5,763 bytes, with alert `8521` exactly once; SHA-256 `816513DDAF302D4ABC10BA0D37630037B0EE1C7132129031E15CA48C7C84BCA8`. The export audit succeeded. The notification was left unread.
+- Owner reports being in the Dashboard on isolated UAT port `5177`. Keep test and production sessions/data distinct; UAT data is not production evidence. These browser checks do not mean the owner has accepted M07–M14.
+- Still NOT RUN: actual spoken Narrator output and one explicitly selected app-mediated VM lifecycle action. Do not infer either from UI presence or provider state. M07–M14 is not owner-accepted; M15 stays unopened.
+
 ## VM inventory correction — 2026-12-25 08:31 UTC
 
 - Read-only hypervisor discovery currently returns five VMs: VMware `CyberLab-Wazuh` running plus three stopped VMware VMs, and suspended Kali in VirtualBox.
@@ -863,3 +870,36 @@ Owner-run helper trước sửa trả `KEY_MATCH=BLOCKED reason=manager_key_read
 - **FAIL — Agent connection:** Manager `authd` repeatedly reports that enrollment from the host-only IP duplicates Agent 001 and refuses to remove/replace the existing registration because force is disabled. The Windows elevated diagnostic reports Agent service Running, state disconnected, XML/scope PASS and previous HMAC key comparison PASS. Windows Agent log records duplicate-IP and 1514 timeout errors.
 - This confirms repeated auto-enrollment rejection and the transport failure, but not the cause of the full TCP accept queue. No service restart, enrollment/key/registration change, firewall change, policy/event, or database/source/cursor write occurred.
 - **Next verification:** capture process/thread state and a narrow, allowlisted read of only `<remote>` connection settings and kernel socket limits. Do not paste configuration files or keys. Keep the Agent registration unchanged; do not enable force or delete/re-enroll Agent 001.
+## Collector generation-gap guard and UAT tab recheck — 2026-12-25 09:13 UTC
+
+- The isolated UAT browser tab at 127.0.0.1:5177/login showed the sign-in form when inspected. No credentials were entered, and no authenticated assertions or data changes ran in this continuation. Existing dated UAT PASS results were not repeated or downgraded.
+- Production Collector review found that its prior generation-rotation path persisted 7,989 authentic records from a new source generation. The database total was 8,336 (347 rows associated with the prior generation); new-generation records had no syscheck event in the inspected aggregate. This is an unintended historical import, not synthetic evidence. No production rows were removed or rewritten.
+- The production cursor is gap-marked at the previous generation/offset 7,493,750; current inspected source size was 7,500,416. The guarded cursor utility refused its apply preflight because production state is non-empty. No apply/reset/rebaseline was attempted.
+- Local Collector correction now blocks reads after a persisted gap, records rotation without advancing the old cursor, and rejects gap batches. Isolated PostgreSQL regression: 18 passed, 22 deselected; Ruff and git diff --check passed. The production process was controlled-restarted under the already authorized local runtime workflow; no schema or data cleanup occurred. Subsequent state snapshots showed no additional ingestion.
+- Current owner actions still needed for acceptance: sign into the isolated UAT page using the UAT account if further Browser UAT is desired; approve a precise, non-destructive cursor recovery plan before any production checkpoint write; separately approve one new benign event/policy scope after Agent heartbeat and source-tail checks; select an exact VM and lifecycle action for app-mediated acceptance. No owner acceptance is inferred.
+## Collector paused; cursor recovery preflight — 2026-12-25 09:25 UTC
+
+- The tracked disable helper passed the production DB/loopback guard, set the local ignored Collector flag false and restarted only the tracked backend. API health remained HTTP 200; the UI process was not restarted.
+- The read-only gap-rebaseline preflight passed twice with stable metadata within each run. Latest snapshot: 8,336 alerts and 2 quarantine rows preserved; source EOF 7,512,427. An earlier run saw 7,505,012, so the file is still changing over time.
+- No apply, cursor edit, alert deletion, history import, policy/event write, migration, guest service change, VM action or network change occurred. Before an apply, create/verify a fresh restricted backup, get owner approval for the exact metadata-only checkpoint update, and repeat preflight under lock.
+- UAT browser remains at the isolated sign-in page unless the owner completes sign-in; no authenticated assertion was run here.
+
+
+## UAT and Wazuh revalidation — 2026-12-25 09:37 UTC
+
+- **PASS — UAT sign-in/render:** owner signed into `http://127.0.0.1:5177/dashboard`. Accessibility tree shows the Overview Dashboard, notification control and five discovered VM records / five linked assets. The dashboard is backed by the guarded UAT schema, not production; no action or write was made during this inspection.
+- **PASS — database guard:** read-only checks confirm `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, loopback and distinct non-superuser runtime/migration roles. Runtime table reads succeed; `alembic_version` was checked only with the migration role.
+- **PASS — live Agent heartbeat:** Wazuh Manager API reports Agent 001 `cyberlab-windows-host` active. No key, enrollment, service or configuration was changed.
+- Production Collector remains disabled. A backup is verified and the gap-rebaseline read-only preflight is READY, but the checkpoint-only write remains pending explicit owner approval. Do not enable the Collector or create another production FIM marker until that gate and a separate event scope are approved.
+- Narrator speech and app-mediated lifecycle remain NOT RUN; no owner acceptance is inferred.
+
+
+## Production VM inventory read-only verification — 2026-12-25 09:45 UTC
+
+- **PASS — inventory/link integrity:** target-guarded read-only production query confirmed five current VMs and five explicit VM-asset links; state totals are one running, three stopped and one suspended, all non-stale.
+- No VM lifecycle operation occurred. App-mediated lifecycle acceptance still awaits an owner-selected VM/action and the required resource gate. The current UAT Dashboard host reading is 2.6 GB available, below the 4 GiB gate; it is one sample, not a stable multi-sample pass.
+
+## UAT notification center — 2026-12-25 09:49 UTC
+
+- **PASS — isolated UI:** Admin session at `http://127.0.0.1:5177/dashboard` opened and closed the Notifications panel. It showed live updates connected and one existing UAT notification. No notification was marked read; no production data was touched.
+- **NOT RUN — Narrator speech:** no targetable Narrator window was available to automation; no unrelated browser input was sent. Owner can verify speech manually with Windows Narrator on the UAT dashboard, listening for the page heading, Notifications button and notification panel controls. Record whether each name/state is spoken; do not use the accessibility tree as speech evidence.

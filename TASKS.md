@@ -1,3 +1,12 @@
+## 2026-12-25 10:32 UTC — production event chain và CSV
+
+- [x] Rebaseline cursor theo EOF đã phê duyệt, giữ nguyên 8,336 alert và 2 quarantine lúc apply; không import historical source rows.
+- [x] Kiểm chứng genuine Wazuh FIM alert 8521 → incident 1 → notification → audit success trong `cyberlab/public`; policy acceptance tạm đã disable sau event.
+- [x] Sửa SFTP churn bằng reusable pinned SSH/SFTP session và cleanup/reconnect; parser/SFTP 37/37, M07 PostgreSQL 43/43, Ruff/Mypy PASS. Collector đã bật lại qua helper có DB/process guard; post-restart target/health PASS và không phát sinh alert trong snapshot 45 giây.
+- [x] Production browser Admin xác nhận Alert #8521, Incident #1 → Alert #8521, một unread Medium notification và Audit `security.incident.auto_create` với `alert_id=8521`.
+- [x] Filter CSV Medium; tải file cục bộ 39 dòng, 5,763 bytes; đúng 1 record `id=8521`; `report.export` audit success. SHA-256 `816513DDAF302D4ABC10BA0D37630037B0EE1C7132129031E15CA48C7C84BCA8`.
+- [ ] Narrator speech, app-mediated lifecycle action cho VM/action owner chọn và owner acceptance còn mở. M07–M14 **NOT READY**; M03–M06 **ACCEPTED**; M15 chưa bắt đầu.
+
 ## Production VM inventory sync + asset link — 2026-12-25 08:47 UTC
 
 - [x] Restart only the tracked CyberLab API/frontend through `scripts\stop.ps1` and `scripts\start.ps1` because the production backend process predated the ignored VMware root update. API health is `ok`; frontend root returned HTTP 200.
@@ -1177,3 +1186,43 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [x] Start the guarded production UI/API on loopback after verifying the production DB role/target; process-only overrides keep Collector, VM job worker, inventory sync and metrics disabled. `.env` remains unchanged.
 - [x] Verify production health/OpenAPI/UI and isolated UAT health/UI return HTTP 200. No migration, Collector run, VM action or database mutation occurred.
 - [ ] Keep the production Collector off until the source-generation mismatch has a reviewed recovery path; continue only with approved event-specific live tests.
+### Collector source-generation integrity correction — 2026-12-25 09:13 UTC
+
+- [x] Confirm read-only production DB/source and identify generation rotation plus unintended ingestion by the previous Collector implementation.
+- [x] Fail closed on source-generation gaps; preserve prior generation/offset and reject direct gap-batch persistence.
+- [x] Run isolated PostgreSQL Collector regressions (18 passed, 22 deselected), Ruff, and git diff --check.
+- [x] Record the production impact without deleting or rewriting genuine Wazuh alert rows; verify no further ingest after restart.
+- [ ] **BLOCKED:** obtain an approved, non-destructive cursor recovery plan for the now non-empty production state. Do not use the empty-state apply path, reset the checkpoint, or delete/import history.
+- [ ] **NOT RUN:** new genuine FIM event chain, authenticated UAT continuation (the isolated tab is at /login), Narrator speech, and app-mediated VM lifecycle. M07–M14 remains NOT READY.
+### Collector paused and gap recovery prepared — 2026-12-25 09:25 UTC
+
+- [x] Disable the production Collector using the guarded helper; verify exact DB target and API health.
+- [x] Add a separate read-only gap-rebaseline preflight and a guarded checkpoint-only apply path that preserves alert/quarantine data.
+- [x] Dry-run the new preflight: 8,336 alerts + 2 quarantine rows preserved; latest stable EOF 7,512,427.
+- [ ] **BLOCKED:** apply only after a fresh verified backup and explicit owner approval; rerun the source-stability guard under the Collector lock because source EOF can advance.
+- [ ] **NOT RUN:** isolated authenticated UAT continuation, Narrator speech, fresh production FIM event/downstream chain, and owner-selected VM lifecycle. M07–M14 remains NOT READY.
+- [x] Run the complete M07 PostgreSQL integration file after the rebaseline implementation: 43 passed, one existing warning; Ruff, Mypy and diff check passed.
+
+
+### Revalidation and guarded backup — 2026-12-25 09:37 UTC
+
+- [x] Confirm production Collector flag remains disabled, API health is HTTP 200, and UAT API/UI use loopback ports 8014/5177.
+- [x] Verify isolated UAT read-only: `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`; distinct non-superuser runtime/migration roles.
+- [x] CA-verified Wazuh Manager API reports Windows Agent 001 active; no Agent/Manager mutation occurred.
+- [x] Owner signed in to isolated UAT and `/dashboard` renders; this is dashboard-only evidence.
+- [x] Read-only gap rebaseline preflight is READY at EOF 7,540,972; 8,336 alerts and 2 quarantine rows preserved. Apply must repeat stability checks under lock.
+- [x] Created Git-ignored production backup `logs/backups/cyberlab_pre_wazuh_gap_rebaseline_20261225T093729Z.dump`, verified 387 TOC entries and SHA-256 in recovery evidence.
+- [ ] **BLOCKED:** no checkpoint apply until explicit owner approval; Collector remains disabled.
+- [ ] **NOT RUN:** new production FIM chain, Narrator speech and owner-selected app-mediated VM lifecycle. M07–M14 remains NOT READY.
+
+## UAT continuation — 2026-12-25 09:49 UTC
+
+- [x] Opened and closed the authenticated isolated UAT Notification Center; live updates were connected and one UAT notification remained unread. No UAT or production notification state was changed.
+- [ ] **NOT RUN:** actual Narrator speech; automation could not target Narrator and stopped before sending input to an unrelated Chrome window. Owner listening verification remains required.
+- [ ] **BLOCKED:** production cursor checkpoint rebaseline; verified backup exists, but the precise checkpoint-only write still awaits explicit owner approval. Collector stays disabled.
+- [ ] **BLOCKED:** app-mediated lifecycle; no exact VM/action has been selected, and one Dashboard sample shows 2.6 GB RAM available, below the 4 GiB stable-availability gate. No guest was started.
+- [ ] **NOT RUN:** post-rebaseline genuine production FIM event chain. M07–M14 remains NOT READY; M15 is unopened.
+
+- [x] Recheck official Wazuh 4.14 platform and resource requirements against the deployed Ubuntu guest and first-start disk evidence.
+- [x] Confirm live Manager/Agent 4.14.11-1 and record that 4.14.12 is now listed as a newer patch; no upgrade performed.
+- [ ] **NOT ESTABLISHED:** public docs reviewed do not state a per-patch 4.14.11 end-of-support date.
