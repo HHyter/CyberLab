@@ -1,5 +1,19 @@
 # Báo cáo nghiệm thu cuối M00–M14
 
+## Wazuh ingestion sau controlled restart — 2026-12-25 06:11 UTC
+
+- Restarted the exact tracked production backend/frontend after checking PID/start-time identity. The runtime override enables the approved Wazuh Collector and disables VM-job, inventory-sync and metrics workers. DB guard, health, OpenAPI and UI root returned PASS; UAT processes remained running.
+- Manager API reports Agent 001 active at `2026-12-25T06:07:36Z`. Latest read-only DB/source evidence: 625 production alerts, 0 incidents, 0 notifications, 0 enabled policies; current source generation matches the cursor and the explicit gap remains. Cursor offset is 259,370; source snapshot size is 263,466 with four complete alert lines plus a 209-byte partial tail.
+- A metadata-only sample of the source tail showed rules 5501/5502/5715 at level 3 and no `syscheck` field/group. No test marker or policy was created, and no cursor reset/skip occurred in this step.
+- **NOT READY:** production browser requires an Admin session; the tab is at `/login` and no credential was entered. Authenticated Dashboard/Notification/Incident/Audit/CSV, local CSV save, genuine FIM event, Narrator, VM lifecycle and final owner acceptance remain open. M03–M06 remain accepted; M15 remains unopened.
+
+## Read-only production state correction — 2026-12-25 06:01 UTC
+
+- Production guard remains `cyberlab/public` / `cyberlab_app` / loopback. The latest query returned 394 alerts, 0 incidents, 0 notifications and 0 enabled policies; this exceeds the previously recorded count of 347 by 47.
+- Cursor now tracks the current source generation at offset 43,560 with a persistent gap flag. The source snapshot is 47,130 bytes with four complete valid JSON objects (3,570 bytes) after the cursor. This snapshot does not establish that any record is a FIM event.
+- The ignored `.env` flag says Collector enabled, but the runtime process's effective setting and the source of the data/cursor advance are not known. No production write or service action was performed by the commands in this continuation. Earlier “Collector disabled / counts unchanged” wording is superseded for current state.
+- **NOT READY:** no incident or notification exists; event-specific production UI/CSV, local file save, Narrator, app-mediated VM lifecycle and owner acceptance remain outstanding. Do not apply a cursor rebase; the cursor has already moved to the current generation.
+
 ## Bổ sung bằng chứng Wazuh — 2026-12-25 05:52 UTC
 
 - Owner-provided read-only Manager snapshot shows an active service with no restart, one established host-only TCP/1514 connection, and an empty `0/128` listener queue. This supersedes the earlier saturated-queue observation for the time of this snapshot only; no root cause was established and no service/network change was made.

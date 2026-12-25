@@ -1,5 +1,19 @@
 # Sổ đăng ký khoảng trống MVP M00–M14
 
+## Cập nhật Collector và Wazuh thật — 2026-12-25 06:11 UTC
+
+- Controlled restart production loopback with Collector explicitly enabled; VM-job/inventory/metrics workers remain disabled. Startup database guard and health/OpenAPI/UI checks passed.
+- Agent 001 is active. Latest read-only snapshot reports 625 real alerts and a cursor advancing on the current source generation with `gap=true`; current count is 0 incidents/notifications/policies enabled.
+- Sampled current tail has rules 5501/5502/5715, level 3, no `syscheck` field/group; no genuine FIM test event has been observed. No marker or policy was created.
+- Production authenticated browser tests are not run because the tab had no Admin session. Event-specific UI/CSV, local file save, Narrator, VM lifecycle and owner acceptance remain open. M07–M14 NOT READY; M15 unopened.
+
+## Cập nhật production read-only — 2026-12-25 06:01 UTC
+
+- DB target `cyberlab/public`, runtime `cyberlab_app`, loopback; counts are 394 alerts, 0 incidents, 0 notifications and 0 enabled policies. The alert count advanced by 47 since the earlier snapshot.
+- Cursor follows the current source generation at offset 43,560, with `gap=true`; the source snapshot is 47,130 bytes, leaving four complete JSON objects (3,570 bytes) beyond the cursor. Record content was not printed and FIM classification was not asserted.
+- `.env` says Collector enabled; effective runtime flag and process provenance are unverified. Do not assume Collector is off or stop/restart it without confirming the active worker and scope. No writes were made by this read-only continuation.
+- **Open:** determine whether a pending record is a genuine FIM event and verify its persisted state, then complete the event-backed workflow. Narrator, app-mediated VM lifecycle and owner acceptance remain outstanding; M07–M14 is NOT READY, M15 unopened.
+
 ## Cập nhật an toàn source generation — 2026-12-25 05:52 UTC
 
 - Latest read-only Manager snapshot: TCP/1514 queue `0/128`, one established host-only session, service active and no restart. The earlier saturated queue is not present in this sample; root cause remains undetermined.

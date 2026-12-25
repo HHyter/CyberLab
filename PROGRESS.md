@@ -1,3 +1,18 @@
+## Collector restart and live Wazuh ingestion — 2026-12-25 06:11 UTC
+
+- Restarted only the tracked production backend/frontend after verifying their PIDs, start times and loopback listeners. Runtime overrides enabled the approved Collector and kept VM-job, inventory-sync and metrics workers off. Startup DB/least-privilege guard passed; production API health, OpenAPI and UI root returned HTTP 200. UAT processes on 8014/5177 remained available.
+- Wazuh API confirms Agent 001 `cyberlab-windows-host` active at `2026-12-25T06:07:36Z`. A read-only Manager snapshot earlier showed active Manager, one established host-only TCP/1514 session and listener queue `0/128`.
+- Collector is demonstrably advancing the real production cursor: latest query reports **625 alerts**, 0 incidents, 0 notifications and 0 enabled policies; source generation matches cursor, offset 259,370, status/gap remain `gap`, source size 263,466. Four complete alerts and 209 partial bytes were after that offset in this sample. Raw payload was not printed.
+- Metadata-only inspection of the sampled source tail found level-3 rules 5501/5502/5715 and no `syscheck` field/group. No benign FIM marker or automatic policy was created. The prior generation gap remains explicit.
+- Production tab opens at `/login`; no Admin session was present, no credential was entered, and authenticated Dashboard/Audit/CSV UI checks remain **NOT RUN**. M07–M14 remains **NOT READY**; M03–M06 remain accepted; M15 remains unopened.
+
+## Production cursor/data recheck — 2026-12-25 06:01 UTC
+
+- Read-only query confirms `cyberlab/public` as `cyberlab_app` on loopback: **394 alerts**, 0 incidents, 0 notifications and 0 enabled policies. This is 47 more alerts than the 05:41 snapshot.
+- Cursor is now on the current source generation at byte 43,560 with `source_status=gap`, `gap=true`, and no pending line. SFTP reports 47,130 bytes and 3,570 unread bytes: four complete valid JSON objects, no partial tail. This read did not inspect or assert an FIM event.
+- `backend/.env` has the Collector flag set to `true`; the live process's effective environment was not verified. Do not rely on the earlier statement that the Collector is disabled. The cursor and alert count advanced outside the read-only commands in this continuation; the responsible process/action is not established. No stop/restart or further production write was performed.
+- Regression and Git checkpoint from 05:52 remain valid. M07–M14 is still **NOT READY**: incident/notification are absent and event-specific Dashboard/CSV, Narrator, VM lifecycle and owner acceptance remain open. M03–M06 remain accepted; M15 remains unopened.
+
 ## Wazuh socket recheck and generation-gap regression — 2026-12-25 05:52 UTC
 
 - Owner-provided read-only snapshot: Manager unit active with `NRestarts=0`; `wazuh-remoted` is sleeping in normal wait states, RSS about 16.4 MiB, and has 27 threads. TCP/1514 accept queue was `0/128` with one established host-only connection. This does not establish a root cause for the earlier full queue; no service or network setting changed.

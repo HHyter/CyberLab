@@ -1,3 +1,20 @@
+## Collector và live Wazuh ingestion — 2026-12-25 06:11 UTC
+
+- [x] Restart exact tracked loopback backend/frontend with the approved Collector enabled; keep VM-job, inventory and metrics workers disabled. Startup database guard and health/OpenAPI/UI checks PASS.
+- [x] Verify Manager Agent 001 active and verify the Collector advances the current-generation cursor while preserving `gap=true`.
+- [x] Confirm real DB counts at the latest read: 625 alerts; 0 incidents, notifications and enabled policies. No policy or FIM marker was created.
+- [ ] Authenticate in the production browser and verify Dashboard, Notification, Incident, Audit and CSV for current live records. Current tab is `/login`; no credentials were entered.
+- [ ] Generate and verify a genuine benign FIM event under a fresh, explicit scoped authorization; inspect `syscheck` details without exposing raw logs. Then verify event-backed downstream effects if policy is explicitly approved.
+- [ ] Complete local CSV-save, Narrator, app-mediated VM lifecycle and owner acceptance. M07–M14 remains **NOT READY**.
+
+## Production cursor/data recheck — 2026-12-25 06:01 UTC
+
+- [x] Recheck production read-only: exact database target `cyberlab/public`, `cyberlab_app`, loopback; 394 alerts, 0 incidents/notifications/enabled policies.
+- [x] Verify cursor now tracks the current source generation at byte 43,560 while retaining `gap=true`; SFTP file size is 47,130 bytes with 3,570 unread bytes / four complete JSON objects.
+- [x] Correct the earlier “Collector disabled” statement: `.env` flag is `true`, but the running process's effective environment and the process responsible for the cursor/data advance are not established. Do not stop or restart it as part of this read-only review.
+- [ ] Inspect remaining source metadata with privacy-safe aggregation; verify whether any pending or persisted record is a genuine FIM event. Do not print raw Wazuh payloads.
+- [ ] Confirm the Collector process/authorization state before changing it. Incident/notification and event-specific UI/CSV evidence, Narrator, app-mediated VM lifecycle and owner acceptance remain open.
+
 ## Wazuh generation-gap regression — 2026-12-25 05:52 UTC
 
 - [x] Record the latest read-only Manager transport snapshot: active unit, no restart, empty TCP/1514 accept queue and one established host-only session. This is current state evidence, not a root-cause explanation for the earlier backlog.
