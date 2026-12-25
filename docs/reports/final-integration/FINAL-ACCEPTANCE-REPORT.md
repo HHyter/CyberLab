@@ -1,8 +1,14 @@
 # Báo cáo nghiệm thu cuối M00–M14
 
-**Ngày cập nhật:** 2026-12-25 02:51 UTC
+**Ngày cập nhật:** 2026-12-25 04:10 UTC
 **Khuyến nghị:** **NOT READY**
 **Owner acceptance:** M03 và M04–M06 giữ `ACCEPTED`; M07–M10 và M11–M14 vẫn `PENDING`. Báo cáo này không tự nghiệm thu milestone.
+
+## Live gate recheck — 2026-12-25 04:10 UTC
+
+- **PASS — production database read-only guard:** current connection target remains `cyberlab/public` as `cyberlab_app` over loopback. Cursor remains healthy at EOF `19,222,528`, with no gap, no pending bytes and history skipped. Production counts remain 347 alerts, 0 incidents, 0 notifications and 0 enabled policies.
+- **BLOCKED — Wazuh guest availability:** `vmrun list` reports zero running VMs and pinned SSH timed out. The exact-VM guarded start script returned `VM_START=BLOCKED reason=Administrator_required` before a VM command; no RAM samples or VM start occurred in this process.
+- The prior 02:51 Agent transport failure still requires a live guest to diagnose. No FIM marker, Wazuh policy, cursor, production database, network, or VM state was changed in this recheck. Overall recommendation remains **NOT READY**.
 
 ## Functional acceptance update — 2026-12-25 02:51 UTC
 

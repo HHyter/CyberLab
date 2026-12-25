@@ -1234,3 +1234,9 @@ The release check found Wazuh 4.14.12 released 2026-12-21 and Wazuh 5.0.0 releas
 - **FAIL — host-to-Manager transport:** Windows `WazuhSvc=Running`, but a fresh host TCP probe to Manager port 1514 returned false. This is a current transport failure; it does not by itself identify whether the full accept queue, Manager internals, or another cause is primary.
 - No sudo was used. No Manager/Agent restart, Wazuh config or firewall change, enrollment/key change, marker creation, policy/cursor/database write, or VM operation occurred.
 - **Acceptance consequence:** do not run the next genuine FIM marker while the Agent transport is unavailable. The last API heartbeat remains the prior recorded disconnected state; this probe did not query Manager API. Live event-backed downstream acceptance, Narrator speech and app-mediated VM lifecycle remain open.
+
+### Guest availability and production cursor recheck — 2026-12-25 04:10 UTC
+
+- **PASS — production target and cursor, read-only:** target is still `cyberlab/public` as `cyberlab_app` on loopback. Counts remain 347 alerts, 0 incidents, 0 notifications and 0 enabled policies. Cursor is healthy/no-gap, history-skipped and aligned at EOF `19,222,528`, with zero pending bytes.
+- **BLOCKED — source/guest:** `vmrun list` reports zero running VMs and pinned SSH timed out. The bounded exact-VM start helper stopped before RAM sampling or `vmrun start` with `Administrator_required`; this process was not elevated. No VM power state changed.
+- The source adapter returned `WazuhSourceError` while the guest was unavailable. No new event was imported, and no database, cursor, policy or source-file write occurred. Further Wazuh diagnosis requires an elevated host session to run the already-approved start helper.
