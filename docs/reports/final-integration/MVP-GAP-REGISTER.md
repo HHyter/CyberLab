@@ -397,3 +397,9 @@ Manager hiện đã trình bày trên TCP/1515 cert SHA-256 <current-Manager-cer
 - Guarded UAT startup confirmed `cyberlab_test` / `m12_test_164f760d21a644baa506437ee4b6ab8a` / `20261221_03`; runtime is non-superuser. Collector and job workers were disabled.
 - Admin Dashboard and Notification Center were exercised in the browser; live updates connected, one unread Medium notification appeared, and closing the panel preserved unread status.
 - Local `cyberlab-alerts.csv` download succeeded and the UAT Audit page recorded `report.export` success with 2,408 rows. This is UAT data, not live production evidence. The production cursor remains at EOF with no fresh event; the Wazuh acceptance gate is still open.
+
+## Kiểm tra lại guarded guest-start — 2026-12-25 04:14 UTC
+
+- **BLOCKED — Wazuh/guest live:** helper khởi động đúng VM do owner chạy đã dừng ở cổng RAM khả dụng 4 GiB, trước lệnh `vmrun start`. Output không có số RAM từng mẫu. Không đổi power state guest, service, database, cursor, policy, source, network hoặc firewall.
+- Bằng chứng cursor production lúc 04:10 UTC vẫn healthy/no-gap tại EOF `19,222,528`, không có byte source mới; nghiệm thu event production downstream vẫn NOT RUN.
+- Bằng chứng UAT Dashboard/Notification/CSV cô lập trước đó vẫn PASS và không chạy lại. Narrator, VM lifecycle qua ứng dụng, event chain production và owner acceptance còn thiếu; M07–M14 vẫn **NOT READY**.

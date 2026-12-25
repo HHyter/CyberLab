@@ -1,6 +1,6 @@
 # Unified M07–M14 owner UAT checklist
 
-**Status:** PARTIAL, latest verified continuation 2026-12-25 02:29 UTC. Owner-run guarded start returned `STARTED` for `CyberLab-Wazuh`; strict pinned SSH works. Agent 001 remains disconnected; the host Agent socket is `SYN_SENT`, and Manager 1514 has a full accept queue (`Recv-Q=129/Send-Q=128`). Root diagnostics require interactive sudo. Production cursor remains healthy at EOF with zero new bytes. Isolated UAT (`cyberlab_test`) remains on loopback with Collector/workers disabled; the 01:56 Admin Dashboard/Notification/CSV assertions and prior dated role UAT evidence remain PASS. Production event chain, Narrator, app-mediated VM lifecycle and owner acceptance remain open.
+**Trạng thái:** PARTIAL, lần cập nhật xác minh gần nhất 2026-12-25 04:14 UTC. Guarded start do owner chạy đã dừng tại cổng RAM khả dụng 4 GiB trước `vmrun start`; guest hiện không sẵn sàng cho chẩn đoán SSH. Bằng chứng guest gần nhất lúc 02:29 cho thấy Agent 001 disconnected và hàng đợi Manager 1514 đầy (`Recv-Q=129/Send-Q=128`); đây là quan sát lịch sử, không phải trạng thái hiện thời. Kiểm tra cursor production lúc 04:10 vẫn healthy tại EOF, không có byte mới. UAT cô lập (`cyberlab_test`) tiếp tục bind loopback, Collector/workers tắt; các kiểm tra Dashboard/Notification/CSV lúc 01:56 và bằng chứng role UAT trước đó vẫn PASS. Event chain production, Narrator, VM lifecycle qua ứng dụng và owner acceptance còn mở.
 
 **UAT runtime refresh:** isolated API/UI on loopback `8014/5177` were restored after read-only port checks found them stopped. Startup verified `cyberlab_test/m12_test_164f760d21a644baa506437ee4b6ab8a`, Alembic `20261221_03`, non-superuser runtime and read-only DB guard; Collector was explicitly disabled. Health, login page and API proxy returned 200. No production DB or prior UAT acceptance data was changed.
 
@@ -770,3 +770,9 @@ Owner-run helper trước sửa trả `KEY_MATCH=BLOCKED reason=manager_key_read
 - Owner-run guarded VM start succeeded for `CyberLab-Wazuh`; three start-gate RAM samples were 5.30/5.27/5.28 GiB. This is infrastructure readiness only, not an Agent or event acceptance result.
 - Strict pinned SSH and read-only Manager API checks confirm Manager `active`, Agent 001 disconnected, and Manager 1514 queue `129/128`; Windows `WazuhSvc` is running with a `SYN_SENT` socket. `/var/ossec/logs/ossec.log` is root-only and requires interactive sudo for the next read-only diagnosis. No restart or configuration change occurred.
 - A fresh database-read-only check confirms the production cursor is still healthy at EOF `19,222,528` with zero bytes after it; counts remain `347/0/0/0` for alerts/incidents/notifications/enabled policies. The genuine post-cursor event and downstream effects remain NOT RUN.
+
+## Kiểm tra lại guarded guest-start — 2026-12-25 04:14 UTC
+
+- **BLOCKED:** owner chạy helper khởi động đúng VM trong PowerShell Administrator. Script dừng với `Available RAM fell below the 4 GiB guest-start gate`; output không cung cấp giá trị các mẫu RAM.
+- Không khởi động VM, thao tác Manager/Agent, ghi DB/cursor/policy production, ghi source file hoặc đổi network/firewall. Không thử lại liên tục; chỉ tiếp tục guest sau khi một lần guarded run vượt gate hiện hành.
+- **PASS — UAT cô lập đã ghi nhận vẫn hợp lệ:** Dashboard Admin, Notification Center và CSV export đã được kiểm tra trong `cyberlab_test`. Lần chạy gate này không tạo bằng chứng event production.

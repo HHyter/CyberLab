@@ -1240,3 +1240,9 @@ The release check found Wazuh 4.14.12 released 2026-12-21 and Wazuh 5.0.0 releas
 - **PASS — production target and cursor, read-only:** target is still `cyberlab/public` as `cyberlab_app` on loopback. Counts remain 347 alerts, 0 incidents, 0 notifications and 0 enabled policies. Cursor is healthy/no-gap, history-skipped and aligned at EOF `19,222,528`, with zero pending bytes.
 - **BLOCKED — source/guest:** `vmrun list` reports zero running VMs and pinned SSH timed out. The bounded exact-VM start helper stopped before RAM sampling or `vmrun start` with `Administrator_required`; this process was not elevated. No VM power state changed.
 - The source adapter returned `WazuhSourceError` while the guest was unavailable. No new event was imported, and no database, cursor, policy or source-file write occurred. Further Wazuh diagnosis requires an elevated host session to run the already-approved start helper.
+
+### Kiểm tra guarded guest-start do owner chạy — 2026-12-25 04:14 UTC
+
+- **BLOCKED — khởi động guest:** owner chạy `D:\CyberLab\logs\uat\start-wazuh-manager-vm.ps1` từ PowerShell Administrator. Script báo `Available RAM fell below the 4 GiB guest-start gate` và thoát trước `vmrun start`; output không có từng mẫu RAM.
+- Không đổi power state VM, Manager, Agent, database, cursor, Collector, policy, alert source, firewall hoặc network. Không chạy vòng polling RAM lặp lại.
+- Bằng chứng Browser UAT cô lập đã có vẫn giữ nguyên theo ngày kiểm tra; kết quả này không thêm bằng chứng event production hay downstream.

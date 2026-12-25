@@ -1,6 +1,6 @@
 # Kế hoạch tích hợp live M07–M14
 
-**Trạng thái:** M07–M14 chưa nghiệm thu. Cập nhật 2026-12-25 02:29 UTC: owner-run guarded start đã bật đúng `CyberLab-Wazuh`; Manager API hoạt động, nhưng Agent 001 disconnected. Host Agent TCP/1514 ở `SYN_SENT`, guest listen queue `129/128`; root log/status cần sudo tương tác để xác định nguyên nhân trước khi sửa. Production cursor healthy/no-gap tại EOF `19,222,528`, không có byte mới. Không bật policy, không tạo event mới, không chạy VM lifecycle hoặc đánh dấu acceptance. M03–M06 accepted; M15 chưa bắt đầu.
+**Trạng thái:** M07–M14 chưa nghiệm thu. Cập nhật 2026-12-25 04:14 UTC: lần owner chạy guarded start mới nhất dừng an toàn tại cổng RAM 4 GiB; không gọi `vmrun start`, nên guest chưa sẵn sàng cho chẩn đoán SSH/root. Lần kiểm tra 04:10 trước đó không thấy VM nào đang chạy; production cursor healthy/no-gap tại EOF `19,222,528`, không có byte mới. Agent 001 và transport chưa được phục hồi; chưa bật policy, tạo event mới, chạy VM lifecycle hoặc đánh dấu nghiệm thu. M03–M06 đã nghiệm thu; M15 chưa bắt đầu.
 
 ## Current live status — 2026-12-23 16:00 UTC
 
@@ -222,3 +222,9 @@ The Windows Wazuh Agent is now independently verified active on Manager 4.14.11.
 - Windows service chạy, cấu hình XML/FIM hợp lệ; TCP/1515 tới Manager kết nối được nhưng TCP/1514 không kết nối được. Agent log cho biết enrollment bị từ chối vì IP trùng và không kết nối được server.
 - SSH guest không sudo xác nhận Manager service active, process `wazuh-remoted` tồn tại, listener 1514 có mặt nhưng loopback connect probe thất bại. Không có quyền sudo để chạy status/log diagnostics hoặc sửa dịch vụ.
 - Chưa restart, chưa đổi firewall/registration/key. Đây là blocker trước khi tái xác minh Agent và một event end-to-end mới được duyệt.
+
+### Kiểm tra guarded start do owner chạy — 2026-12-25 04:14 UTC
+
+- **BLOCKED — khởi động guest:** owner chạy `logs/uat/start-wazuh-manager-vm.ps1` bằng PowerShell Administrator. Script báo `Available RAM fell below the 4 GiB guest-start gate` và dừng trước thao tác khởi động VM. Output không có từng mẫu RAM nên không suy diễn số cụ thể.
+- Không khởi động VM, đổi power state, thử SSH, thao tác Manager/Agent, ghi database/cursor/Collector/policy/source, đổi firewall hoặc network.
+- Không bắt đầu vòng đo RAM lặp lại. Trong lúc chờ, chỉ dựa vào bằng chứng UAT cô lập đã có; tiếp tục guest khi một lần guarded start sau này vượt qua gate hiện hành.
