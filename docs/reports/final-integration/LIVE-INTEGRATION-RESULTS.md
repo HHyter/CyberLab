@@ -1227,3 +1227,10 @@ The release check found Wazuh 4.14.12 released 2026-12-21 and Wazuh 5.0.0 releas
 
 - Two guest-only read samples ten seconds apart showed the 1514 accept queue unchanged at `129/128` while cumulative `ListenOverflows/ListenDrops` rose from `3365/3365` to `3367/3367`. A later sample at 02:36 UTC was `3383/3383`; the Windows Agent process remained `SYN_SENT` to 1514 while `WazuhSvc=Running`.
 - The kernel counters are global/cumulative, so they do not by themselves attribute every overflow to Wazuh. The stable full Wazuh listener queue and the Agent's pending socket are correlated current evidence. Root-only Wazuh status and `ossec.log` are still needed before choosing any repair. No service, firewall, registration, key, policy, database, source file or VM state was changed by these probes.
+
+### Functional acceptance recheck — 2026-12-25 02:51 UTC
+
+- **PASS — read-only guest service check:** strict pinned SSH reports `wazuh-manager=active`; process `wazuh-remoted` is present. Guest TCP/1514 remains listening on the host-only Manager address with `Recv-Q=129` and `Send-Q=128`.
+- **FAIL — host-to-Manager transport:** Windows `WazuhSvc=Running`, but a fresh host TCP probe to Manager port 1514 returned false. This is a current transport failure; it does not by itself identify whether the full accept queue, Manager internals, or another cause is primary.
+- No sudo was used. No Manager/Agent restart, Wazuh config or firewall change, enrollment/key change, marker creation, policy/cursor/database write, or VM operation occurred.
+- **Acceptance consequence:** do not run the next genuine FIM marker while the Agent transport is unavailable. The last API heartbeat remains the prior recorded disconnected state; this probe did not query Manager API. Live event-backed downstream acceptance, Narrator speech and app-mediated VM lifecycle remain open.

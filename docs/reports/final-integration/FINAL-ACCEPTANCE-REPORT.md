@@ -1,8 +1,16 @@
 # Báo cáo nghiệm thu cuối M00–M14
 
-**Ngày cập nhật:** 2026-12-25 02:29 UTC
+**Ngày cập nhật:** 2026-12-25 02:51 UTC
 **Khuyến nghị:** **NOT READY**
 **Owner acceptance:** M03 và M04–M06 giữ `ACCEPTED`; M07–M10 và M11–M14 vẫn `PENDING`. Báo cáo này không tự nghiệm thu milestone.
+
+## Functional acceptance update — 2026-12-25 02:51 UTC
+
+- **PASS — isolated UAT target and availability:** read-only verification confirms `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, loopback, distinct non-superuser runtime/migration roles, UI/API bound to `127.0.0.1`, health OK and 78 OpenAPI paths.
+- **PASS — current UAT audit workflow:** Dashboard navigation to Audit, structured export-detail rendering, and `report.export` filtering (24 matches; clearing restored 85 records) worked. The 2,408 alert rows and associated notification/incident data are isolated UAT records, not production Wazuh evidence.
+- **FAIL — current Wazuh Agent transport:** pinned read-only SSH confirms Manager active and `wazuh-remoted` present, but TCP/1514 is not reachable from the host. The listener queue is full at `Recv-Q=129/Send-Q=128`; Windows `WazuhSvc` is Running. No restart or configuration change was performed.
+- **NOT RUN / BLOCKED — live event chain:** no new post-cursor genuine FIM event or event-specific Dashboard/Notification/Incident/Audit/CSV verification was possible while transport is unavailable. Actual Narrator speech and app-mediated VM lifecycle remain NOT RUN.
+- **Safety:** UAT database checks used read-only transactions. No production database, Wazuh policy/cursor/source, network setting, or VM state was changed in this acceptance pass. Overall recommendation remains **NOT READY**.
 
 ## Current correction — 2026-12-24 15:26 UTC
 

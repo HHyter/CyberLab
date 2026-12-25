@@ -1,8 +1,17 @@
 # Browser UAT — tiến độ và evidence
 
-**Cập nhật:** 2026-12-24 18:10 UTC
+**Cập nhật:** 2026-12-25 02:51 UTC
 
 **Trạng thái:** IN PROGRESS; chưa phải nghiệm thu owner. Existing role/dialog/CSV/simulation/keyboard/responsive and isolated login-focus evidence stays dated PASS and was not repeated. Production UI/API at `127.0.0.1:5173/8000` return HTTP 200, and production still contains the two previously verified genuine FIM alert records. The recent no-credential refresh verified only the anonymous UAT Users API denial; it did not repeat the existing role matrix. A new post-reconnect event, its event-specific production UI/CSV checks and local export-file confirmation remain open. Actual Narrator speech and app-mediated VM lifecycle remain NOT RUN.
+
+## Current functional UAT recheck — 2026-12-25 02:51 UTC
+
+- **PASS — isolated database target:** a read-only guard verified `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, loopback database address, distinct runtime/migration roles and both roles non-superuser. Counts in this isolated schema are `users=4`, `security_alerts=2408`, `incidents=1`, `notifications=2`, and `audit_logs=85`. These are UAT records, not production evidence.
+- **PASS — current-source availability:** UAT UI `http://127.0.0.1:5177/`, API health `http://127.0.0.1:8014/api/v1/health`, and `/openapi.json` returned HTTP 200; OpenAPI exposes 78 paths. UI and API listeners are bound to `127.0.0.1`.
+- **PASS — audit detail rendering:** from the UAT Dashboard, `Open audit logs` reached the Audit page. Opening the latest `report.export` row showed `row_count=2408` and `filter_names=[]`; the expanded sanitized technical JSON contained only those two fields. The detail was collapsed after inspection. This was read-only and only in UAT.
+- **PASS — audit action filter:** filtering the Audit page by `report.export` returned 24 matching events; clearing the filter restored the 85-event list. The query did not create audit records or change application data.
+- **Verifier correction:** an initial ad hoc read-only count query assumed a table named `alerts` and received PostgreSQL `UndefinedTable`. Catalog inspection identified the actual UAT table `security_alerts`; the corrected target guard and counts passed. No application data or schema was changed.
+- **Still open:** production post-reconnect genuine Wazuh event and event-specific downstream checks, actual Narrator speech, and app-mediated VM lifecycle remain unverified. A separate 02:51 UTC read-only host/guest probe found the Manager listener queue full at `129/128` and host TCP/1514 failing; the Manager API heartbeat was not queried in that probe. No production record, policy, cursor, Manager source file, network setting or VM state was changed.
 
 ## Focus indicator correction — 2026-12-24 09:02 UTC
 
