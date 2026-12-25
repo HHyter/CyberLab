@@ -2,17 +2,17 @@
 
 ## Cập nhật Collector và Wazuh thật — 2026-12-25 06:11 UTC
 
-- Controlled restart production loopback with Collector explicitly enabled; VM-job/inventory/metrics workers remain disabled. Startup database guard and health/OpenAPI/UI checks passed.
-- Agent 001 is active. Latest read-only snapshot reports 625 real alerts and a cursor advancing on the current source generation with `gap=true`; current count is 0 incidents/notifications/policies enabled.
-- Sampled current tail has rules 5501/5502/5715, level 3, no `syscheck` field/group; no genuine FIM test event has been observed. No marker or policy was created.
-- Production authenticated browser tests are not run because the tab had no Admin session. Event-specific UI/CSV, local file save, Narrator, VM lifecycle and owner acceptance remain open. M07–M14 NOT READY; M15 unopened.
+- Restart có kiểm soát backend loopback production, bật Collector tường minh; worker VM-job/inventory/metrics vẫn tắt. Guard DB và kiểm tra health/OpenAPI/UI đạt.
+- Agent 001 active. Snapshot chỉ đọc mới nhất ghi nhận 625 cảnh báo thật; cursor tiếp tục trong source generation hiện tại và vẫn `gap=true`; hiện có 0 incident/notification/policy bật.
+- Mẫu phần đuôi hiện tại có rule 5501/5502/5715, mức 3, không có trường/nhóm `syscheck`; chưa thấy sự kiện FIM test thật. Không tạo marker hoặc policy.
+- Chưa chạy kiểm tra trình duyệt production có xác thực vì tab không có phiên Admin. UI/CSV theo sự kiện, lưu file cục bộ, Narrator, VM lifecycle và nghiệm thu owner còn mở. M07–M14 NOT READY; chưa mở M15.
 
 ## Cập nhật production read-only — 2026-12-25 06:01 UTC
 
-- DB target `cyberlab/public`, runtime `cyberlab_app`, loopback; counts are 394 alerts, 0 incidents, 0 notifications and 0 enabled policies. The alert count advanced by 47 since the earlier snapshot.
-- Cursor follows the current source generation at offset 43,560, with `gap=true`; the source snapshot is 47,130 bytes, leaving four complete JSON objects (3,570 bytes) beyond the cursor. Record content was not printed and FIM classification was not asserted.
-- `.env` says Collector enabled; effective runtime flag and process provenance are unverified. Do not assume Collector is off or stop/restart it without confirming the active worker and scope. No writes were made by this read-only continuation.
-- **Open:** determine whether a pending record is a genuine FIM event and verify its persisted state, then complete the event-backed workflow. Narrator, app-mediated VM lifecycle and owner acceptance remain outstanding; M07–M14 is NOT READY, M15 unopened.
+- Target DB `cyberlab/public`, runtime `cyberlab_app`, loopback; số liệu 394 cảnh báo, 0 incident, 0 notification, 0 policy bật. Số cảnh báo tăng 47 kể từ snapshot trước.
+- Cursor theo source generation hiện tại tại offset 43.560, có `gap=true`; snapshot source 47.130 byte, còn bốn JSON hoàn chỉnh (3.570 byte) phía sau cursor. Không in nội dung bản ghi và không khẳng định phân loại FIM.
+- `.env` ghi Collector bật; cờ runtime hiệu lực và nguồn tiến trình chưa xác minh. Không giả định Collector tắt hoặc dừng/restart khi chưa xác nhận worker active và phạm vi. Lần rà soát chỉ đọc này không ghi dữ liệu.
+- **Còn mở:** xác định bản ghi pending có phải FIM thật và xác minh trạng thái lưu, rồi hoàn thiện luồng dựa trên sự kiện. Narrator, VM lifecycle qua ứng dụng và nghiệm thu owner còn thiếu; M07–M14 NOT READY, chưa mở M15.
 
 ## Cập nhật an toàn source generation — 2026-12-25 05:52 UTC
 

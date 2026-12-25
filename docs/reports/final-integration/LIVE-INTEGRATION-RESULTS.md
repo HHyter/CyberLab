@@ -3,17 +3,17 @@
 ## Collector đã bắt kịp source hiện tại — 2026-12-25 06:11 UTC
 
 - **PASS — runtime restart có guard:** xác minh PID/start-time đúng của production backend/frontend rồi restart cặp loopback. Runtime-only override bật Collector; VM-job, inventory-sync và metrics workers vẫn tắt. Database/least-privilege guard, API health, OpenAPI và UI root đều PASS. UAT 8014/5177 không bị dừng.
-- **PASS — Agent/live source:** Manager API báo Agent 001 `active`, last seen `2026-12-25T06:07:36Z`. Cursor thật tiến trên generation hiện tại và giữ trạng thái `gap=true`; latest read-only count là 625 alerts, 0 incidents, 0 notifications, 0 enabled policies. Snapshot source 263,466 bytes / cursor 259,370 có bốn JSON alerts hoàn chỉnh và 209 byte partial sau cursor.
+- **PASS — Agent/source live:** Manager API báo Agent 001 `active`, lần cuối thấy lúc `2026-12-25T06:07:36Z`. Cursor thật tiến trong generation hiện tại và vẫn `gap=true`; số đọc chỉ đọc mới nhất là 625 cảnh báo, 0 incident, 0 notification, 0 policy bật. Snapshot source 263.466 byte / cursor 259.370 có bốn JSON alert hoàn chỉnh và 209 byte dở dang sau cursor.
 - Metadata-only tail classification ghi nhận rule IDs `5501`, `5502`, `5715`, level 3; không có field/group `syscheck` trong mẫu đó. Không tạo FIM marker hoặc policy. Không xóa, reset hay rebase cursor.
-- **NOT RUN — authenticated browser chain:** production tab chuyển tới `/login`; chưa có Admin session và không nhập credential. Dashboard/Notification/Incident/Audit/CSV live, local CSV save, Narrator và app-mediated lifecycle chưa được nghiệm thu. M07–M14 **NOT READY**.
-- **Evidence note:** `.env` vốn đã có Collector flag `true`; lần restart trên đã truyền rõ `true` cho Collector và `false`/empty cho worker khác. DB/cursor advancement được xác nhận sau restart, không phải dữ liệu fixture.
+- **NOT RUN — chuỗi trình duyệt có xác thực:** tab production chuyển tới `/login`; chưa có phiên Admin và không nhập credential. Dashboard/Notification/Incident/Audit/CSV live, lưu CSV cục bộ, Narrator và lifecycle qua ứng dụng chưa được nghiệm thu. M07–M14 **NOT READY**.
+- **Ghi chú bằng chứng:** `.env` vốn đã có cờ Collector `true`; lần restart truyền rõ `true` cho Collector và `false`/rỗng cho worker khác. DB/cursor tiến sau restart; không dùng dữ liệu fixture.
 
 ## Đính chính cursor và dữ liệu production — 2026-12-25 06:01 UTC
 
-- **PASS — read-only DB guard:** `cyberlab/public`, role `cyberlab_app`, loopback. Query counts: 394 alerts, 0 incidents, 0 notifications, 0 enabled policies. The alert count is 47 higher than the 05:41 checkpoint.
-- **PASS — read-only source/cursor snapshot:** current source generation matches the cursor, whose byte offset is 43,560 and status remains `gap=true` / `source_status=gap`. Source size is 47,130 bytes; 3,570 bytes remain, parsed as four complete valid JSON objects without a partial tail. No raw payload was printed, and this check did not classify the records as FIM.
-- **Correction:** `backend/.env` currently contains `CYBERLAB_SECURITY_COLLECTOR_ENABLED=true`. The effective environment of the running backend and the process/action that advanced the cursor and added rows were not established. Thus the previous statement that the Collector was disabled is not reliable for current runtime state. The read-only commands in this continuation did not write production data or cursor state; no service was stopped or restarted.
-- The production source/cursor is no longer at the previously recorded old-generation EOF; do not rebase or reset it. Incident/notification and event-specific Dashboard/Audit/CSV, local CSV save, Narrator and app-mediated VM lifecycle remain unverified. M07–M14 is **NOT READY**.
+- **PASS — guard DB chỉ đọc:** `cyberlab/public`, role `cyberlab_app`, loopback. Số liệu: 394 cảnh báo, 0 incident, 0 notification, 0 policy bật. Số cảnh báo tăng 47 so với checkpoint 05:41.
+- **PASS — snapshot source/cursor chỉ đọc:** source generation hiện tại khớp cursor, offset byte 43.560, trạng thái vẫn `gap=true` / `source_status=gap`. Source 47.130 byte; còn 3.570 byte, phân tích được thành bốn JSON hoàn chỉnh, không có đuôi dở dang. Không in raw payload và lần kiểm tra này không phân loại bản ghi là FIM.
+- **Đính chính:** `backend/.env` hiện đặt `CYBERLAB_SECURITY_COLLECTOR_ENABLED=true`. Chưa xác định môi trường hiệu lực của backend đang chạy hoặc tiến trình/hành động đã đẩy cursor và thêm hàng. Vì vậy nhận định trước đó rằng Collector đang tắt không còn đáng tin cho runtime hiện tại. Các lệnh chỉ đọc trong lần tiếp tục này không ghi production/cursor; không dừng hoặc restart service.
+- Source/cursor production không còn ở EOF của generation cũ đã ghi trước đó; không rebase/reset. Incident/notification, Dashboard/Audit/CSV theo sự kiện, lưu CSV cục bộ, Narrator và VM lifecycle qua ứng dụng chưa xác minh. M07–M14 **NOT READY**.
 
 ## Wazuh transport và source-generation regression — 2026-12-25 05:52 UTC
 

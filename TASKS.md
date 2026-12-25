@@ -1,19 +1,19 @@
 ## Collector và live Wazuh ingestion — 2026-12-25 06:11 UTC
 
-- [x] Restart exact tracked loopback backend/frontend with the approved Collector enabled; keep VM-job, inventory and metrics workers disabled. Startup database guard and health/OpenAPI/UI checks PASS.
-- [x] Verify Manager Agent 001 active and verify the Collector advances the current-generation cursor while preserving `gap=true`.
-- [x] Confirm real DB counts at the latest read: 625 alerts; 0 incidents, notifications and enabled policies. No policy or FIM marker was created.
-- [ ] Authenticate in the production browser and verify Dashboard, Notification, Incident, Audit and CSV for current live records. Current tab is `/login`; no credentials were entered.
-- [ ] Generate and verify a genuine benign FIM event under a fresh, explicit scoped authorization; inspect `syscheck` details without exposing raw logs. Then verify event-backed downstream effects if policy is explicitly approved.
-- [ ] Complete local CSV-save, Narrator, app-mediated VM lifecycle and owner acceptance. M07–M14 remains **NOT READY**.
+- [x] Khởi động lại đúng backend/frontend loopback đã theo dõi, bật Collector được duyệt; giữ tắt worker VM-job, inventory và metrics. Guard database, health/OpenAPI/UI đạt.
+- [x] Xác minh Agent 001 trên Manager active và Collector đẩy cursor generation hiện tại lên trong khi vẫn giữ `gap=true`.
+- [x] Xác nhận số liệu DB thật ở lần đọc mới nhất: 625 cảnh báo; 0 incident, notification và policy bật. Không tạo policy hoặc FIM marker.
+- [ ] Đăng nhập trình duyệt production và kiểm tra Dashboard, Notification, Incident, Audit, CSV với bản ghi live. Tab hiện ở `/login`; chưa nhập credential.
+- [ ] Tạo và xác minh một sự kiện FIM lành tính thật theo phê duyệt mới có phạm vi cụ thể; kiểm tra metadata `syscheck` mà không lộ raw log. Sau đó xác minh các bước downstream nếu policy được duyệt rõ ràng.
+- [ ] Hoàn tất lưu CSV cục bộ, Narrator, VM lifecycle qua ứng dụng và nghiệm thu owner. M07–M14 vẫn **NOT READY**.
 
 ## Production cursor/data recheck — 2026-12-25 06:01 UTC
 
-- [x] Recheck production read-only: exact database target `cyberlab/public`, `cyberlab_app`, loopback; 394 alerts, 0 incidents/notifications/enabled policies.
-- [x] Verify cursor now tracks the current source generation at byte 43,560 while retaining `gap=true`; SFTP file size is 47,130 bytes with 3,570 unread bytes / four complete JSON objects.
-- [x] Correct the earlier “Collector disabled” statement: `.env` flag is `true`, but the running process's effective environment and the process responsible for the cursor/data advance are not established. Do not stop or restart it as part of this read-only review.
-- [ ] Inspect remaining source metadata with privacy-safe aggregation; verify whether any pending or persisted record is a genuine FIM event. Do not print raw Wazuh payloads.
-- [ ] Confirm the Collector process/authorization state before changing it. Incident/notification and event-specific UI/CSV evidence, Narrator, app-mediated VM lifecycle and owner acceptance remain open.
+- [x] Kiểm tra production chỉ đọc: target chính xác `cyberlab/public`, role `cyberlab_app`, loopback; 394 cảnh báo, 0 incident/notification/policy bật.
+- [x] Xác minh cursor đang theo source generation hiện tại tại byte 43.560 và vẫn giữ `gap=true`; file SFTP 47.130 byte, còn 3.570 byte chưa đọc / bốn JSON hoàn chỉnh.
+- [x] Đính chính câu “Collector đang tắt”: `.env` đặt cờ `true`, nhưng chưa xác minh được giá trị hiệu lực trong tiến trình hoặc tiến trình gây ra cursor/dữ liệu tăng. Không dừng/khởi động lại trong lần rà soát chỉ đọc này.
+- [ ] Kiểm tra metadata source còn lại bằng tổng hợp bảo vệ riêng tư; xác minh có bản ghi pending/đã lưu nào là FIM thật không. Không in raw Wazuh payload.
+- [ ] Xác nhận tiến trình/phạm vi Collector trước khi thay đổi. Incident/notification, bằng chứng UI/CSV theo sự kiện, Narrator, VM lifecycle qua ứng dụng và nghiệm thu owner vẫn còn mở.
 
 ## Wazuh generation-gap regression — 2026-12-25 05:52 UTC
 

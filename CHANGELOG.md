@@ -1,13 +1,13 @@
-## 2026-12-25 06:11 UTC — resume approved Wazuh collection
+## 2026-12-25 06:11 UTC — tiếp tục thu thập Wazuh đã được duyệt
 
-- Restarted the tracked loopback app with the Wazuh Collector enabled and nonessential VM/inventory/metrics workers disabled.
-- Recorded real Wazuh ingestion: 625 production alerts, cursor advancing within the current generation while retaining `gap=true`; no enabled policy, incident or notification. Agent 001 is active.
-- Authenticated production browser acceptance and a fresh genuine FIM event remain open; no event marker or policy was created.
+- Khởi động lại ứng dụng loopback đúng theo tiến trình đã theo dõi, bật Wazuh Collector và tắt các worker VM/inventory/metrics không cần thiết.
+- Ghi nhận dữ liệu Wazuh thật: 625 cảnh báo production; cursor tiếp tục tiến trong generation hiện tại nhưng vẫn giữ `gap=true`; không có policy bật, incident hoặc notification. Agent 001 đang active.
+- Nghiệm thu trình duyệt production có xác thực và sự kiện FIM lành tính mới vẫn còn mở; không tạo marker hoặc policy.
 
-## 2026-12-25 06:01 UTC — production cursor state correction
+## 2026-12-25 06:01 UTC — đính chính trạng thái cursor production
 
-- Added a read-only recheck showing production now has 394 alerts and a current-generation cursor marked `gap=true`; four complete records remain after the cursor in the sampled source.
-- Corrected the Collector status evidence: the ignored `.env` flag is true, while the running process's effective flag and cause of the data advance are not verified. No production write or service control was performed by this check.
+- Bổ sung kiểm tra chỉ đọc: production hiện có 394 cảnh báo; cursor thuộc generation hiện tại và mang cờ `gap=true`; snapshot source còn bốn bản ghi hoàn chỉnh sau vị trí cursor.
+- Đính chính bằng chứng trạng thái Collector: biến trong `.env` bị Git ignore là `true`, nhưng chưa xác minh giá trị hiệu lực của tiến trình đang chạy hoặc nguyên nhân dữ liệu tiến lên. Lần kiểm tra này không ghi production hay điều khiển dịch vụ.
 
 ## 2026-12-25 05:52 UTC — Wazuh generation-gap safety
 

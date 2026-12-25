@@ -2,17 +2,17 @@
 
 ## Wazuh ingestion sau controlled restart — 2026-12-25 06:11 UTC
 
-- Restarted the exact tracked production backend/frontend after checking PID/start-time identity. The runtime override enables the approved Wazuh Collector and disables VM-job, inventory-sync and metrics workers. DB guard, health, OpenAPI and UI root returned PASS; UAT processes remained running.
-- Manager API reports Agent 001 active at `2026-12-25T06:07:36Z`. Latest read-only DB/source evidence: 625 production alerts, 0 incidents, 0 notifications, 0 enabled policies; current source generation matches the cursor and the explicit gap remains. Cursor offset is 259,370; source snapshot size is 263,466 with four complete alert lines plus a 209-byte partial tail.
-- A metadata-only sample of the source tail showed rules 5501/5502/5715 at level 3 and no `syscheck` field/group. No test marker or policy was created, and no cursor reset/skip occurred in this step.
-- **NOT READY:** production browser requires an Admin session; the tab is at `/login` and no credential was entered. Authenticated Dashboard/Notification/Incident/Audit/CSV, local CSV save, genuine FIM event, Narrator, VM lifecycle and final owner acceptance remain open. M03–M06 remain accepted; M15 remains unopened.
+- Sau khi xác minh PID và thời điểm khởi chạy, chỉ restart backend/frontend production đã theo dõi. Runtime override bật Wazuh Collector được duyệt và tắt worker VM-job, inventory-sync, metrics. Guard DB, health, OpenAPI và UI root đạt; UAT vẫn chạy.
+- Manager API báo Agent 001 active lúc `2026-12-25T06:07:36Z`. Bằng chứng DB/source chỉ đọc mới nhất: 625 cảnh báo production, 0 incident, 0 notification, 0 policy bật; source generation hiện tại khớp cursor và vẫn giữ gap tường minh. Cursor ở byte 259.370; snapshot source 263.466 byte, gồm bốn dòng alert hoàn chỉnh và 209 byte dở dang.
+- Mẫu metadata phần đuôi source có rule 5501/5502/5715 mức 3 và không có trường/nhóm `syscheck`. Không tạo test marker hoặc policy; bước này không reset/skip cursor.
+- **NOT READY:** trình duyệt production cần phiên Admin; tab ở `/login`, chưa nhập credential. Dashboard/Notification/Incident/Audit/CSV có xác thực, lưu CSV cục bộ, sự kiện FIM thật, Narrator, VM lifecycle và nghiệm thu cuối của owner còn mở. M03–M06 vẫn đã nghiệm thu; chưa mở M15.
 
 ## Read-only production state correction — 2026-12-25 06:01 UTC
 
-- Production guard remains `cyberlab/public` / `cyberlab_app` / loopback. The latest query returned 394 alerts, 0 incidents, 0 notifications and 0 enabled policies; this exceeds the previously recorded count of 347 by 47.
-- Cursor now tracks the current source generation at offset 43,560 with a persistent gap flag. The source snapshot is 47,130 bytes with four complete valid JSON objects (3,570 bytes) after the cursor. This snapshot does not establish that any record is a FIM event.
-- The ignored `.env` flag says Collector enabled, but the runtime process's effective setting and the source of the data/cursor advance are not known. No production write or service action was performed by the commands in this continuation. Earlier “Collector disabled / counts unchanged” wording is superseded for current state.
-- **NOT READY:** no incident or notification exists; event-specific production UI/CSV, local file save, Narrator, app-mediated VM lifecycle and owner acceptance remain outstanding. Do not apply a cursor rebase; the cursor has already moved to the current generation.
+- Guard production vẫn xác nhận `cyberlab/public` / `cyberlab_app` / loopback. Truy vấn mới nhất có 394 cảnh báo, 0 incident, 0 notification, 0 policy bật; tăng 47 so với số 347 đã ghi trước đó.
+- Cursor hiện theo source generation hiện tại tại offset 43.560 và giữ gap. Snapshot source 47.130 byte, có bốn JSON hợp lệ hoàn chỉnh (3.570 byte) sau cursor. Snapshot này không xác nhận bản ghi nào là FIM.
+- Cờ trong `.env` bị ignore cho biết Collector bật, nhưng chưa rõ giá trị runtime thực tế hoặc nguồn làm dữ liệu tiến lên. Các lệnh trong lần tiếp tục này không ghi production hoặc điều khiển service. Nội dung “Collector tắt / số liệu không đổi” trước đó đã bị trạng thái hiện tại thay thế.
+- **NOT READY:** chưa có incident hoặc notification; UI/CSV production theo sự kiện, lưu file cục bộ, Narrator, VM lifecycle qua ứng dụng và nghiệm thu owner còn thiếu. M03–M06 vẫn đã nghiệm thu; chưa mở M15.
 
 ## Bổ sung bằng chứng Wazuh — 2026-12-25 05:52 UTC
 

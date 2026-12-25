@@ -1,17 +1,17 @@
-## Collector restart and live Wazuh ingestion — 2026-12-25 06:11 UTC
+## Khởi động lại Collector và thu thập Wazuh thật — 2026-12-25 06:11 UTC
 
-- Restarted only the tracked production backend/frontend after verifying their PIDs, start times and loopback listeners. Runtime overrides enabled the approved Collector and kept VM-job, inventory-sync and metrics workers off. Startup DB/least-privilege guard passed; production API health, OpenAPI and UI root returned HTTP 200. UAT processes on 8014/5177 remained available.
-- Wazuh API confirms Agent 001 `cyberlab-windows-host` active at `2026-12-25T06:07:36Z`. A read-only Manager snapshot earlier showed active Manager, one established host-only TCP/1514 session and listener queue `0/128`.
-- Collector is demonstrably advancing the real production cursor: latest query reports **625 alerts**, 0 incidents, 0 notifications and 0 enabled policies; source generation matches cursor, offset 259,370, status/gap remain `gap`, source size 263,466. Four complete alerts and 209 partial bytes were after that offset in this sample. Raw payload was not printed.
-- Metadata-only inspection of the sampled source tail found level-3 rules 5501/5502/5715 and no `syscheck` field/group. No benign FIM marker or automatic policy was created. The prior generation gap remains explicit.
-- Production tab opens at `/login`; no Admin session was present, no credential was entered, and authenticated Dashboard/Audit/CSV UI checks remain **NOT RUN**. M07–M14 remains **NOT READY**; M03–M06 remain accepted; M15 remains unopened.
+- Sau khi xác minh PID, thời điểm khởi chạy và listener loopback, chỉ khởi động lại backend/frontend production đã theo dõi. Cấu hình runtime bật Collector đã được duyệt và giữ tắt worker VM-job, inventory-sync, metrics. Guard database/quyền tối thiểu đạt; health API, OpenAPI và UI root production trả HTTP 200. UAT trên 8014/5177 vẫn chạy.
+- Wazuh API xác nhận Agent 001 `cyberlab-windows-host` active lúc `2026-12-25T06:07:36Z`. Snapshot Manager chỉ đọc trước đó cho thấy Manager active, một phiên TCP/1514 host-only đã established và hàng đợi listener `0/128`.
+- Collector đang tiến cursor production bằng dữ liệu thật: truy vấn mới nhất ghi nhận **625 cảnh báo**, 0 incident, 0 notification và 0 policy bật; source generation khớp cursor, offset 259.370, trạng thái/cờ vẫn là `gap`, kích thước source 263.466 byte. Snapshot có bốn alert hoàn chỉnh và 209 byte dở dang sau offset. Không in raw payload.
+- Kiểm tra metadata phần đuôi source ghi nhận rule mức 3: 5501/5502/5715; mẫu này không có trường/nhóm `syscheck`. Không tạo FIM marker hoặc policy tự động. Cờ generation gap cũ vẫn được giữ rõ ràng.
+- Tab production mở tại `/login`; không có phiên Admin, không nhập credential, nên kiểm tra UI Dashboard/Audit/CSV có xác thực vẫn **NOT RUN**. M07–M14 vẫn **NOT READY**; M03–M06 đã nghiệm thu; chưa mở M15.
 
-## Production cursor/data recheck — 2026-12-25 06:01 UTC
+## Rà soát cursor và dữ liệu production — 2026-12-25 06:01 UTC
 
-- Read-only query confirms `cyberlab/public` as `cyberlab_app` on loopback: **394 alerts**, 0 incidents, 0 notifications and 0 enabled policies. This is 47 more alerts than the 05:41 snapshot.
-- Cursor is now on the current source generation at byte 43,560 with `source_status=gap`, `gap=true`, and no pending line. SFTP reports 47,130 bytes and 3,570 unread bytes: four complete valid JSON objects, no partial tail. This read did not inspect or assert an FIM event.
-- `backend/.env` has the Collector flag set to `true`; the live process's effective environment was not verified. Do not rely on the earlier statement that the Collector is disabled. The cursor and alert count advanced outside the read-only commands in this continuation; the responsible process/action is not established. No stop/restart or further production write was performed.
-- Regression and Git checkpoint from 05:52 remain valid. M07–M14 is still **NOT READY**: incident/notification are absent and event-specific Dashboard/CSV, Narrator, VM lifecycle and owner acceptance remain open. M03–M06 remain accepted; M15 remains unopened.
+- Truy vấn chỉ đọc xác nhận `cyberlab/public`, role `cyberlab_app`, kết nối loopback: **394 cảnh báo**, 0 incident, 0 notification và 0 policy bật. Số cảnh báo tăng 47 so với snapshot 05:41.
+- Cursor hiện ở source generation hiện tại tại byte 43.560, có `source_status=gap`, `gap=true`, không có dòng pending. SFTP báo 47.130 byte, còn 3.570 byte chưa đọc: bốn JSON hợp lệ hoàn chỉnh, không có phần đuôi dở dang. Lần đọc này không kiểm tra hay khẳng định có sự kiện FIM.
+- `backend/.env` đặt cờ Collector là `true`; chưa xác minh được giá trị hiệu lực của tiến trình live. Không dựa vào nhận định trước đó rằng Collector đang tắt. Cursor và số cảnh báo đã tăng ngoài các lệnh chỉ đọc trong lần tiếp tục này; chưa xác định tiến trình/hành động gây ra. Không dừng/restart hoặc ghi production thêm.
+- Regression và checkpoint Git lúc 05:52 vẫn hợp lệ. M07–M14 vẫn **NOT READY**: chưa có incident/notification; kiểm tra Dashboard/CSV theo sự kiện, Narrator, VM lifecycle và nghiệm thu owner vẫn còn mở. M03–M06 đã nghiệm thu; chưa mở M15.
 
 ## Wazuh socket recheck and generation-gap regression — 2026-12-25 05:52 UTC
 
