@@ -1,3 +1,10 @@
+## Wazuh heartbeat and UAT evidence — 2026-12-25 05:41 UTC
+
+- Ghi nhận Agent 001 hoạt động trở lại qua Manager API và kết nối TCP/1514 đã được thiết lập, không cần restart hoặc đổi identity.
+- Phát hiện source generation mới không khớp cursor production; giữ Collector tắt và không import/skip dữ liệu. Ghi rõ 29 record metadata-only, không có syscheck record.
+- Khôi phục Browser UAT cô lập trên `cyberlab_test`; xác nhận Audit và Dashboard tải được. UAT data không được tính là production evidence.
+- M07–M14 vẫn NOT READY; không mở M15.
+
 ## Browser focus contrast and Wazuh source diagnostic — 2026-12-24
 
 - Replaced the translucent keyboard focus outline with a solid high-contrast indicator and verified the live UAT Sign in button at 7.37:1 against white. Frontend tests 62/62, lint and production build passed after the CSS change.

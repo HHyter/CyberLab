@@ -1043,3 +1043,11 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [x] Owner-run elevated Windows diagnostic confirms WazuhSvc Running, state disconnected, config XML and FIM scope PASS; prior HMAC ID/name/key comparison PASS. Agent log includes duplicate-IP enrollment rejection and TCP/1514 timeout.
 - [ ] **FAIL/BLOCKED:** TCP/1514 accept queue remains `129/128`; the root cause of `wazuh-remoted` not draining it is unresolved. Do not enable force, delete/re-enroll Agent 001, change keys, restart services or alter firewall from this evidence alone.
 - [ ] **NOT RUN:** production post-cursor event and Dashboard → Notification → Incident → Audit → CSV chain; Narrator speech; app-mediated VM lifecycle. Preserve current production data/cursor and M03–M06 acceptance. M07–M14 remains NOT READY; M15 stays unopened.
+
+### Wazuh reconnect and UAT recheck — 2026-12-25 05:41 UTC
+
+- [x] Read-only pinned Manager API confirms Windows Agent 001 active with a fresh heartbeat; guest `wazuh-remoted` shows an established TCP/1514 connection and listener queue `0/128`. No service or identity change was made.
+- [x] Run guarded production read-only cursor/source inspection: exact `cyberlab/public` target and unchanged counts; current source generation differs from the cursor and has 29 valid JSON records at the latest sample, with no syscheck record.
+- [x] Restore isolated Browser UAT from its read-only `cyberlab_test` guard, with Collector/job/metrics disabled; browser Audit and Dashboard read successfully.
+- [ ] **BLOCKED:** preserve the current new Wazuh source generation; do not import, skip or resume the Collector until an approved recovery path safely reconciles the generation mismatch.
+- [ ] **NOT RUN:** new event-specific production chain, local production CSV save, Narrator speech and app-mediated VM lifecycle. M07–M14 remains NOT READY; M03–M06 stay accepted; M15 stays unopened.

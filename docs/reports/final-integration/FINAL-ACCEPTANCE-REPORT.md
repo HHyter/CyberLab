@@ -1,6 +1,6 @@
 # Báo cáo nghiệm thu cuối M00–M14
 
-**Ngày cập nhật:** 2026-12-25 04:25 UTC
+**Ngày cập nhật:** 2026-12-25 05:41 UTC
 **Khuyến nghị:** **NOT READY**
 **Owner acceptance:** M03 và M04–M06 giữ `ACCEPTED`; M07–M10 và M11–M14 vẫn `PENDING`. Báo cáo này không tự nghiệm thu milestone.
 
@@ -9,6 +9,13 @@
 - **PASS — production database read-only guard:** current connection target remains `cyberlab/public` as `cyberlab_app` over loopback. Cursor remains healthy at EOF `19,222,528`, with no gap, no pending bytes and history skipped. Production counts remain 347 alerts, 0 incidents, 0 notifications and 0 enabled policies.
 - **BLOCKED — Wazuh guest availability:** `vmrun list` reports zero running VMs and pinned SSH timed out. The exact-VM guarded start script returned `VM_START=BLOCKED reason=Administrator_required` before a VM command; no RAM samples or VM start occurred in this process.
 - The prior 02:51 Agent transport failure still requires a live guest to diagnose. No FIM marker, Wazuh policy, cursor, production database, network, or VM state was changed in this recheck. Overall recommendation remains **NOT READY**.
+
+## Cập nhật nghiệm thu chức năng — 2026-12-25 05:41 UTC
+
+- **PASS — Agent heartbeat:** pinned, CA-verified read-only Manager API reports `cyberlab-windows-host` Agent 001 as `active`, last keepalive `2026-12-25T05:35:55Z`. Root-only guest evidence shows one established TCP/1514 session and an empty accept queue (`0/128`); no restart or identity/firewall change was made. This supersedes the earlier disconnected/backlog observation for current status, but does not explain the transient queue failure.
+- **BLOCKED — production Collector generation guard:** production target remains `cyberlab/public`/`cyberlab_app` on loopback with 347 alerts, 0 incidents, 0 notifications and 0 enabled policies. Cursor remains at old generation EOF `19,222,528`; the current source has a new generation, is growing, and the guarded read returned 29 valid JSON records with `gap=true` and zero FIM/syscheck records. No Collector, cursor update, import or marker was run. The source-generation transition must be reviewed before collection resumes.
+- **PASS — isolated browser read:** test-only UAT guard verified `cyberlab_test` and schema `m12_test_164f760d21a644baa506437ee4b6ab8a` at revision `20261221_03`; UAT backend/UI were started on loopback with Collector/worker/metrics disabled. Audit (85 UAT rows) and Dashboard (2,408 UAT alerts, one UAT incident) rendered. These are not production alert evidence. Production UI/API were not restarted by this check.
+- **NOT RUN:** no event-specific production Dashboard/Notification/Incident/Audit/CSV assertion or local production CSV save; no Narrator speech; no app-mediated VM lifecycle. Owner acceptance remains pending. Recommendation remains **NOT READY**.
 
 ## Kiểm tra lại cổng guest — 2026-12-25 04:14 UTC
 

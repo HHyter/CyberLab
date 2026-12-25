@@ -1,3 +1,10 @@
+## Wazuh reconnect and isolated Browser UAT — 2026-12-25 05:41 UTC
+
+- Owner-run pinned Manager API now reports Agent 001 `active` with a fresh heartbeat. A read-only guest snapshot shows an established TCP/1514 connection and listener queue `0/128`; no service/configuration change was made.
+- Production DB remains `cyberlab/public`, revision `20261221_03`, with 347 alerts and no incidents, notifications or enabled policies. The cursor still points at EOF `19,222,528` in the previous source generation. Current Wazuh source generation differs and was growing (29 valid JSON records in the latest metadata-only sample, no syscheck record); no source/cursor/DB write or import occurred.
+- Restarted only isolated UAT using the guarded `cyberlab_test` schema and disabled Collector/worker/metrics. Browser Audit and Dashboard loaded; UAT record counts are isolated test data, not production evidence. Production API/UI were not restarted.
+- M07–M14 stays **NOT READY**. The event-specific production chain, source-generation recovery, Narrator speech, app-mediated VM lifecycle and owner acceptance remain open. M03–M06 stay `ACCEPTED`; M15 remains unopened.
+
 ## Focus indicator correction and SFTP owner evidence — 2026-12-24 09:02 UTC
 
 - Browser UAT on the isolated `cyberlab_test` runtime verified visible keyboard focus on the Sign in button. Replaced the old translucent outline with solid `#244eb7`; measured contrast against white is **7.37:1**. Frontend tests **62/62 PASS**, lint **PASS**, build **PASS** after the change. No form or database write occurred.
