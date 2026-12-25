@@ -1,6 +1,6 @@
 # Unified M07–M14 owner UAT checklist
 
-**Status:** PARTIAL, latest verified continuation 2026-12-24 23:38 UTC. Production cursor remains healthy at EOF; the Wazuh Manager VM is running, but host TCP/1514 fails and Agent 001 is disconnected. Live HMAC match now PASS after the helper argv fix; no key/registration change was needed. UAT services listen on loopback; no browser assertions ran because no browser E2E runner is installed and prior CUA activation failed. Narrator and app-mediated VM lifecycle remain open. Latest sections below supersede older snapshots.
+**Status:** PARTIAL, latest verified continuation 2026-12-25 01:56 UTC. Production cursor remains healthy at EOF. Agent HMAC identity matches, but host TCP/1514 fails and Agent 001 remains disconnected. Isolated UAT (`cyberlab_test`) is running on loopback with Collector/workers disabled; current Admin Dashboard, Notification Center, local CSV download and export-audit assertions passed. Existing dated role UAT evidence remains; production event chain, Narrator and app-mediated VM lifecycle remain open. Latest sections below supersede older snapshots.
 
 **UAT runtime refresh:** isolated API/UI on loopback `8014/5177` were restored after read-only port checks found them stopped. Startup verified `cyberlab_test/m12_test_164f760d21a644baa506437ee4b6ab8a`, Alembic `20261221_03`, non-superuser runtime and read-only DB guard; Collector was explicitly disabled. Health, login page and API proxy returned 200. No production DB or prior UAT acceptance data was changed.
 
@@ -758,3 +758,9 @@ Owner-run helper trước sửa trả `KEY_MATCH=BLOCKED reason=manager_key_read
 
 - Read-only preflight confirms production target `cyberlab/public`, role `cyberlab_app`, loopback, and counts 347 alerts / 0 incidents / 0 notifications / 0 enabled policies.
 - Cursor is healthy, generation-matched, history-skipped and aligned at EOF `19,222,528`; no gap/pending data, and pinned SFTP returns zero new bytes. No database, source, or cursor mutation occurred.
+
+## Interactive UAT browser evidence — 2026-12-25 01:56 UTC
+
+- UAT launcher guard verified `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, and non-superuser runtime. Collector/job workers remained disabled.
+- Admin sign-in loaded Dashboard. Notification Center displayed a live connection and one unread Medium notification; closing the panel did not mark it read.
+- Browser downloaded local `cyberlab-alerts.csv`; the UAT Audit page recorded a successful `report.export` with 2,408 rows. Treat this only as isolated UAT evidence, not a genuine production event.

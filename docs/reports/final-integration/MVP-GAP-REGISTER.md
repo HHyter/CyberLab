@@ -1,7 +1,7 @@
 # Sổ đăng ký khoảng trống MVP M00–M14
 
-**Mốc rà soát cuối:** 2026-12-24 23:38 UTC
-**Kết luận:** M07–M14 vẫn **NOT READY**; M03–M06 giữ trạng thái `ACCEPTED`, M15 chưa mở. Production PostgreSQL vẫn ở revision `20261221_03`, có 347 alert / 0 incident / 0 notification / 0 policy bật; cursor khỏe mạnh tại EOF `19,222,528`, lịch sử đã skip, không có byte mới. Policy 1 bị tắt trước alert thật số 145 nên không dự kiến tạo incident tự động. Wazuh Manager VM đang chạy, nhưng TCP/1514 từ host thất bại; Agent 001 disconnected. Live HMAC match **PASS**, nên không cần đổi key/registration; log duplicate-IP đến từ enrollment lặp, còn nguyên nhân transport chưa xác định. UAT server loopback đang listen `8014/5177`, nhưng Browser UAT source hiện tại chưa chạy; frontend không có E2E runner Playwright/Cypress/Selenium. Narrator và app-mediated VM lifecycle vẫn chưa chạy. Các mục bên dưới ghi nhận bằng chứng lịch sử; các phần continuation mới nhất supersede chúng.
+**Mốc rà soát cuối:** 2026-12-25 01:56 UTC
+**Kết luận:** M07–M14 vẫn **NOT READY**; M03–M06 giữ trạng thái `ACCEPTED`, M15 chưa mở. Production PostgreSQL đang ở revision `20261221_03`, 347 alert / 0 incident / 0 notification / 0 policy bật; cursor khỏe mạnh tại EOF `19,222,528`, lịch sử đã skip, không có byte mới. Agent 001 có HMAC identity match **PASS** nhưng vẫn disconnected; TCP/1514 từ host thất bại dù TCP/1515 mở, và hàng đợi listener 1514 cần chẩn đoán root trước khi sửa. UAT API/UI đã được khôi phục trên loopback, guard xác nhận `cyberlab_test`; Browser Admin Dashboard, Notification Center và CSV/audit UAT đã PASS. Dữ liệu UAT không đại diện production Wazuh. Event production mới, Narrator và app-mediated VM lifecycle còn mở. Các mục bên dưới ghi nhận bằng chứng lịch sử; continuation mới nhất supersede chúng.
 
 **Trạng thái verifier — 2026-12-24 23:38 UTC:** verifier do owner chạy lần đầu trả `manager_key_read` do lỗi argv, trước khi đọc key file. Wrapper đã sửa, regression vị trí đối số **PASS**. Owner chạy lại và nhận `KEY_MATCH=PASS`, xác nhận key khớp; blocker còn lại là TCP/1514/service, không phải key mismatch.
 
@@ -389,3 +389,9 @@ Manager hiện đã trình bày trên TCP/1515 cert SHA-256 <current-Manager-cer
 
 - Guarded read-only query confirmed production `cyberlab/public`, runtime `cyberlab_app`, loopback. Counts remain 347 alerts, 0 incidents, 0 notifications, 0 enabled policies.
 - Cursor is healthy and generation-matched at EOF `19,222,528`; history is skipped, gap and pending bytes are false/zero. SFTP returned zero new bytes. No source or production state was modified.
+
+## Interactive UAT continuation — 2026-12-25 01:56 UTC
+
+- Guarded UAT startup confirmed `cyberlab_test` / `m12_test_164f760d21a644baa506437ee4b6ab8a` / `20261221_03`; runtime is non-superuser. Collector and job workers were disabled.
+- Admin Dashboard and Notification Center were exercised in the browser; live updates connected, one unread Medium notification appeared, and closing the panel preserved unread status.
+- Local `cyberlab-alerts.csv` download succeeded and the UAT Audit page recorded `report.export` success with 2,408 rows. This is UAT data, not live production evidence. The production cursor remains at EOF with no fresh event; the Wazuh acceptance gate is still open.

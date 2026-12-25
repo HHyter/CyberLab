@@ -1,8 +1,8 @@
 # Kết quả tích hợp hạ tầng live
 
-## Tóm tắt trạng thái mới nhất — 2026-12-24 23:38 UTC
+## Tóm tắt trạng thái mới nhất — 2026-12-25 01:56 UTC
 
-M07–M14 vẫn **NOT READY**. Production DB không đổi revision và cursor vẫn ở EOF. Agent 001 disconnected; TCP/1514 từ host thất bại dù TCP/1515 kết nối được. Helper argv đã sửa, regression PASS và live `KEY_MATCH=PASS`; Agent key khớp nhưng transport chưa hoạt động. Browser UAT source hiện tại chưa chạy do thiếu E2E runner và CUA Chrome activation lỗi ở lượt trước. Không restart, chỉnh Wazuh, mở policy, tạo event, thao tác VM hay đổi database.
+M07–M14 vẫn **NOT READY**. Production DB/cursor không thay đổi; preflight hiện tại vẫn tại EOF, không có bytes mới. Agent 001 `KEY_MATCH=PASS` nhưng disconnected; host TCP/1514 fail, TCP/1515 pass, và listener queue 1514 báo 129/128; chưa đổi service trước khi có log root. UAT API/UI đã được phục hồi an toàn trên `cyberlab_test`, Collector/workers disabled. Admin Dashboard, Notification Center và local CSV/audit UAT PASS; đây không phải production event evidence. Narrator, app-mediated VM lifecycle và production event chain còn mở.
 
 ## Sửa lỗi verifier key Agent — 2026-12-24 23:34 UTC
 
@@ -32,6 +32,13 @@ M07–M14 vẫn **NOT READY**. Production DB không đổi revision và cursor v
 - **PASS — target guard:** `logs/uat/read-live-wazuh-cursor.py` ran from the backend virtual environment in a read-only transaction and reported `cyberlab/public`, `cyberlab_app`, server `127.0.0.1/32`.
 - **PASS — data/cursor integrity:** 347 alerts, 0 incidents, 0 notifications, 0 enabled policies. Cursor is healthy at offset and observed file size `19,222,528`, generation matches, `initial_history_skipped=true`, no gap and zero pending bytes. Pinned SFTP returned zero bytes at EOF.
 - **NOT RUN — new event:** no alert bytes arrived; no marker, policy, incident, notification or CSV event chain was created. No DB, cursor, or source mutation occurred.
+
+## Interactive Browser UAT continuation — 2026-12-25 01:56 UTC
+
+- **PASS — isolated target and startup:** UAT launcher guard confirmed `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, non-superuser and read-only guard. API/UI were restarted with collector and job workers disabled; no migration ran.
+- **PASS — Admin browser workflow:** owner signed into the current UAT UI and Dashboard loaded. The Notification Center opened with “Live updates connected” and one unread Medium notification; closing the panel left the unread badge unchanged.
+- **PASS — local UAT CSV and audit:** `Download Security alerts CSV` produced local `cyberlab-alerts.csv`. UAT Audit Logs show a successful `report.export` for alerts with structured row count `2408` and no filter names.
+- **Scope:** these are isolated UAT database records; they do not prove a genuine production Wazuh event or the production downstream chain. No production database, cursor, policy, source, service, or VM state was changed.
 
 ### Owner SFTP diagnostic and browser focus correction — 2026-12-24 09:02 UTC
 

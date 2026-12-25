@@ -1,6 +1,6 @@
 # Báo cáo nghiệm thu cuối M00–M14
 
-**Ngày cập nhật:** 2026-12-24 23:38 UTC
+**Ngày cập nhật:** 2026-12-25 01:56 UTC
 **Khuyến nghị:** **NOT READY**
 **Owner acceptance:** M03 và M04–M06 giữ `ACCEPTED`; M07–M10 và M11–M14 vẫn `PENDING`. Báo cáo này không tự nghiệm thu milestone.
 
@@ -616,3 +616,10 @@ Current-source UAT is reachable on loopback `5175/8012`, health is HTTP 200 and 
 - **PASS:** read-only backend script verified production DB `cyberlab/public`, runtime `cyberlab_app`, and loopback server binding. Counts: 347 alerts, 0 incidents, 0 notifications, 0 enabled policies.
 - **PASS:** cursor healthy at generation-matched EOF `19,222,528`, initial history skipped, no gap or pending bytes; pinned SFTP returned zero new bytes.
 - **NOT RUN:** no new FIM event or downstream event-specific incident/notification/CSV was available. No DB, cursor, or source writes occurred.
+
+## Interactive Browser UAT — 2026-12-25 01:56 UTC
+
+- **PASS — UAT target:** startup guard read-only verified `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, Alembic `20261221_03`, and non-superuser runtime. API/UI run on loopback with Collector/workers disabled.
+- **PASS — Admin UI/notifications:** Admin Dashboard rendered. Notification Center reports live updates connected and one unread Medium notification; closing the panel preserved unread status.
+- **PASS — UAT export:** browser saved `cyberlab-alerts.csv`; Audit Logs show successful `report.export` for alerts, row count `2408`, no filter names.
+- **Evidence boundary:** all 2,408 rows are from the isolated UAT schema and are not genuine production Wazuh evidence. Production still has no new post-cursor alert, incident or notification; no production write occurred.
