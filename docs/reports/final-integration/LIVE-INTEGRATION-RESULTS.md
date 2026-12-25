@@ -1,5 +1,13 @@
 # Kết quả tích hợp hạ tầng live
 
+## Revalidation — 2026-12-25 07:22 UTC
+
+- **PASS — Wazuh transport:** owner-run read-only snapshot shows `wazuh-manager` active, `wazuh-remoted` at 27 threads with `NRestarts=0`, TCP/1514 queue `0/128`, and one established host-only connection from the Windows endpoint. CA-verified API reports Agent 001 active with a heartbeat at `2026-12-25T07:18:52Z`. This supersedes the earlier disconnected/full-queue snapshot as current state; it does not explain the historical saturation. No service, enrollment, key, firewall or network change occurred.
+- **PASS — production target and bounded source read:** read-only SQL target is `cyberlab/public`, runtime `cyberlab_app`, loopback. Cursor offset and observed size match at `3,125,122`, source generation matches, and `initial_history_skipped=true`; the persistent status remains `gap` / `gap_detected=true`. SFTP returned 2,819 bytes after the offset, containing three valid complete records, all level 3 from the Manager-local agent, rule IDs `5715`, `5501`, `5502`, with zero `syscheck` records. The current SFTP read itself reports no newly observed gap. No raw alert payload was printed.
+- **Guard decision:** no `wazuh_cursor.py --apply` was run. The checkpoint is no longer an empty/missing-source sentinel and production alert data already exists, so its one-time initializer is not eligible; the persisted gap must remain visible. No history was imported, source file altered, or cursor changed. No Collector start/stop command was issued during this check.
+- **PASS — UAT inventory view:** the existing `http://127.0.0.1:5177/vms` page displayed three stopped VMware entries with Start, `CyberLab-Wazuh` running, and Kali suspended with Resume. All five are shown unlinked. This verifies current observation/action availability only; no lifecycle action was clicked and the view is isolated UAT, not proof that a real job was executed.
+- **Still open:** a new genuine Windows FIM event and event-specific production Dashboard/Notification/Incident/Audit/CSV chain; a locally saved production CSV; actual Narrator speech; an app-mediated lifecycle action for an owner-selected VM; and owner acceptance. Do not enable the global threshold policy or skip/clear the cursor gap. M07–M14 is **NOT READY**; M03–M06 remain **ACCEPTED**; M15 is unopened.
+
 ## Revalidation — 2026-12-25 07:10 UTC
 
 - **PASS — provider discovery chỉ đọc:** cấu hình local-only VMX roots đã được làm mới; smoke ghi nhận VMware inventory complete gồm `CyberLab-Wazuh` running và 3 VMware stopped, VirtualBox inventory complete với Kali suspended. Không gọi lifecycle command.

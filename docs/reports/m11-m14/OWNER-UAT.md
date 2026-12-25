@@ -1,5 +1,11 @@
 # Unified M07–M14 owner UAT checklist
 
+## Current inventory observation — 2026-12-25 07:22 UTC
+
+- **PASS — read-only view:** the existing UAT tab at `http://127.0.0.1:5177/vms` shows five records: three VMware VMs stopped with Start, `CyberLab-Wazuh` running, and Kali VirtualBox suspended with Resume. Each record is unlinked from assets; corresponding provider actions remain visible without an asset link.
+- **NOT RUN — lifecycle:** no Start, Resume, Restart, Shutdown, Suspend, or Unregister action was selected. A live operation still needs an exact VM and action selected by the owner and must be run through the approved app flow.
+- **NOT RUN — spoken accessibility:** the Windows app inventory shows Narrator running but no browser desktop window. The in-app browser tree can expose control names; it does not prove that Narrator spoke them. Owner needs to listen and confirm speech/focus behavior.
+
 ## Latest isolated VM UAT — 2026-12-25 07:10 UTC
 
 - **PASS — real host inventory, read-only:** configured VMware inventory is complete with 1 running and 3 stopped; VirtualBox inventory is complete with Kali suspended. No real VM power action was executed.

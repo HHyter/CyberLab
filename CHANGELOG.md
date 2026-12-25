@@ -1,3 +1,9 @@
+## 2026-12-25 07:22 UTC — xác minh lại Wazuh và cursor
+
+- Owner-run read-only Manager snapshot and CA-verified API now agree: Agent 001 is active, one host-only TCP/1514 session is established, and the listener queue is `0/128`. No service, registration, key, firewall or network state changed.
+- Rechecked only checkpoint and Wazuh tail metadata against guarded `cyberlab/public`: generation matches, checkpoint still carries `gap=true`, and three new complete records are Manager level-3 records with no FIM metadata. No cursor/Collector/DB write was attempted.
+- Inspected current isolated UAT VM inventory/action availability without clicking lifecycle controls. No app-mediated VM operation, production event, policy activation, migration or acceptance was performed.
+
 ## 2026-12-25 07:10 UTC — VM inventory và notification transaction cleanup
 
 - Sửa transaction lifecycle cho WebSocket auth revalidation; thêm PostgreSQL test chứng minh socket idle/heartbeat không giữ transaction mở.

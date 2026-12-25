@@ -1,3 +1,9 @@
+## Wazuh cursor and transport recheck — 2026-12-25 07:22 UTC
+
+- **PASS — Agent transport recovered:** owner-run, read-only guest snapshot shows Manager active, `wazuh-remoted` has 27 threads and no restarts, TCP/1514 queue `0/128`, and one established host-only Agent connection. CA-verified API reports Agent 001 active (last heartbeat `2026-12-25T07:18:52Z`). No service, key, enrollment, firewall or network change.
+- **PASS — current source metadata, with unresolved gap:** read-only guard confirms production `cyberlab/public`, role `cyberlab_app`, loopback. The persisted cursor has `gap=true`; its source generation matches the current read, and the SFTP read reports no new gap. Three complete records follow the offset; all are level-3 Manager-agent records (`5715`, `5501`, `5502`), with zero syscheck/FIM records. No cursor apply, Collector control, or DB write was performed.
+- **PASS — Browser UAT observation:** current `5177/vms` view shows five persisted VM observations (three VMware stopped, CyberLab-Wazuh running, Kali suspended); actions are available without asset links. No lifecycle button was clicked. Actual Narrator speech, a fresh production FIM event/downstream chain, local production CSV save, selected-VM lifecycle and owner acceptance remain open. M07–M14 is **NOT READY**; M03–M06 remain **ACCEPTED**; M15 is unopened.
+
 ## VMware state và WebSocket cleanup — 2026-12-25 07:10 UTC
 
 - **PASS — read-only host discovery + UAT:** bổ sung VMX root cục bộ còn thiếu trong `backend/.env` bị Git ignore. `hypervisor_smoke` nay xác nhận inventory VMware hoàn chỉnh: 1 running (`CyberLab-Wazuh`), 3 stopped; VirtualBox inventory hoàn chỉnh với Kali suspended. Không chạy lệnh đổi trạng thái VM.

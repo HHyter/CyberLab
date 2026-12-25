@@ -1,3 +1,11 @@
+## Verification checkpoint — 2026-12-25 07:22 UTC
+
+- [x] Recheck Windows Agent 001 and Manager transport read-only: API heartbeat active, established TCP/1514 session, accept queue `0/128`; no service/configuration changes.
+- [x] Guard production DB and classify only SFTP tail metadata: `cyberlab/public`, `cyberlab_app`, loopback; current-generation read has 3 valid level-3 Manager records and no FIM, while persisted `gap=true` remains visible.
+- [x] Inspect existing UAT VM page: three stopped VMware VMs have Start; running Wazuh VM has running-state controls; suspended Kali has Resume. All are unlinked; no lifecycle action was issued.
+- [ ] Do not initialize/rebase cursor or restart collection while the persisted source gap remains unresolved. Do not enable a global policy or create another production marker without the required scoped approval.
+- [ ] Finish event-specific production UI/CSV, local CSV-save, Narrator speech, and app-mediated lifecycle for an owner-selected VM/action. M07–M14 remains **NOT READY**; M03–M06 accepted; M15 unopened.
+
 ## Verification checkpoint — 2026-12-25 07:10 UTC
 
 - [x] Sửa local ignored VMware inventory roots; smoke chỉ đọc nhận diện đầy đủ trạng thái 5 VM thật, không đổi power state.

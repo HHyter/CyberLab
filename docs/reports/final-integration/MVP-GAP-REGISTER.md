@@ -1,5 +1,12 @@
 # Sổ đăng ký khoảng trống MVP M00–M14
 
+## Revalidation — 2026-12-25 07:22 UTC
+
+- **GAP-10 — Agent transport PASS (current state):** read-only Manager API shows Agent 001 active; owner-run guest output shows one established host-only TCP/1514 session and an empty `0/128` listen queue. Keep the earlier full-queue/rejected-enrollment records as historical evidence; do not infer their cause.
+- **GAP-10/GAP-13 — ingestion PARTIAL:** production target is guarded as `cyberlab/public`; cursor/source generation match and three complete level-3 Manager records are readable after the offset, but the persisted cursor remains `gap=true` and no Windows/FIM record appears in this slice. No cursor rebase or production write was performed.
+- **GAP-14 — UAT action visibility PASS:** the current UAT inventory shows Start/Resume or running-state actions for five unlinked VM records. This is not lifecycle execution evidence.
+- **Still open:** event-specific production UI and CSV, local CSV save, Narrator speech, one authorized app-mediated lifecycle operation on a selected VM/action, and owner acceptance. M07–M14 remains **NOT READY**; M03–M06 remain **ACCEPTED**; M15 is unopened.
+
 ## Revalidation — 2026-12-25 07:10 UTC
 
 - **GAP-14 — provider state/read-only inventory PASS:** sau khi cấu hình local ignored VMX root, smoke đọc-only xác nhận VMware inventory `complete=true`, 1 running và 3 stopped; VirtualBox `complete=true`, Kali suspended. Không thay đổi trạng thái VM.
