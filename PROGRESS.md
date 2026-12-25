@@ -1438,6 +1438,7 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 
 ## 2026-12-25 17:49 UTC — Browser UAT continuation
 
+- [x] Read-only UAT target guard PASS for `cyberlab_test` / `m12_test_164f760d21a644baa506437ee4b6ab8a` / `20261221_03`; DB is loopback, migration role is non-superuser and its URL role differs from runtime; UI/API root/health return 200.
 - [x] Attempted to resume isolated UAT in a new Chrome tab; physical Escape interrupted automation before `127.0.0.1:5177` loaded. No UI assertion or application write occurred.
 - [ ] Narrator spoken output, exact owner-selected lifecycle VM/action, three stable ≥4 GiB host samples before any guest start, and M07–M14 owner acceptance remain open.
 - No UI/software tests were rerun; previous PASS evidence was retained. M15 remains unopened.

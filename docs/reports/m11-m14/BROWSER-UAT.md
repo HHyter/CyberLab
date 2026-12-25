@@ -419,5 +419,6 @@ Owner-run elevated diagnostics found repeated host-only duplicate-IP enrollment 
 
 ## UAT continuation interrupted — 2026-12-25 17:49 UTC
 
+- **PASS — availability/target guard:** UAT UI/API listeners are loopback-only on ports 5177/8014 and returned HTTP 200. A separate read-only guard verified the configured `cyberlab_test` schema/revision. It does not prove that a browser session is open or that any UI assertion ran.
 - The browser automation was stopped by physical Escape before the UAT URL loaded. No UAT page was inspected, no form or control was used, and no data changed in this attempt.
 - Previously recorded PASS assertions were not repeated. Narrator speech and the real app-mediated VM lifecycle assertion remain NOT RUN; M07–M14 is not ready for owner acceptance.

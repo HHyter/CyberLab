@@ -1296,6 +1296,7 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 
 ## 2026-12-25 17:49 UTC — Browser UAT and owner gates
 
+- [x] Verify the current UAT endpoints and a read-only target guard; no data or app state was changed.
 - [x] Record that physical Escape interrupted the browser automation before the isolated UAT URL loaded; no assertions or application writes were made.
 - [ ] Finish Narrator listening check and select one safe VM plus one exact app-mediated lifecycle action; require three stable ≥4 GiB samples before any guest start.
 - [ ] Obtain owner acceptance after remaining evidence is verified; do not open M15.

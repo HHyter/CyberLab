@@ -948,6 +948,7 @@ Owner-run helper trước sửa trả `KEY_MATCH=BLOCKED reason=manager_key_read
 
 ## Browser UAT continuation interrupted — 2026-12-25 17:49 UTC
 
+- **PASS — isolated UAT availability/target:** loopback listeners on 5177/8014 and HTTP 200 for UI root/API health. A separate read-only guard confirmed configured test database `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, loopback DB server and a non-superuser migration role distinct from the runtime URL role. This does not establish a current browser login.
 - Computer Use opened a new Chrome tab but was stopped by physical Escape before navigating to `http://127.0.0.1:5177`. No login, test assertion, form submission, or application/database write occurred. This is not evidence that the UAT session is currently open.
 - Existing Browser UAT PASS evidence remains valid as dated evidence; no checks were repeated. Actual Narrator speech and a specific owner-selected safe VM/action remain outstanding. Before starting any guest, obtain three stable host samples with at least 4 GiB available, as required by the active goal.
 - The Manager `<ciphers>` setting also remains NOT VERIFIED. The owner can run the read-only pinned-SSH command documented above and share only the returned `<ciphers>` line; no credential should be sent.

@@ -1046,5 +1046,6 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 
 ## 2026-12-25 17:49 UTC — Browser UAT attempt interrupted
 
+- UAT UI/API listeners are bound to loopback (`5177`/`8014`); UI root and health returned HTTP 200. A separate read-only guard verified the configured test target `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, loopback server and non-superuser migration role. No UAT page was loaded.
 - Computer Use was stopped by physical Escape while preparing an isolated UAT tab, before the UAT URL loaded. No login, form submission, application action, or new UAT assertion occurred. Existing dated PASS evidence remains unchanged.
 - Narrator speech, owner-selected app-mediated VM lifecycle, and owner acceptance remain open; M15 remains unopened.
