@@ -1430,3 +1430,8 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - [x] Manager active, zero restarts; Agent 001 active qua CA-configured read-only API; alerts mount `ro`.
 - [ ] Default route vẫn qua VMware NAT và outbound allow; egress isolation chưa xác minh. Narrator, VM/action cụ thể và owner acceptance còn mở; M07–M14 **NOT READY**, M15 chưa mở.
 - [ ] Điều kiện hiện hành trước khi start guest: VM/action được owner chọn chính xác và 3 mẫu host liên tiếp ≥4 GiB RAM trống. UAT hiện chỉ có một reading khoảng 2.6 GB; chưa đạt gate.
+## 2026-12-25 17:43 UTC — Wazuh release/support review
+
+- [x] Official docs confirm 4.14.12 is one patch ahead of deployed 4.14.11; no update performed. Public release index gives no explicit 4.14 EOL date.
+- [x] 5.0 alternative assessed: Indexer-backed new deployment, Manager minimum 8 GB/4 cores; current 3.8 GiB/2-vCPU guest and no-Indexer topology are incompatible.
+- [ ] Actual `<ciphers>` value remains **NOT VERIFIED** because pinned SSH `sudo -n` requires interactive sudo. No config was changed.

@@ -1289,3 +1289,7 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [x] Verify current Manager active/zero restarts and Windows Agent 001 active through the CA-configured read-only API.
 - [ ] Keep NAT egress-isolation gap, Narrator speech, exact owner-selected lifecycle VM/action and owner acceptance open.
 - [ ] Before any guest start, require an exact owner-selected VM and three consecutive host samples at ≥4 GiB available; the single UAT reading around 2.6 GB is insufficient.
+## 2026-12-25 17:43 UTC — Wazuh release/security review
+
+- [x] Confirm 4.14.12 release status and compare 5.0 architecture/sizing with the existing guest; preserve 4.14.11 deployment.
+- [ ] Owner-run, read-only inspection of the live Manager `<ciphers>` value; do not infer or change it before inspection.

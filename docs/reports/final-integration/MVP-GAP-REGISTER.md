@@ -8,6 +8,12 @@
 - **OPEN — lifecycle:** no exact VM/action has been selected for app-mediated live verification. The current active goal requires at least 4 GiB host RAM available on three consecutive samples before starting any guest; the UAT dashboard's single ~2.6 GB reading does not satisfy that gate. No guest start or lifecycle job was attempted.
 - **OPEN — Narrator and acceptance:** actual spoken output and M07–M14 owner acceptance remain outstanding. M03–M06 remain accepted; M15 is unopened.
 
+## Wazuh patch/support and cipher status — 2026-12-25 17:43 UTC
+
+- **PASS — release review:** official release index lists 4.14.12 after installed 4.14.11; no upgrade performed. The public index does not state a 4.14 EOL date; formal support contract status remains unknown.
+- **PASS — 5.0 alternative rejected by current constraints:** official 5.0.0 is Indexer-backed and requires a new deployment/migration from 4.14. Its Manager minimum is 8 GB RAM/4 CPU cores, and it needs Indexer credentials/certificates to start. The existing 3.8 GiB/2-vCPU guest and approved no-Indexer topology do not satisfy those requirements.
+- **OPEN — authd cipher:** official 4.14.12 notes remove static-RSA from the default authd cipher list but retain old config values in existing installs. A pinned read-only `sudo -n grep` attempt was denied because interactive sudo is required. Current cipher setting is unknown; no change made.
+
 ## UFW and runtime follow-up — 2026-12-25 11:01 UTC
 
 - **CLOSED — inbound firewall evidence gap:** owner-provided guest-console output verifies active UFW, default deny incoming, allow outgoing, forwarding disabled, and only four host-only inbound rules on `ens193` for TCP/22, 55000, 1514 and 1515. The same output shows Manager active and TCP/1514 queue `0/128` after owner restart.

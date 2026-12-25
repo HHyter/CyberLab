@@ -1039,3 +1039,7 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 - 1514/55000 bind host-only; 1515/22 bind wildcard nhưng UFW screenshot xác nhận ingress giới hạn host-only. Route mặc định vẫn NAT và outbound allow, nên chưa xác nhận cô lập egress.
 - Không thay đổi DB, service, mạng hoặc VM. Narrator, lifecycle action cụ thể và owner acceptance còn mở.
 - Điều kiện goal hiện hành cho guest start là 3 mẫu host liên tiếp ≥4 GiB trống; Dashboard chỉ cho một reading khoảng 2.6 GB nên chưa đạt, không khởi động guest.
+## 2026-12-25 17:43 UTC — rà soát version Wazuh
+
+- Official docs list 4.14.12 after installed 4.14.11; 5.0.0 requires Indexer-backed new deployment and Manager minimum 8 GB/4 cores. Không nâng cấp/cài thêm.
+- Wazuh 4.14.12 changes authd default cipher, but existing configuration persists. Current `<ciphers>` requires sudo read and remains NOT VERIFIED; no config change.
