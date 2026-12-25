@@ -1539,3 +1539,9 @@ The release check found Wazuh 4.14.12 released 2026-12-21 and Wazuh 5.0.0 releas
 - **PASS — live Wazuh API:** the CA-verified read-only client returned two active agents. Windows Agent 001 `cyberlab-windows-host` was active, last seen `17:59:31Z`, version `4.14.11`.
 - **PASS — Collector state:** guarded DB/SFTP preflight confirmed `cyberlab` / `cyberlab_app`, 9,013 alerts, one incident, one notification and zero enabled policies. Cursor is healthy, no-gap, history-skipped, pending 0 at offset/EOF `8,193,660`; same-generation SFTP read returned zero new bytes.
 - No alert, event, cursor, policy, DB, service, firewall or VM write occurred. Existing genuine event-chain evidence was not repeated; no additional FIM marker was created.
+
+### Loopback availability and host resource gate — 2026-12-25 18:04 UTC
+
+- **PASS — read-only availability:** production UI `5173`, UAT UI `5177`, production API `8000`, and UAT API `8014` are bound to `127.0.0.1`; both UI roots and both `/api/v1/health` requests returned HTTP 200.
+- **NOT MET — guest-start gate:** finite samples reported 0.88/1.02/1.02 GiB available and 63/57/57% CPU; D: has 110.9 GiB free. VMware reports only the already-running `CyberLab-Wazuh`; VirtualBox reports no running guests.
+- No VM power/job action was issued. Do not sample repeatedly without an external resource-state change; existing browser UAT PASS evidence is unchanged, while Narrator speech and owner acceptance remain open.

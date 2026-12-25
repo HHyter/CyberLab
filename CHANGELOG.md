@@ -1058,3 +1058,7 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 ## 2026-12-25 18:00 UTC — production Wazuh refresh
 
 - Read-only checks confirm DB revision `20261221_03`, production health 200, Agent 001 active, and cursor healthy/no-gap at EOF with no new source bytes. No production write/event or VM action.
+
+## 2026-12-25 18:04 UTC — app/resource gate recheck
+
+- Production and isolated UAT UI/API endpoints returned HTTP 200 on loopback. Three host samples showed 0.88/1.02/1.02 GiB available; the ≥4 GiB VM-start gate remains unmet. VMware lists only the already-running Wazuh guest; VirtualBox has no running VM. No VM action was issued.

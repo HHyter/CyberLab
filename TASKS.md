@@ -1311,3 +1311,9 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [x] Recheck production DB revision/loopback, health, Agent status, cursor and source tail using read-only probes.
 - [ ] Keep the current-goal guest-start gate closed; no qualifying RAM samples or owner-selected lifecycle action yet.
 - [ ] Complete owner-only Narrator and final acceptance gates; do not open M15.
+
+## 2026-12-25 18:04 UTC — app/resource gate recheck
+
+- [x] Confirm production/UAT loopback listeners and HTTP 200 health/root responses.
+- [x] Record one finite three-sample host check and read-only VMware/VirtualBox running inventory.
+- [ ] Keep VM lifecycle execution closed: available RAM is below 4 GiB in every sample; do not repeat sampling without an external resource-state change. Complete Narrator and owner acceptance gates.

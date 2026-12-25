@@ -925,3 +925,8 @@ Current-source UAT is reachable on loopback `5175/8012`, health is HTTP 200 and 
 - **PASS — Wazuh API:** CA-verified read-only lookup reports Agent 001 active at 17:59:31 UTC on 4.14.11; two active agents total.
 - **PASS — source/cursor:** 9,013 alerts / 1 incident / 1 notification / 0 enabled policies. Cursor is healthy, no-gap, history-skipped at EOF `8,193,660`, no pending bytes; the pinned source read found no new bytes.
 - No new event or production mutation was made. The previous genuine FIM chain remains the event evidence; Narrator, app-mediated lifecycle and owner acceptance remain open. M07–M14 is still **NOT READY**; M15 remains unopened.
+
+### App/resource recheck — 2026-12-25 18:04 UTC
+
+- **PASS — availability:** both production and isolated UAT UI/API remain loopback-bound and returned HTTP 200 for root/health.
+- **NOT READY — lifecycle:** available RAM samples were 0.88/1.02/1.02 GiB, below the active ≥4 GiB guest-start gate. No guest or lifecycle job was operated. Narrator speech and owner acceptance remain outstanding; M15 remains unopened.

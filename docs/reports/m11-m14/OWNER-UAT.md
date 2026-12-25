@@ -966,3 +966,9 @@ Owner-run helper trước sửa trả `KEY_MATCH=BLOCKED reason=manager_key_read
 - **PASS — Wazuh/Agent:** CA-verified API reports two active agents; Windows Agent 001 is active, last seen at 17:59:31 UTC, version 4.14.11.
 - **PASS — cursor:** production has 9,013 alerts / 1 incident / 1 notification / 0 enabled policies. Cursor remains healthy/no-gap/history-skipped at EOF `8,193,660`, pending 0; SFTP has no new bytes.
 - Read-only only. No new event, cursor/policy/data write, service/config change or VM action. Existing event-chain evidence was retained without another marker.
+
+## App availability and resource recheck — 2026-12-25 18:04 UTC
+
+- **PASS — read-only availability:** production and isolated UAT UI roots/API health returned HTTP 200 on loopback.
+- **NOT MET — live lifecycle:** host samples were 0.88/1.02/1.02 GiB available; VMware lists the already-running Wazuh guest, VirtualBox none. No lifecycle job or power command was issued. Do not repeat sampling until an external resource-state change.
+- Existing browser PASS evidence remains dated evidence; this HTTP check is not a new Browser UAT assertion. Narrator speech and owner acceptance remain open.

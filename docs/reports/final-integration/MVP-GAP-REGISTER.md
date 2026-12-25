@@ -1,5 +1,11 @@
 # Sổ đăng ký khoảng trống MVP M00–M14
 
+## App availability and resource gate — 2026-12-25 18:04 UTC
+
+- **PASS — read-only availability:** production and isolated UAT UI roots and API health endpoints returned HTTP 200; listeners are bound to loopback.
+- **NOT MET — VM start gate:** three host samples show 0.88/1.02/1.02 GiB available, below the required 4 GiB. VMware lists only the already-running Wazuh guest; VirtualBox has no running guests. No VM command/job was issued.
+- This is one finite snapshot. Do not repeat sampling until an external resource-state change; Narrator speech and owner acceptance remain open.
+
 ## Latest production/Wazuh read-only verification — 2026-12-25 18:00 UTC
 
 - **PASS — database/runtime:** production guard confirms `cyberlab/public`, revision `20261221_03`, loopback DB and non-superuser migration identity. UI/API listeners bind to `127.0.0.1`; UI root and `/api/v1/health` return HTTP 200.

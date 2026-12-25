@@ -1,5 +1,11 @@
 # Kế hoạch tích hợp live M07–M14
 
+## Availability/resource recheck — 2026-12-25 18:04 UTC
+
+- Production/UAT UI roots and API health endpoints are HTTP 200 on loopback.
+- A finite three-sample snapshot measured 0.88/1.02/1.02 GiB available RAM, below the goal's 4 GiB guest-start gate. VMware has only the already-running Wazuh guest; VirtualBox has no running guests.
+- No VM operation was issued. Do not repeat the sample loop without an external resource-state change; Narrator speech and owner acceptance remain open.
+
 ## Latest production/Wazuh state — 2026-12-25 18:00 UTC
 
 - Production DB guard: `cyberlab/public`, revision `20261221_03`, loopback and non-superuser migration role. Production UI/API root/health return HTTP 200 on loopback.

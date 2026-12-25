@@ -1455,3 +1455,9 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - [x] CA-verified Wazuh API reports two active agents; Windows Agent 001 active at 17:59:31 UTC on 4.14.11.
 - [x] Collector cursor read-only preflight: healthy/no-gap/history-skipped at EOF `8,193,660`, pending 0, source has no new bytes. Counts: 9,013 alerts / 1 incident / 1 notification / 0 enabled policies.
 - No event, DB/cursor/policy, service, network or VM change. Existing genuine FIM evidence was not repeated.
+
+## 2026-12-25 18:04 UTC — application availability and lifecycle gate
+
+- [x] Production and isolated UAT UI/API are loopback-bound; both UI roots and API health endpoints returned HTTP 200.
+- [x] Finite host snapshot: available RAM 0.88/1.02/1.02 GiB, CPU 63/57/57%, D: free 110.9 GiB. VMware still has only the already-running CyberLab-Wazuh guest; VirtualBox has none running.
+- [ ] Three-sample ≥4 GiB guest-start gate remains unmet. No guest power or lifecycle job was issued. Narrator speech and owner acceptance remain open.
