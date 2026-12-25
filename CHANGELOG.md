@@ -1,3 +1,8 @@
+## 2026-12-25 17:29 UTC — xác minh live FIM chain
+
+- Cursor Wazuh đã bắt kịp EOF `8,184,283`; sáu alert mới nhất chỉ là status, không có `syscheck`.
+- Truy vấn production read-only xác nhận alert FIM thật 8521 còn liên kết incident, notification, audit và CSV export evidence đã có. Không tạo event/export hay thay đổi DB.
+
 ## 2026-12-25 11:42 UTC — phân loại alert và cursor
 
 - Ghi nhận truy vấn production chỉ đọc, target guard PASS; 12 alert được rà là trạng thái Manager, không có `syscheck`, không tính là FIM.

@@ -885,3 +885,10 @@ Current-source UAT is reachable on loopback `5175/8012`, health is HTTP 200 and 
 - **PASS — safe classification:** a read-only, target-guarded query inspected metadata for 12 alerts since the prior review. All are low-severity Manager status rules `5501/5502/5715`; none contains a `syscheck` key. No raw payload or description was selected, and these rows are not counted as FIM evidence.
 - **PASS — cursor:** the production cursor remains healthy/no-gap/history-skipped at EOF `8,175,928`, with no pending bytes or source tail. Current aggregates are 8,994 alerts / 1 incident / 1 notification / 0 enabled policies.
 - No production write, policy change, marker, cursor apply, Wazuh change, or VM action occurred. The existing event-chain evidence remains separate; acceptance is still **NOT READY** pending Narrator, lifecycle and owner gates.
+
+### Current Wazuh ingestion and FIM-chain check — 2026-12-25 17:29 UTC
+
+- **PASS — current ingestion:** target-guarded read-only checks observed four complete source records and then a healthy cursor at EOF `8,184,283`, with no remaining bytes. Alert totals moved from 8,997 to 9,003 as the existing Collector processed real source records.
+- The latest six alert rows are Manager status rules `5501/5502/5715`, level 3/low, all `syscheck=false`; they are not FIM evidence.
+- **PASS — persisted genuine FIM chain:** alert `8521` is from the real Windows Agent/SFTP source, rule `554`, medium/level 5, with a `syscheck` record. Read-only joins show one incident, one linked notification and one successful auto-create audit. One successful filtered alerts CSV audit records 39 rows; the prior browser/download evidence confirms alert `8521` appeared once in that CSV.
+- No new event, policy, export, database write, cursor apply, Wazuh change or VM operation was issued. Final owner gates remain Narrator speech, an owner-selected safe VM/action with required host resources, and explicit owner acceptance. M07–M14 remains **NOT READY**.

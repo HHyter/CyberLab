@@ -1412,3 +1412,10 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - **PASS — target guard:** truy vấn read-only xác nhận `cyberlab/public`, role `cyberlab_app`, schema `public`, kết nối loopback. Chỉ đọc ID/thời gian, agent, rule, level, severity và boolean `syscheck`; không đọc description/raw payload.
 - 12 alert trong cửa sổ rà soát đều là Manager status rules `5501/5502/5715`, level thấp, `syscheck=false`; không tính là FIM. Cursor healthy/no-gap/history-skipped ở EOF `8,175,928`, không có bytes chờ/bytes mới; tổng hiện tại 8.994 alert / 1 incident / 1 notification / 0 policy bật.
 - Không ghi DB, áp cursor, đổi policy, tạo marker hay thay đổi Wazuh/VM. Narrator, lifecycle qua ứng dụng và owner acceptance vẫn mở; M07–M14 **NOT READY**.
+
+### 2026-12-25 17:29 UTC — xác minh event chain và Collector hiện tại
+
+- **PASS — Collector:** preflight đầu thấy 4 record nguồn hoàn chỉnh sau cursor `8,178,744`; lần đọc tiếp theo xác nhận cursor tới EOF `8,184,283`, pending 0. Tổng alert tăng `8.997 → 9.003` do Collector nền tiếp tục nhập nguồn thật.
+- **PASS — phân loại:** sáu alert mới nhất là status rules `5501/5502/5715` của Manager, low severity, `syscheck=false`; không tính chúng là FIM.
+- **PASS — event chain đã có:** alert thật `8521` từ Windows Agent/SFTP, rule `554`, level 5/medium, có `syscheck`; truy vấn chỉ đọc xác nhận 1 incident, 1 notification và 1 auto-create audit liên kết. Audit CSV cho một lần export thành công, filter severity, 39 dòng; browser/download evidence trước đó xác nhận alert 8521 xuất hiện một lần trong CSV.
+- Không phát sinh export/API mutation, alert, policy, ghi DB trực tiếp, apply cursor hay VM operation. Narrator, lifecycle qua ứng dụng và owner acceptance còn mở; M07–M14 **NOT READY**.

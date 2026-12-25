@@ -1274,5 +1274,7 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [x] Record Chrome activation failure without sending UI input; preserve earlier dated Browser UAT PASS evidence.
 - [x] Classify the latest production alert window using a read-only target guard and safe metadata only; confirm Manager status records are not FIM.
 - [x] Recheck production cursor EOF and source tail without applying/resetting the cursor.
+- [x] Verify current live-source catch-up and classify the latest six production alert rows as Manager status telemetry, not FIM.
+- [x] Revalidate persisted genuine alert 8521 relationships and existing filtered CSV audit using read-only production queries; preserve the previous browser evidence without exporting again.
 - [ ] **NOT RUN:** owner Narrator speech and app-mediated lifecycle; exact safe VM/action and the ≥4 GiB three-sample host gate remain required.
 - [ ] **OPEN:** M07–M14 owner acceptance; do not start M15.
