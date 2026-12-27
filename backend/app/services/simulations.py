@@ -47,6 +47,13 @@ def _elapsed_milliseconds(later: datetime | None, earlier: datetime | None) -> i
     return delta.days * 86_400_000 + delta.seconds * 1_000 + delta.microseconds // 1_000
 
 
+def _confirmed_alert_order(item: SimulationAlert) -> tuple[datetime, int]:
+    event_at = item.alert.event_at
+    if event_at is None:
+        raise ValueError("Confirmed simulation evidence must have a source event timestamp.")
+    return event_at, item.alert.id
+
+
 def list_scenarios(db: Session, *, include_disabled: bool) -> list[AttackScenario]:
     return repository.scenarios(db, include_disabled=include_disabled)
 
@@ -242,13 +249,14 @@ def finish_session(
         raise SimulationError(409, "invalid_transition", "Only a running simulation can be completed.")
     result_values = values or {"detected": None, "detection_latency_ms": None, "notification_latency_ms": None, "evidence_source": "unknown", "notes": None}
     if result_values.get("evidence_source") == "correlated_alert":
-        confirmed_alert = next(
-            (
-                item
-                for item in simulation.alerts
-                if item.match_method == "confirmed_source" and item.alert.event_at is not None
-            ),
-            None,
+        confirmed_alerts = [
+            item for item in simulation.alerts
+            if item.match_method == "confirmed_source" and item.alert.event_at is not None
+        ]
+        confirmed_alert = min(
+            confirmed_alerts,
+            key=_confirmed_alert_order,
+            default=None,
         )
         if confirmed_alert is None:
             raise SimulationError(

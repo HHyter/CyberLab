@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../services/api.js';
 import { errorMessage, isAbortError } from '../../utils/errors.js';
-import { formatSimulationTimestamp } from './simulationFormatters.js';
+import { startRecursivePolling } from '../../utils/polling.js';
+import { buildSimulationTimeline, formatSimulationTimestamp } from './simulationFormatters.js';
 
 /** @typedef {{id:number,code:string,title:string,description:string,expected_signal:string,enabled:boolean}} Scenario */
 /** @typedef {{id:number,provider:string,name:string,display_name:string|null,observed_status:string,stale:boolean}} VMOption */
 /** @typedef {{alert_id:number,rule_id:string,severity:string,event_at:string,agent_name:string|null,match_signals:string[],match_reason:string}} AlertSuggestion */
-/** @typedef {{id:number,scenario_id:number,scenario_title:string,user_id:number,status:'planned'|'running'|'completed'|'cancelled',source_vm_id:number,source_vm_name:string,target_vm_id:number,target_vm_name:string,started_at:string|null,ended_at:string|null,created_at:string,alerts:{alert_id:number,rule_id:string,severity:string,event_at:string|null,match_method:string,match_reason:string,linked_at:string}[],result:{detected:boolean|null,detection_latency_ms:number|null,notification_latency_ms:number|null,evidence_source:string,notes:string|null}|null}} Simulation */
+/** @typedef {{id:number,scenario_id:number,scenario_title:string,user_id:number,status:'planned'|'running'|'completed'|'cancelled',source_vm_id:number,source_vm_name:string,target_vm_id:number,target_vm_name:string,started_at:string|null,ended_at:string|null,created_at:string,alerts:{alert_id:number,rule_id:string,severity:string,event_at:string|null,notification_at:string|null,match_method:string,match_reason:string,linked_at:string}[],result:{detected:boolean|null,detection_latency_ms:number|null,notification_latency_ms:number|null,evidence_source:string,notes:string|null}|null}} Simulation */
 
 const unknownValue = 'Unknown';
 
@@ -16,6 +17,8 @@ function SimulationsPage({ canManage }) {
   const [vms, setVms] = useState(/** @type {VMOption[]} */ ([]));
   const [sessions, setSessions] = useState(/** @type {Simulation[]} */ ([]));
   const [suggestions, setSuggestions] = useState(/** @type {Record<number,AlertSuggestion[]>} */ ({}));
+  const [suggestionLoading, setSuggestionLoading] = useState(/** @type {Record<number,boolean>} */ ({}));
+  const suggestionRequestsRef = useRef(new Set());
   const [scenarioId, setScenarioId] = useState('');
   const [sourceId, setSourceId] = useState('');
   const [targetId, setTargetId] = useState('');
@@ -35,10 +38,14 @@ function SimulationsPage({ canManage }) {
         api('/api/v1/simulations?page=1&page_size=100', { signal }),
       ]);
       if (signal?.aborted) return;
+      const loadedSessions = /** @type {{items:Simulation[]}} */ (sessionData).items;
       setScenarios(/** @type {Scenario[]} */ (scenarioData));
       setVms(/** @type {{items:VMOption[]}} */ (vmData).items);
-      setSessions(/** @type {{items:Simulation[]}} */ (sessionData).items);
+      setSessions(loadedSessions);
       setSuggestions({});
+      setSuggestionLoading(Object.fromEntries(
+        loadedSessions.filter((simulation) => simulation.status === 'running').map((simulation) => [simulation.id, true]),
+      ));
       setError('');
     } catch (cause) {
       if (!isAbortError(cause)) setError(errorMessage(cause, 'Simulation data could not be loaded from the API.'));
@@ -52,6 +59,42 @@ function SimulationsPage({ canManage }) {
     void load(controller.signal);
     return () => controller.abort();
   }, [load]);
+
+  useEffect(() => {
+    if (!canManage) return undefined;
+    const activeSessions = sessions.filter((simulation) => simulation.status === 'running');
+    if (!activeSessions.length) return undefined;
+    const controller = new AbortController();
+    /** @param {AbortSignal} signal */
+    const refreshSuggestions = async (signal) => {
+      for (const simulation of activeSessions) {
+        if (signal.aborted) return;
+        if (suggestionRequestsRef.current.has(simulation.id)) continue;
+        suggestionRequestsRef.current.add(simulation.id);
+        try {
+          const data = await api(`/api/v1/simulations/${simulation.id}/alert-suggestions`, { signal });
+          if (!signal.aborted) {
+            setSuggestions((current) => ({ ...current, [simulation.id]: /** @type {AlertSuggestion[]} */ (data) }));
+          }
+        } catch (cause) {
+          if (!isAbortError(cause) && !signal.aborted) {
+            setError(errorMessage(cause, 'Matching alert suggestions could not be loaded.'));
+          }
+        } finally {
+          suggestionRequestsRef.current.delete(simulation.id);
+          if (!signal.aborted) {
+            setSuggestionLoading((current) => ({ ...current, [simulation.id]: false }));
+          }
+        }
+      }
+    };
+    void refreshSuggestions(controller.signal);
+    const stopPolling = startRecursivePolling(30_000, refreshSuggestions);
+    return () => {
+      controller.abort();
+      stopPolling();
+    };
+  }, [canManage, sessions]);
 
   /** @param {import('react').FormEvent<HTMLFormElement>} event */
   async function createSession(event) {
@@ -130,9 +173,11 @@ function SimulationsPage({ canManage }) {
 
   /** @param {Simulation} simulation */
   async function findSuggestions(simulation) {
-    if (!canManage || actionInFlightRef.current) return;
+    if (!canManage || actionInFlightRef.current || suggestionRequestsRef.current.has(simulation.id)) return;
     actionInFlightRef.current = true;
+    suggestionRequestsRef.current.add(simulation.id);
     setBusy(`suggestions-${simulation.id}`);
+    setSuggestionLoading((current) => ({ ...current, [simulation.id]: true }));
     setError('');
     try {
       const data = await api(`/api/v1/simulations/${simulation.id}/alert-suggestions`);
@@ -141,6 +186,8 @@ function SimulationsPage({ canManage }) {
       setError(errorMessage(cause, 'Matching alert suggestions could not be loaded.'));
     } finally {
       actionInFlightRef.current = false;
+      suggestionRequestsRef.current.delete(simulation.id);
+      setSuggestionLoading((current) => ({ ...current, [simulation.id]: false }));
       setBusy('');
     }
   }
@@ -183,13 +230,13 @@ function SimulationsPage({ canManage }) {
       {!sessions.length ? <div className="slice-state">No recording sessions match this account.</div> : <div className="slice-simulation-list">{sessions.map((simulation) => <article className="slice-simulation-card" key={simulation.id}>
         <div className="slice-simulation-heading"><div><h3>{simulation.scenario_title}</h3><span className="slice-role-tag">{simulation.status}</span></div><span className="slice-muted">Session #{simulation.id}</span></div>
         <dl className="slice-definition"><div><dt>Recorded source VM</dt><dd>{simulation.source_vm_name}</dd></div><div><dt>Recorded target VM</dt><dd>{simulation.target_vm_name}</dd></div><div><dt>Started / ended (UTC)</dt><dd>{formatSimulationTimestamp(simulation.started_at)} / {formatSimulationTimestamp(simulation.ended_at)}</dd></div><div><dt>Detected</dt><dd>{simulation.result?.detected == null ? unknownValue : simulation.result.detected ? 'Yes' : 'No'}</dd></div><div><dt>Time from session start to alert</dt><dd>{simulation.result?.detection_latency_ms == null ? unknownValue : `${simulation.result.detection_latency_ms} ms`}</dd></div><div><dt>Time from alert to notification record</dt><dd>{simulation.result?.notification_latency_ms == null ? unknownValue : `${simulation.result.notification_latency_ms} ms`}</dd></div><div><dt>Evidence source</dt><dd>{simulation.result?.evidence_source || unknownValue}</dd></div></dl>
-        {simulation.alerts.length > 0 && <div><h4>Linked alerts</h4><ul>{simulation.alerts.map((alert) => <li key={alert.alert_id}>Alert #{alert.alert_id} · {alert.rule_id} · {alert.severity} · Event time {formatSimulationTimestamp(alert.event_at)} · Linked {formatSimulationTimestamp(alert.linked_at)} · Match method: {alert.match_method} · Reason: {alert.match_reason}</li>)}</ul></div>}
+        <section aria-label={`Evidence timeline for session ${simulation.id}`}><h4>Evidence timeline</h4><ol className="slice-simulation-timeline">{buildSimulationTimeline(simulation).map((event) => <li key={`${simulation.id}-${event.key}`}><time dateTime={event.timestamp}>{formatSimulationTimestamp(event.timestamp)}</time><span><strong>{event.label}</strong><small>{event.detail}</small></span></li>)}</ol></section>
         {canManage && <div className="slice-row-actions slice-simulation-actions">
           {simulation.status === 'planned' && <button className="slice-link" disabled={Boolean(busy)} onClick={() => void transition(simulation, 'start')}>Start recording</button>}
           {simulation.status === 'running' && <button className="slice-link" disabled={Boolean(busy)} onClick={() => void transition(simulation, 'finish')}>Finish with unknown result</button>}
           {simulation.status === 'running' && simulation.alerts.some((alert) => alert.match_method === 'confirmed_source') && <button className="slice-link" disabled={Boolean(busy)} onClick={() => void transition(simulation, 'finish-confirmed')}>Finish with confirmed alert</button>}
           {(simulation.status === 'planned' || simulation.status === 'running') && <button className="slice-link danger" disabled={Boolean(busy)} onClick={() => void transition(simulation, 'cancel')}>Cancel</button>}
-          {(simulation.status === 'running' || simulation.status === 'completed') && <button className="slice-button" disabled={Boolean(busy)} onClick={() => void findSuggestions(simulation)}>Find matching alerts</button>}
+          {(simulation.status === 'running' || simulation.status === 'completed') && <button className="slice-button" disabled={Boolean(busy) || Boolean(suggestionLoading[simulation.id])} onClick={() => void findSuggestions(simulation)}>{suggestionLoading[simulation.id] ? 'Checking matching alerts…' : suggestions[simulation.id] ? 'Refresh matching alerts' : 'Find matching alerts'}</button>}
           {suggestions[simulation.id] && <div className="slice-state" aria-label={`Matching alerts for session ${simulation.id}`}>
             {suggestions[simulation.id].length === 0 ? <p role="status">No alerts matched the session time and linked VM identity.</p> : <ul>{suggestions[simulation.id].map((suggestion) => <li key={suggestion.alert_id}>Alert #{suggestion.alert_id} · {suggestion.rule_id} · {suggestion.severity} · {formatSimulationTimestamp(suggestion.event_at)} · {suggestion.match_reason} <button className="slice-link" type="button" disabled={Boolean(busy)} onClick={() => void confirmSuggestion(simulation, suggestion)}>Confirm and link</button></li>)}</ul>}
           </div>}

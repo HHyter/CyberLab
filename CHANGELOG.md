@@ -1102,3 +1102,9 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 ## 2026-12-25 18:12 UTC — Wazuh cipher access check
 
 - Pinned non-sudo guest read of the Manager `<ciphers>` setting was denied by file ACL; no Wazuh file or permission was changed. Interactive sudo remains necessary to verify the value.
+## 2026-12-27 — Simulation evidence chronology
+
+- Correlated Simulation results now use the earliest confirmed Wazuh event, regardless of confirmation order.
+- Simulation API responses expose each linked alert's first persisted notification timestamp. The UI renders the stored session/alert/notification/link timeline and polls suggestions for running sessions every 30 seconds while keeping explicit confirmation; polling is cancelled on unmount/terminal state.
+- Added regressions for reverse link order, per-alert notification timing, timeline ordering, and manual evidence without a source timestamp.
+- Verification: isolated PostgreSQL Simulation integration 1/1 and full backend suite 192 passed + 13 subtests; frontend suite 64/64; ESLint, strict full frontend typecheck, production build (1,621 modules), Ruff across backend `app`/`tests`, and MyPy across 95 source files all PASS. One upstream Starlette/httpx deprecation warning remains. Final staged review covered 15 intended paths; whitespace, credential, generated-artifact and secret scans passed.

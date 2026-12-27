@@ -1368,3 +1368,10 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 
 - [x] Record the least-privilege SSH read result: guest ACL denies non-sudo access to the Manager configuration.
 - [ ] Capture the `<ciphers>` line with interactive sudo, without changing configuration or file permissions.
+## 2026-12-27 17:52 UTC — Simulation evidence ordering and timeline
+
+- [x] Finish now selects the earliest confirmed Wazuh event by source `event_at`, independent of link insertion order; notification latency uses that event's earliest durable Notification.
+- [x] API exposes persisted `notification_at` for linked alerts. UI loads and polls read-only candidates every 30 seconds for running sessions, retains explicit manager confirmation, and displays a chronological timeline for stored plan/start/alert/notification/link/end timestamps. Polling is serialized and stopped/cancelled on terminal session or unmount.
+- [x] Regression coverage adds two confirmed alerts linked in reverse event order, per-alert notification timestamps, measured earliest-event latency, and a frontend chronology/manual-unknown case.
+- [x] PostgreSQL regression `test_simulation_metadata_api_lifecycle_evidence_and_role_scope`: 1 passed on isolated `cyberlab_test`; full backend suite 192 passed + 13 subtests. Frontend suite 64/64, ESLint, full JSX/TypeScript typecheck, and Vite build (1,621 modules) PASS.
+- [x] Ruff passes across `app` and `tests`; MyPy passes across all 95 backend source files. Final staged review covered exactly 15 intended paths; whitespace, credential, generated-artifact, and secret scan checks PASS.

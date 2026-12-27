@@ -1505,3 +1505,8 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 
 - [x] Host-key-pinned non-sudo SSH read was attempted for only the Manager `<ciphers>` element; guest ACL returned `Permission denied`.
 - [ ] Cipher value remains NOT VERIFIED pending owner interactive sudo. No config or permissions were changed.
+## 2026-12-27 — Simulation workflow completion in progress
+
+- Root cause: correlated results used the first confirmed link, so insertion order could select a later alert and report the wrong detection/notification latency.
+- Implemented selection by earliest Wazuh `event_at`, earliest durable notification timestamp per linked alert, and a persisted chronological evidence timeline. Running sessions load candidate alerts and refresh every 30 seconds; confirmation remains a user action and still revalidates against time plus target-agent/asset evidence. Polling is sequential and cancelled on unmount/terminal state.
+- Added PostgreSQL and frontend regression coverage. Targeted PostgreSQL test passed on isolated `cyberlab_test`; full backend suite passed (192 tests + 13 subtests). Frontend suite 64/64, ESLint, full JSX/TypeScript typecheck and Vite production build (1,621 modules) passed. Ruff across backend `app`/`tests` and MyPy across 95 source files passed. Final staged review covered 15 intended paths; whitespace, credential, generated-artifact and secret scans passed. No production DB write, migration, Wazuh change, or VM action was performed.

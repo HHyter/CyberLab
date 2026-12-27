@@ -75,10 +75,20 @@
 .slice-simulation-heading h3 { margin: 0 0 9px; color: #25344d; font-size: 14px; }
 .slice-simulation-card h4 { margin: 14px 0 6px; font-size: 11px; }
 .slice-simulation-card ul { margin: 0; padding-left: 20px; color: #56647a; font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
+.slice-simulation-timeline { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.slice-simulation-timeline li { display: grid; grid-template-columns: minmax(150px, 210px) minmax(0, 1fr); gap: 12px; padding: 9px 11px; border-left: 2px solid #c7d6f4; background: #fff; color: #56647a; font-size: 11px; overflow-wrap: anywhere; }
+.slice-simulation-timeline time { color: #65738a; font-variant-numeric: tabular-nums; }
+.slice-simulation-timeline span { display: grid; gap: 3px; }
+.slice-simulation-timeline strong { color: #25344d; font-weight: 650; }
+.slice-simulation-timeline small { color: #65738a; line-height: 1.45; }
 .slice-simulation-actions { align-items: center; flex-wrap: wrap; margin-top: 15px; }
 .slice-simulation-actions .slice-inline-form { flex: 1 1 100%; }
 .slice-export-filter { display: grid; min-width: 150px; gap: 5px; color: #65738a; font-size: 10px; }
 .slice-export-filter select { min-height: 35px; padding: 5px 8px; border: 1px solid #d8dfeb; border-radius: 7px; background: #fff; color: #25344d; }
+.slice-simulation-timeline time { min-width: 0; }
+@media (max-width: 600px) {
+  .slice-simulation-timeline li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+}
 .slice-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
 .slice-alert-filters {

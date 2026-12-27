@@ -102,6 +102,7 @@ class SimulationAlertRead(BaseModel):
     rule_id: str
     severity: str
     event_at: datetime | None
+    notification_at: datetime | None = None
     match_method: str
     match_reason: str
     linked_at: datetime

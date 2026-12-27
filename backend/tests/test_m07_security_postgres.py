@@ -2672,6 +2672,7 @@ def test_simulation_metadata_api_lifecycle_evidence_and_role_scope(m07_environme
         assert started_session is not None and started_session.started_at is not None
         event_at = datetime.now(UTC) - timedelta(seconds=3)
         started_session.started_at = event_at - timedelta(seconds=10)
+        earlier_event_at = event_at - timedelta(seconds=4)
         target_agent = session.scalar(select(SecurityAgent).where(SecurityAgent.name == f"target-agent-{suffix}"))
         assert target_agent is not None
         alert = SecurityAlert(
@@ -2683,23 +2684,44 @@ def test_simulation_metadata_api_lifecycle_evidence_and_role_scope(m07_environme
             event_at=event_at,
             ingested_at=event_at + timedelta(seconds=1),
         )
-        session.add(alert)
+        earlier_alert = SecurityAlert(
+            manager_key=f"simulation-fixture-{suffix}", external_id=f"earlier-alert-{suffix}",
+            rule_id="isolated-earlier-fixture-rule", rule_level=5, severity="medium",
+            description="Earlier isolated fixture evidence", raw_json={"fixture": True}, raw_sha256="d" * 64,
+            source_generation="fixture", source_offset_start=2, source_offset_end=3,
+            agent_id=target_agent.id, agent_external_id=target_agent.external_id, agent_name=target_agent.name,
+            event_at=earlier_event_at,
+            ingested_at=earlier_event_at + timedelta(seconds=1),
+        )
+        session.add_all([alert, earlier_alert])
         session.flush()
         alert_id = alert.id
+        earlier_alert_id = earlier_alert.id
         admin_id = session.scalar(select(User.id).where(User.username == m07_environment.admin_username))
         assert admin_id is not None
-        session.add(Notification(
-            user_id=admin_id,
-            alert_id=alert_id,
-            incident_id=None,
-            kind="incident.created",
-            event_key=f"simulation-alert-{suffix}",
-            payload_json={"alert_id": alert_id},
-            created_at=event_at + timedelta(seconds=2),
-        ))
+        session.add_all([
+            Notification(
+                user_id=admin_id,
+                alert_id=alert_id,
+                incident_id=None,
+                kind="incident.created",
+                event_key=f"simulation-alert-later-{suffix}",
+                payload_json={"alert_id": alert_id},
+                created_at=event_at + timedelta(seconds=2),
+            ),
+            Notification(
+                user_id=admin_id,
+                alert_id=earlier_alert_id,
+                incident_id=None,
+                kind="incident.created",
+                event_key=f"simulation-alert-earlier-{suffix}",
+                payload_json={"alert_id": earlier_alert_id},
+                created_at=earlier_event_at + timedelta(seconds=1),
+            ),
+        ])
     suggestions = m07_environment.client.get(suggestions_url, headers=admin_headers)
     assert suggestions.status_code == 200
-    assert len(suggestions.json()) == 1
+    assert len(suggestions.json()) == 2
     assert suggestions.json()[0]["alert_id"] == alert_id
     assert "target_agent_asset" in suggestions.json()[0]["match_signals"]
     assert m07_environment.client.post(
@@ -2725,13 +2747,23 @@ def test_simulation_metadata_api_lifecycle_evidence_and_role_scope(m07_environme
     )
     assert confirmed.status_code == 201, confirmed.text
     assert confirmed.json()["match_method"] == "confirmed_source"
+    assert datetime.fromisoformat(confirmed.json()["notification_at"].replace("Z", "+00:00")) == event_at + timedelta(seconds=2)
+    confirmed_earlier = m07_environment.client.post(
+        f"/api/v1/simulations/{simulation_id}/alerts/confirm",
+        headers=admin_headers,
+        json={"alert_id": earlier_alert_id},
+    )
+    assert confirmed_earlier.status_code == 201, confirmed_earlier.text
+    assert datetime.fromisoformat(confirmed_earlier.json()["notification_at"].replace("Z", "+00:00")) == earlier_event_at + timedelta(seconds=1)
     finished = m07_environment.client.post(
         f"/api/v1/simulations/{simulation_id}/finish", headers=admin_headers,
         json={"result": {"evidence_source": "correlated_alert", "detected": True}},
     )
     assert finished.status_code == 200 and finished.json()["status"] == "completed"
-    assert finished.json()["result"]["detection_latency_ms"] == 10_000
-    assert finished.json()["result"]["notification_latency_ms"] == 2_000
+    assert finished.json()["result"]["detection_latency_ms"] == 6_000
+    assert finished.json()["result"]["notification_latency_ms"] == 1_000
+    timeline_alerts = {item["alert_id"]: item for item in finished.json()["alerts"]}
+    assert datetime.fromisoformat(timeline_alerts[earlier_alert_id]["notification_at"].replace("Z", "+00:00")) == earlier_event_at + timedelta(seconds=1)
     assert m07_environment.client.post(f"/api/v1/simulations/{simulation_id}/finish", headers=admin_headers, json={}).status_code == 409
     assert m07_environment.client.post(
         f"/api/v1/simulations/{simulation_id}/alerts", headers=admin_headers,
@@ -2799,7 +2831,7 @@ def test_simulation_metadata_api_lifecycle_evidence_and_role_scope(m07_environme
         assert verified_source is not None and verified_target is not None
         assert verified_source.observed_status == verified_target.observed_status == "stopped"
         assert session.scalar(select(func.count()).select_from(VMJob).where(VMJob.vm_id.in_([source_id, target_id]))) == 0
-        assert session.scalar(select(func.count()).select_from(SimulationAlert).where(SimulationAlert.session_id == simulation_id)) == 1
+        assert session.scalar(select(func.count()).select_from(SimulationAlert).where(SimulationAlert.session_id == simulation_id)) == 2
         assert session.scalar(
             select(func.count()).select_from(AuditLog).where(
                 AuditLog.action == "simulation.alert.confirm",
@@ -2807,7 +2839,7 @@ def test_simulation_metadata_api_lifecycle_evidence_and_role_scope(m07_environme
                 AuditLog.entity_id == str(simulation_id),
                 AuditLog.result == "success",
             )
-        ) == 1
+        ) == 2
 
 
 def test_simulation_latency_requires_valid_monotonic_utc_timestamps() -> None:
