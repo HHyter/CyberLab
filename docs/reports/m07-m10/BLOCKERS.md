@@ -1,6 +1,8 @@
 # Blockers — M07–M10
 
-## Current live blocker refresh — 2026-12-23 16:00 UTC
+Current operational status is recorded in the most recent **Current P0 target blocker — 2026-12-28** section below. The older dated records following it are historical; earlier sections marked “current” are superseded where they conflict with the 2026-12-28 status.
+
+## Historical live blocker snapshot — 2026-12-23 16:00 UTC
 
 The current state supersedes the 2026-12-22 matrix for live Wazuh availability. Historical PASS evidence remains valid for its recorded time and scope.
 
@@ -14,7 +16,7 @@ The current state supersedes the 2026-12-22 matrix for live Wazuh availability. 
 
 Host-only probes for 22/1514/1515/55000 pass; NAT-address probes fail. Guest default route remains NAT and effective UFW rules are unverified without interactive sudo. Production and isolated UAT app/API health return HTTP 200 on loopback (`5173/8000`, `5175/8012`). Owner directed skipping RAM measurement. No database, network, firewall, VM configuration or Git mutation occurred.
 
-## Current verified blocker matrix — 2026-12-22 06:18 UTC
+## Historical verified blocker matrix — 2026-12-22 06:18 UTC
 
 This matrix supersedes older rows below that say the guest, Manager or source has not been authenticated or installed. Historical entries remain below for traceability.
 
@@ -130,6 +132,7 @@ The year-9999 Wazuh timestamp regression is fixed and covered by 59 targeted tes
 | Ubuntu target Agent | BLOCKED | Package `wazuh-agent 4.14.11-1 amd64` passed official checksum/metadata verification and remains staged outside Git. It is not installed. After guest login and supported-OS verification, install the pinned package, configure FIM only for one dedicated benign-test directory, enroll under a unique name, and verify a live Manager heartbeat. Add Manager TCP/1514 and 1515 allowlist rules only for the exact target host-only `/32` if required; rollback by removing those exact rules. |
 | Kali-to-target path | BLOCKED | Kali uses VirtualBox host-only; the target uses VMware VMnet1. They are separate segments. No routing or bridge is enabled. Design a host-only-only connection with no physical/NAT egress and verify routes/listeners before any manual benign test. No attack tooling or vulnerable target is in scope. |
 | Live Simulation target correlation | NOT RUN | Requires a genuine target Agent alert and a verified target-asset link. Then create a short session with exact source/target/time, inspect the bounded candidates, and manually confirm only if the target Agent identity and event timestamp support the association. Keep source attribution unknown if evidence does not identify Kali. |
+| M10 incident notification recipient contract | PASS — documented and tested | Persist `incident.created` only for active Admin/Analyst users, with each user's minimum-severity preference; Viewer/Operator do not receive incident-triage notifications. Production alert `9039` has durable notification evidence. This does not assert production WebSocket toast receipt. |
 
 Windows Agent 001 and Manager 000 remain live and mapped to assets. Production Alert `9039` already proves a Windows FIM→Collector→Incident/Notification/Audit chain; `9053` proves ingestion/display only, with policies disabled. Those records do not substitute for the Ubuntu/Kali scenario.
 

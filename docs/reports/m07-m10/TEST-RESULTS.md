@@ -15,7 +15,7 @@
 
 ## Tổng hợp
 
-- 35 ticket files; 154 assertion rows: **151 PASS, 0 FAIL, 3 BLOCKED, 0 NOT RUN** after current-source Agent status and genuine Agent 001 FIM evidence closed M08-004-T04, M08-006-T01/T03 and M08-007-T02. The remaining rows are the safe Kali/target path (M08-001-T01), authenticated Agents-page verification (M08-007-T03), and the unresolved notification recipient contract (M10-007-T03). No live event is attributed to Kali.
+- 35 ticket files; 154 assertion rows: **152 PASS, 0 FAIL, 2 BLOCKED, 0 NOT RUN** after current-source Agent status and genuine Agent 001 FIM evidence closed M08-004-T04, M08-006-T01/T03 and M08-007-T02, and the narrow incident-recipient contract closed M10-007-T03. The remaining rows are the safe Kali/target path (M08-001-T01) and authenticated Agents-page verification (M08-007-T03). No live event is attributed to Kali.
 - Backend: latest full suite on 2026-12-27: **196 passed + 13 subtests**, one upstream Starlette/httpx deprecation warning; exit code 0.
 - Frontend: latest full run on 2026-12-27: **64/64**; ESLint, full JSX/TypeScript typecheck and Vite production build (1,621 modules) passed. Latest M04 hypervisor suite was 46/46, Ruff and MyPy passed. No tests were rerun for the 2026-12-28 documentation-only status sync.
 - PostgreSQL integration tests chỉ dùng `cyberlab_test` với schema riêng. TV-47 là migration production riêng, sau backup đã xác minh; 16 bảng cũ giữ nguyên row counts và 10 bảng M07–M10 mới vẫn rỗng.

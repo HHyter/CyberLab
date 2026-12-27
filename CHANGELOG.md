@@ -1138,3 +1138,4 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 
 - Cập nhật lại bằng chứng live hiện hành: 5 VM/5 asset links, lifecycle VM qua UI đã được xác minh trên VMware và VirtualBox; Wazuh Windows Agent/FIM pipeline đã có alert thật với downstream evidence đã phân loại theo từng alert.
 - Ghi rõ blocker lab còn lại: Ubuntu target chưa có Agent, Kali và target nằm trên hai host-only segment khác nhau; không có thử nghiệm Kali→target hoặc claim simulation live. Không thay source, production DB, firewall, Wazuh config hay VM power state trong lần cập nhật này.
+- Chốt contract notification incident theo role hiện hữu: chỉ Admin/Analyst đang active, tôn trọng ngưỡng severity từng người; không phát tán cho Operator/Viewer. Test PostgreSQL recipient hiện có chứng minh tập nhận này.

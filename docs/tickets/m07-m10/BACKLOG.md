@@ -35,7 +35,7 @@
 | [M10-004](../M10/M10-004.md) | Alert association and analyst comments | P0 | M10-003,M09-008 | VERIFIED | NA | PENDING |
 | [M10-005](../M10/M10-005.md) | Policy CRUD and validation | P0 | M10-001,M09-004 | VERIFIED | NA | PENDING |
 | [M10-006](../M10/M10-006.md) | Automatic incident evaluation and idempotent effects | P0 | M10-002,M10-004,M10-005,M09-009 | VERIFIED | PASS | PENDING |
-| [M10-007](../M10/M10-007.md) | Durable incident-related notification contract | P0 | M10-006 | IMPLEMENTED | BLOCKED | PENDING |
+| [M10-007](../M10/M10-007.md) | Durable incident-related notification contract | P0 | M10-006 | VERIFIED | PASS | PENDING |
 | [M10-008](../M10/M10-008.md) | Minimal incident and policy operator workflow | P1 | M10-003,M10-004,M10-005,M10-006 | IMPLEMENTED | BLOCKED | PENDING |
 | [M10-009](../M10/M10-009.md) | Integrated security workflow, regression and performance | P0 | M10-006,M10-007,M10-008,M09-011 | BLOCKED | BLOCKED | PENDING |
 | [M10-010](../M10/M10-010.md) | Final acceptance and handover | P0 | M10-009 | BLOCKED | BLOCKED | PENDING |

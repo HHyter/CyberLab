@@ -1420,3 +1420,4 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [ ] Sau khi có console: xác minh OS/arch/routes/listeners; cài package Wazuh Agent 4.14.11-1 đã hash-verified (hiện chỉ staged ngoài repo); chỉ mở Manager allowlist TCP 1514/1515 cho target `/32` nếu cần; xác minh heartbeat và tạo một FIM marker lành tính; sau đó mới chạy Simulation evidence-link trên alert thật.
 - Không lặp regression: lần cuối source regression ngày 2026-12-27 gồm backend 196 passed + 13 subtests, frontend 64/64, M04 46/46, lint/typecheck/build, Ruff và MyPy PASS. Không có source change trong lần cập nhật này; không ghi production DB, đổi Wazuh/firewall hoặc power state VM.
 - M07–M14 vẫn chờ owner nghiệm thu; M15 chưa mở.
+- [x] Chốt recipient contract cho incident notifications: chỉ Admin/Analyst active, theo severity preference từng user; không fan-out tới Operator/Viewer. Existing PostgreSQL recipient test PASS; không claim live WebSocket toast receipt.
