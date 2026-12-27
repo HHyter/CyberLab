@@ -1385,4 +1385,29 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [x] Ruff `check app tests` and MyPy across 95 source files passed. Controlled production backend/frontend restart passed health and loopback UI readiness.
 - [x] Live retest after the timeout fix: Start job `aac74526` succeeded `stopped → running` in 13.9s; graceful Restart job `31f2dc49` succeeded `running → running` in 47.6s; graceful Shut down job `677a451f` succeeded `running → stopped` in 41.8s. A final provider refresh confirmed the selected Ubuntu VM stopped.
 - [x] Verified matching `vm.job.complete` and `vm.job.enqueue` audit records in the Admin UI. Only the owner-selected Ubuntu VM was power-cycled; the earlier uncertain job was not retried.
-- [ ] Wazuh fresh-event ingest remains BLOCKED: Manager VM is off, the read-only SFTP preflight timed out, and the exact VM start helper requires an elevated Windows PowerShell session. No Manager, network, or production configuration was changed.
+- [x] At 18:20 UTC Wazuh ingest was blocked while the Manager VM was off; this was resolved in the 18:26 UTC task below by starting only the previously approved guest and verifying a real alert.
+
+## 2026-12-27 18:26 UTC — real Wazuh event ingest verified
+
+- [x] Started only the previously approved `CyberLab-Wazuh` VM using the absolute VMware CLI and exact registered VMX; `vmrun list` verified that it is the only running guest.
+- [x] Read-only Wazuh API verified Manager 4.14.11 and Windows Agent 001 active at 4.14.11. Production database guard passed for `cyberlab/public`, `cyberlab_app`, loopback; Collector checkpoint is healthy/no-gap and at EOF.
+- [x] Created and retained one benign marker under the approved FIM test scope. New genuine alert `9053`, rule 554/level 5, was ingested from Agent 001 and shown in the production Alerts UI.
+- [x] Confirmed no production policy is enabled; did not enable global incident/notification automation. The previously verified alert `8521` retains the historical downstream chain evidence.
+- [ ] Exact Narrator spoken strings and owner acceptance remain open. No simulation evidence was fabricated from the FIM marker.
+
+## 2026-12-27 18:31 UTC — live provider state synced
+
+- [x] Refreshed inventory from the production Admin UI; the app recorded `inventory.sync` success and displayed Wazuh VM `Running` with available lifecycle actions.
+- [x] Read-only production DB verification confirmed all five VM records have an asset link. Other provider observations remain consistent (three VMware VMs stopped; Kali suspended).
+- [x] Reviewed Notifications without changing read state: two unread incident notifications are older than Alert `9053`; the new alert has no incident or direct notification under the intentionally disabled policies.
+- [ ] Exact Narrator output and owner acceptance remain open.
+
+## 2026-12-27 18:43 UTC — Kali VirtualBox resume
+
+- [x] Fix VirtualBox saved-state resume to use `startvm <uuid> --type gui`; preserve `controlvm resume` for paused VMs and reject other states.
+- [x] Add saved-state and paused-state regression tests; M04 hypervisor suite 46/46 and Ruff passed.
+- [x] Restart project-tracked production services through the guarded script; startup verified the `cyberlab` target and loopback health/UI readiness.
+- [x] Actual Kali job `ef40994a` succeeded from Suspended to Running in 25.9s; provider and audit confirmed success. Leave Kali running for the owner’s lab work. Prior pre-dispatch `incomplete_inventory` failure remains documented and was not retried.
+- [ ] Manual Kali-to-Metasploitable2 validation is BLOCKED: read-only configs do not show a shared isolated segment (Kali VirtualBox host-only + NAT; target VMware NAT + private LAN Segment). No target power action, attack, or network change was made. Establishing a safe shared lab segment and confirming egress isolation is the remaining infrastructure step.
+- [ ] Exact Narrator spoken strings and M07–M14 owner acceptance remain open; no M15 work.
+- [x] Final backend regression after the correction: 196 passed + 13 subtests; MyPy passed on 95 source files. One upstream Starlette/httpx deprecation warning remains.

@@ -1113,4 +1113,24 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 
 - Increased the bounded hypervisor lifecycle command timeout to 90 seconds (runner ceiling 120 seconds) after an owner-approved real VMware graceful shutdown needed longer than the previous 30-second bound. Increased the VM job lease to 300 seconds to cover the two-command graceful restart envelope and state verification.
 - Added regression guards for timeout and lease bounds. M04 44/44, focused PostgreSQL M05 4/4, full backend 194 + 13 subtests, Ruff and MyPy passed. Controlled backend/frontend restart passed health/UI readiness. Live Admin UI verification then passed Start (`aac74526`, 13.9s), graceful Restart (`31f2dc49`, 47.6s), and graceful Shut down (`677a451f`, 41.8s), with provider state and audit records verified. Only the selected Ubuntu VM was affected. The prior uncertain job was not replayed.
-- Wazuh ingest remains blocked because the Manager VM is off and its SFTP source timed out; the exact approved local VM start helper requires Windows Administrator. No Manager, network, or database configuration was changed.
+- At 18:20 UTC, Wazuh ingest was blocked because the Manager VM was off and its SFTP source timed out. This was resolved by starting only the previously approved VM; details and fresh evidence follow below.
+
+## 2026-12-27 18:26 UTC — production Wazuh ingest restored
+
+- Started only the previously approved `CyberLab-Wazuh` guest with the verified VMware CLI/VMX. Manager 4.14.11 and Windows Agent 001 are active; the host-initiated read-only Collector is healthy at EOF with no gap.
+- One benign, genuine FIM marker produced production Alert `9053` (rule 554, level 5), confirmed in PostgreSQL and the production Alerts page. The marker remains in the approved test directory to avoid a delete alert.
+- Policies remain disabled; no automatic incident or notification was created for this new event. Existing event `8521` retains its prior end-to-end incident/notification/audit/CSV PASS evidence. No migration, network change, Wazuh upgrade, or other VM operation occurred.
+
+## 2026-12-27 18:31 UTC — provider and alert views aligned
+
+- Production Admin `Refresh providers` now persists the exact VMware running-list observation for `CyberLab-Wazuh`; its UI state is `Running` and lifecycle actions are available. `inventory.sync` audit is successful.
+- Confirmed all five production VM records remain linked to assets. No additional VM power operation was performed.
+- Alert `9053` remains a genuine medium FIM alert with no incident/notification while policies are disabled. Two unread notification items predate it and were left unread; the earlier Alert `8521` downstream chain remains the full incident/notification/CSV example.
+
+## 2026-12-27 18:43 UTC — VirtualBox saved-state resume fixed and verified
+
+- VirtualBox distinguishes paused VMs from VMs restored from a saved state. The adapter now uses `controlvm <uuid> resume` only for `paused`, and `startvm <uuid> --type gui` for a `saved` VM; the existing transition guard still prevents resume from other states.
+- Added regressions for both command paths. The M04 hypervisor suite passed 46/46 and Ruff passed. Restarted only project-tracked production Backend/Frontend processes; `scripts/start.ps1` passed the guarded production database check and loopback UI/API readiness.
+- In the Admin UI, the previously failed incomplete-inventory attempt remained recorded and was not replayed. After a fresh provider refresh, one new Resume job `ef40994a` succeeded `suspended → running` in 25.9 seconds. The provider observation and `vm.job.complete` audit both confirm Running. Kali remains running for the owner’s manual lab work; no other VM was changed.
+- Read-only VM configuration shows Kali has VirtualBox host-only plus NAT, while Metasploitable2 has VMware NAT plus a private LAN Segment. These VMs do not share a confirmed isolated segment, and NAT egress is enabled. No target VM, attack, route, firewall, or network setting was changed.
+- Final backend regression after this correction: 196 tests and 13 subtests passed; MyPy passed across 95 source files. One existing Starlette/httpx deprecation warning remains.

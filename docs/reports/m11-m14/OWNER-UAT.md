@@ -1,5 +1,24 @@
 # Unified M07–M14 owner UAT checklist
 
+## Latest operational update — 2026-12-27 18:43 UTC
+
+- **PASS — Kali lifecycle:** VirtualBox saved-state resume was corrected to start a saved VM with `startvm`; the paused-state command remains `controlvm resume`. M04 hypervisor regressions passed 46/46 and Ruff passed. Production UI job `ef40994a` resumed Kali from Suspended to Running in 25.9s; provider observation and a successful audit event match. Kali remains running for owner use.
+- **BLOCKED — Kali to target lab:** Kali is configured with VirtualBox host-only plus NAT; Metasploitable2 uses VMware NAT plus a private LAN Segment. No shared isolated network is confirmed. No target VM, networking, route or firewall was changed and no attack was run.
+- **Still open:** safe shared lab network/egress verification, genuine target detection and live Simulation correlation, exact Narrator spoken strings, and owner acceptance. No fake evidence was created; M15 remains unopened.
+
+## Final provider sync and notification review — 2026-12-27 18:30 UTC
+
+- Admin `Refresh providers` completed successfully and wrote a successful `inventory.sync` audit event. All five real VM records have linked assets.
+- The UI then reported the running Wazuh Manager VM as `Running` and exposed Restart, Shut down and Suspend. Ubuntu/CentOS/Metasploitable2 were stopped and Kali was suspended at that observation.
+- The Notifications panel contained two older unread incident notices; they were not marked read. New benign Alert `9053` had no incident link or direct notification while both policies were disabled.
+
+## Latest operational update — 2026-12-27 18:26 UTC
+
+- **PASS — VMware lifecycle:** owner-selected Ubuntu VM completed Start `aac74526` (13.9s), graceful Restart `31f2dc49` (47.6s), and graceful Shut down `677a451f` (41.8s) through CyberLab; final provider state and audit records were verified.
+- **PASS — Wazuh recovery and genuine event:** the previously approved `CyberLab-Wazuh` guest is running. Manager 4.14.11 and Windows Agent 001 are active; Collector source is healthy at EOF. One benign FIM marker produced production alert `9053` from `cyberlab-windows-host`, rule 554, level 5, and the production Alerts page displayed it.
+- **Scope:** two policies remain disabled; no auto-incident or notification policy was enabled. Existing verified event `8521` remains the evidence for the prior incident/notification/audit/CSV chain. No migration, production DB import, network change, Wazuh upgrade, or action on another VM occurred.
+- **Still open:** exact Narrator spoken strings and M07–M14 owner acceptance. Simulation evidence was not fabricated from the benign marker.
+
 ## Latest operational update — 2026-12-27 18:20 UTC
 
 - **PASS — real VMware lifecycle via CyberLab:** on the owner-selected Ubuntu 64-bit VM, Start job `aac74526` passed in 13.9s, graceful Restart job `31f2dc49` passed in 47.6s, and graceful Shut down job `677a451f` passed in 41.8s. Provider refresh verified the final stopped state; the corresponding jobs and audit records were visible. No other VM was power-changed.

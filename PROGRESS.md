@@ -1516,4 +1516,28 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - Real UI evidence: Start succeeded for the selected `Ubuntu 64-bit`; Restart dispatched graceful `vmrun stop ... soft` but exceeded the prior 30-second process timeout. A later read-only refresh confirmed the VM stopped. The job was closed as unconfirmed, no automatic retry occurred, and the VM currently has a concrete stopped observation.
 - Code gives lifecycle commands a 90-second bound (runner maximum 120 seconds) and durable jobs a 300-second lease to cover graceful stop, positive stop observation, start and verification. Regression tests and docs are updated.
 - Verification and deployment: M04 44/44, M05 4/4, full backend 194 passed + 13 subtests, Ruff and MyPy PASS; controlled backend/frontend restart passed. In the production Admin UI, Start job `aac74526` passed in 13.9s (`stopped → running`), Restart job `31f2dc49` passed in 47.6s (`running → running`), and graceful Shut down job `677a451f` passed in 41.8s (`running → stopped`). Final provider refresh confirmed the selected Ubuntu VM stopped, and the corresponding job/audit records were visible. No other VM was power-changed.
-- Wazuh Collector now reports `source_error`; a read-only SFTP preflight times out and `vmrun list` shows `CyberLab-Wazuh` is off. Its exact start helper safely returned `Administrator_required`; no Manager restart or configuration change occurred.
+- At 18:20 UTC, Wazuh Collector reported `source_error` while `CyberLab-Wazuh` was off; the initial helper required Administrator. This was resolved in the 18:26 UTC entry below by starting only the previously approved VM and verifying live ingestion.
+
+## 2026-12-27 18:26 UTC — real Wazuh ingest restored
+
+- Started only the previously approved exact `CyberLab-Wazuh` VM with the located VMware CLI. Read-only inventory then showed one running VM, the Wazuh Manager guest.
+- Read-only Wazuh API showed Manager 4.14.11 and Agent `001` (`cyberlab-windows-host`) active on 4.14.11. After alert `9053` was ingested, the production source checkpoint remained healthy with no gap, retained `initial_history_skipped=true`, and was at EOF (`offset=62,144`, source size `62,144`). Database guard verified `cyberlab/public`, runtime role `cyberlab_app`, loopback.
+- Created one benign marker in the approved FIM test directory and retained it. Genuine alert `9053` (rule 554, level 5, Agent 001) was ingested and visible on the production Alerts page; source status read healthy. No fixture or synthetic alert was used.
+- Two production policies remain disabled. No global incident policy or configuration was changed; this new alert was not represented as an incident/notification. Existing alert `8521` retains its prior verified downstream incident, notification, audit and CSV evidence.
+- No migration, data import, network change, Wazuh upgrade, or additional VM power change occurred. Exact Narrator speech and owner acceptance remain open.
+
+## 2026-12-27 18:31 UTC — production provider state synchronized
+
+- Admin UI `Refresh providers` passed and recorded `inventory.sync` success. A read-only production DB query confirmed five real VMs, each linked to a matching asset.
+- CyberLab now reflects `CyberLab-Wazuh` as Running from VMware's running list, with Restart/Shut down/Suspend available. Current other observations are Ubuntu, CentOS and Metasploitable2 stopped, Kali suspended. No other VM power action occurred during this refresh.
+- Read-only downstream review confirmed genuine FIM Alert `9053` has no incident and no direct notification while both policies remain disabled. Two unread incident notices in the panel predate Alert `9053`; they were left unread. Existing Alert `8521` retains prior full incident/notification/audit/CSV evidence.
+- No code/runtime/database migration was required for this sync. Exact Narrator speech and owner acceptance remain open.
+
+## 2026-12-27 18:43 UTC — Kali saved-state resume verified
+
+- Corrected the VirtualBox resume adapter: saved VMs now resume via `startvm <uuid> --type gui`; paused VMs still use `controlvm <uuid> resume`. Other states fail closed. Added both state-specific command regressions.
+- Verification: `tests/test_m04_hypervisors.py` 46/46; Ruff passed. Restarted only project-tracked Backend/Frontend and passed the startup DB guard plus loopback health/UI checks.
+- Actual production UI job `ef40994a` passed `suspended → running` in 25.9s after provider refresh; audit `vm.job.complete` succeeded. Kali remains running for owner use. The prior `incomplete_inventory` job remains a failed historical record and was not retried.
+- Network boundary remains unresolved: read-only host configs show Kali host-only + NAT and Metasploitable2 NAT + VMware private LAN Segment, with no shared isolated segment confirmed. No target start, attack, network/firewall change or route change was made. Manual simulation/alert correlation using that target is not run; do not infer results from FIM Alert `9053`.
+- Narrator exact spoken strings and M07–M14 owner acceptance remain open. M15 is not started.
+- Final regression after the code correction: full backend suite 196 passed + 13 subtests, one upstream Starlette/httpx deprecation warning; MyPy passed across 95 source files. No frontend source changed.

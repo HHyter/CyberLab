@@ -405,7 +405,14 @@ class VirtualBoxAdapter(LocalHypervisorAdapter):
         elif action is LifecycleAction.SUSPEND:
             args = ["controlvm", vm_uuid, "savestate"]
         elif action is LifecycleAction.RESUME:
-            args = ["controlvm", vm_uuid, "resume"]
+            if observation.state is VMState.SUSPENDED:
+                # A saved VirtualBox machine is restored with startvm. The
+                # controlvm resume command only applies to a paused, running VM.
+                args = ["startvm", vm_uuid, "--type", "gui"]
+            elif observation.state is VMState.PAUSED:
+                args = ["controlvm", vm_uuid, "resume"]
+            else:
+                raise HypervisorError("invalid_transition")
         else:
             raise HypervisorError("unsupported_action")
         if before_dispatch is not None:
