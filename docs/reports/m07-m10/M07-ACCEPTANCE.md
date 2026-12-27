@@ -139,3 +139,10 @@ Software integration is ready for source-level review. M07 is **NOT READY for ow
 
 - **PASS:** CA-verified TLS gateway returned 403 for forbidden `GET /agents/001/key` and 405 for `POST /agents`, using only a syntactically valid dummy bearer token. No key/body was printed and neither request was proxied as an application write.
 - This supplements the allowed Manager/Agent read checks; it does not enable Collector or prove the genuine event chain. M07 remains not owner-accepted.
+
+## Current live integration supplement — 2026-12-27
+
+- **PASS — Manager/Agent/Collector:** Manager 4.14.11 and Windows Agent 001 were active; the approved read-only Collector ingested genuine production FIM alerts `9039` and `9053` with a healthy/no-gap source checkpoint. Alert `9039` has the separately verified incident, notification and audit effects; `9053` had no downstream effect while policies were disabled.
+- **PASS — five-VM inventory and selected lifecycle evidence:** production inventory has five VM/asset links. VMware Ubuntu Start/Restart/Shut down and VirtualBox Kali saved-state Resume were verified through the application with provider/job/audit evidence.
+- **BLOCKED — Linux target/Kali lab:** on 2026-12-28, Kali NAT was persistently disabled and the Ubuntu target's NAT NIC was removed, leaving separate VBox host-only and VMware VMnet1 segments. The target guest has no verified console facts or Wazuh Agent enrollment; no shared Kali-to-target path is proven. Do not represent Windows FIM as Kali activity.
+- M07's tested Manager/Windows live paths are verified, but M07–M14 remain pending owner acceptance. The 4.14.11 runtime was not upgraded; no database migration or Wazuh/Manager firewall change occurred in this supplement.

@@ -122,6 +122,17 @@ Independent checks are complete for this checkpoint. No production writes or una
 
 The year-9999 Wazuh timestamp regression is fixed and covered by 59 targeted tests. Temporary current-source UAT services are stopped. Production database and established app services were not changed.
 
+## Current P0 target blocker — 2026-12-28
+
+| Item | Status | Exact remaining procedure |
+|---|---|---|
+| Ubuntu target guest access | BLOCKED | The target host-only address exists but TCP/22 is closed. The last Computer Use observation found the Windows desktop locked. Owner must unlock Windows and sign into the already running Ubuntu target VM console; do not send a password in chat. Then provide sanitized output for `/etc/os-release`, architecture, `ip -brief address`, `ip route`, `ss -lnt`, and `df -h`. |
+| Ubuntu target Agent | BLOCKED | Package `wazuh-agent 4.14.11-1 amd64` passed official checksum/metadata verification and remains staged outside Git. It is not installed. After guest login and supported-OS verification, install the pinned package, configure FIM only for one dedicated benign-test directory, enroll under a unique name, and verify a live Manager heartbeat. Add Manager TCP/1514 and 1515 allowlist rules only for the exact target host-only `/32` if required; rollback by removing those exact rules. |
+| Kali-to-target path | BLOCKED | Kali uses VirtualBox host-only; the target uses VMware VMnet1. They are separate segments. No routing or bridge is enabled. Design a host-only-only connection with no physical/NAT egress and verify routes/listeners before any manual benign test. No attack tooling or vulnerable target is in scope. |
+| Live Simulation target correlation | NOT RUN | Requires a genuine target Agent alert and a verified target-asset link. Then create a short session with exact source/target/time, inspect the bounded candidates, and manually confirm only if the target Agent identity and event timestamp support the association. Keep source attribution unknown if evidence does not identify Kali. |
+
+Windows Agent 001 and Manager 000 remain live and mapped to assets. Production Alert `9039` already proves a Windows FIM→Collector→Incident/Notification/Audit chain; `9053` proves ingestion/display only, with policies disabled. Those records do not substitute for the Ubuntu/Kali scenario.
+
 ### Windows Agent privilege recheck — 2026-12-22 06:06 UTC
 
 Current Windows token is not Administrator and no Wazuh/OSSEC service is installed. The signed MSI remains unused. This confirms the precise manual prerequisite is an owner-opened elevated PowerShell session; no credential or UAC bypass was attempted. The evidence is recorded in ticket `M08-002`.

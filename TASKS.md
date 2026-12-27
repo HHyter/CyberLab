@@ -1411,3 +1411,12 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [ ] Manual Kali-to-Metasploitable2 validation is BLOCKED: read-only configs do not show a shared isolated segment (Kali VirtualBox host-only + NAT; target VMware NAT + private LAN Segment). No target power action, attack, or network change was made. Establishing a safe shared lab segment and confirming egress isolation is the remaining infrastructure step.
 - [ ] Exact Narrator spoken strings and M07–M14 owner acceptance remain open; no M15 work.
 - [x] Final backend regression after the correction: 196 passed + 13 subtests; MyPy passed on 95 source files. One upstream Starlette/httpx deprecation warning remains.
+## 2026-12-28 02:13 +07 — đồng bộ trạng thái vận hành M00–M14
+
+- [x] Giữ baseline M03–M06 **ACCEPTED**; source đang ở `feature/final-live-integration` tại `14dd780` và working tree sạch trước cập nhật tài liệu.
+- [x] Bằng chứng sản phẩm đã có: inventory thật 5 VM/5 asset links; VMware Start/Restart/Shut down qua UI và Kali saved-state Resume có provider/job/audit verification; Wazuh Manager + Windows Agent đang có FIM event thật. Alert `8521` có Incident/Notification/Audit/CSV evidence; alert `9053` được ingest nhưng không gắn incident/notification do policy tắt.
+- [x] Lab isolation đã tiến thêm: NAT link của Kali được lưu tắt qua reboot; NAT NIC của Ubuntu target đã tắt, chỉ còn VMnet1. Không có route/bridge/firewall thay đổi trong lượt này.
+- [ ] Ubuntu target Agent và Kali→target simulation vẫn **BLOCKED**: target guest port 22 đã được xác nhận đóng; console login cần owner mở khóa desktop và đăng nhập trực tiếp. Hai host-only subnet của VirtualBox và VMware chưa có segment chung; không suy diễn connectivity.
+- [ ] Sau khi có console: xác minh OS/arch/routes/listeners; cài package Wazuh Agent 4.14.11-1 đã hash-verified (hiện chỉ staged ngoài repo); chỉ mở Manager allowlist TCP 1514/1515 cho target `/32` nếu cần; xác minh heartbeat và tạo một FIM marker lành tính; sau đó mới chạy Simulation evidence-link trên alert thật.
+- Không lặp regression: lần cuối source regression ngày 2026-12-27 gồm backend 196 passed + 13 subtests, frontend 64/64, M04 46/46, lint/typecheck/build, Ruff và MyPy PASS. Không có source change trong lần cập nhật này; không ghi production DB, đổi Wazuh/firewall hoặc power state VM.
+- M07–M14 vẫn chờ owner nghiệm thu; M15 chưa mở.

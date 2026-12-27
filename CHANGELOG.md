@@ -1134,3 +1134,7 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 - In the Admin UI, the previously failed incomplete-inventory attempt remained recorded and was not replayed. After a fresh provider refresh, one new Resume job `ef40994a` succeeded `suspended → running` in 25.9 seconds. The provider observation and `vm.job.complete` audit both confirm Running. Kali remains running for the owner’s manual lab work; no other VM was changed.
 - Read-only VM configuration shows Kali has VirtualBox host-only plus NAT, while Metasploitable2 has VMware NAT plus a private LAN Segment. These VMs do not share a confirmed isolated segment, and NAT egress is enabled. No target VM, attack, route, firewall, or network setting was changed.
 - Final backend regression after this correction: 196 tests and 13 subtests passed; MyPy passed across 95 source files. One existing Starlette/httpx deprecation warning remains.
+## 2026-12-28 — đồng bộ trạng thái P0 M00–M14
+
+- Cập nhật lại bằng chứng live hiện hành: 5 VM/5 asset links, lifecycle VM qua UI đã được xác minh trên VMware và VirtualBox; Wazuh Windows Agent/FIM pipeline đã có alert thật với downstream evidence đã phân loại theo từng alert.
+- Ghi rõ blocker lab còn lại: Ubuntu target chưa có Agent, Kali và target nằm trên hai host-only segment khác nhau; không có thử nghiệm Kali→target hoặc claim simulation live. Không thay source, production DB, firewall, Wazuh config hay VM power state trong lần cập nhật này.
