@@ -1,3 +1,12 @@
+## 2026-12-27 17:35 UTC — lifecycle timeout fix and live VMware evidence
+
+- [x] Production UI Start job on the general Ubuntu 64-bit VM completed `stopped → running`; VMware provider verified state and audit/job rows were created.
+- [x] Production UI Restart reached VMware but timed out at the old 8-second default; provider refresh positively observed `stopped`. The ambiguous job was closed as unconfirmed; no retry was sent.
+- [x] Root cause found: only GUI start overrode the 8-second CLI default; graceful shutdown, suspend and resume inherited it. All lifecycle calls now receive a bounded 30-second timeout; provider/worker never replay an ambiguous call.
+- [x] Fake-adapter command-timeout regression: M04 provider module 43/43 PASS; full backend 192 passed + 13 subtests; Ruff and MyPy 119 files PASS.
+- [x] Deploy timeout fix with guarded local restart; production API health 200 and unauthenticated `/auth/me` 401 after restart.
+- [ ] Retest graceful Restart on the already approved general Ubuntu 64-bit VM and shut down cleanly. Browser session is at sign-in; wait for owner to authenticate because credential entry is not automated.
+
 ## 2026-12-27 17:10 UTC — phục hồi VM job ambiguous
 
 - [x] Bổ sung thao tác đóng job `uncertain` thành failed/unconfirmed chỉ khi provider sẵn sàng và có quan sát VM cụ thể, mới hơn job, còn hạn 2 phút.

@@ -15,6 +15,7 @@ import pytest
 
 from app.integrations.command_runner import (
     GUI_START_TIMEOUT_SECONDS,
+    LIFECYCLE_ACTION_TIMEOUT_SECONDS,
     MAX_TIMEOUT_SECONDS,
     CommandRunner,
     ResolvedExecutable,
@@ -679,6 +680,18 @@ def test_vmware_and_virtualbox_build_fixed_lifecycle_arguments(tmp_path: Path, m
     ) in runner.calls
     assert ("virtualbox", "controlvm", "01234567-89ab-cdef-0123-456789abcdef", "savestate") in runner.calls
     assert ("virtualbox", "controlvm", "01234567-89ab-cdef-0123-456789abcdef", "resume") in runner.calls
+    vmware_lifecycle_commands = (
+        ("vmware", "-T", "ws", "stop", str(vmx), "soft"),
+        ("vmware", "-T", "ws", "suspend", str(vmx), "soft"),
+    )
+    vbox_lifecycle_commands = (
+        ("virtualbox", "controlvm", "01234567-89ab-cdef-0123-456789abcdef", "acpipowerbutton"),
+        ("virtualbox", "controlvm", "01234567-89ab-cdef-0123-456789abcdef", "savestate"),
+        ("virtualbox", "controlvm", "01234567-89ab-cdef-0123-456789abcdef", "resume"),
+    )
+    for command in vmware_lifecycle_commands + vbox_lifecycle_commands:
+        command_index = runner.calls.index(command)
+        assert runner.timeouts[command_index] == LIFECYCLE_ACTION_TIMEOUT_SECONDS
 
 
 def test_service_serializes_valid_action_and_rejects_duplicate_transition() -> None:
