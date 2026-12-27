@@ -1108,3 +1108,8 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 - Simulation API responses expose each linked alert's first persisted notification timestamp. The UI renders the stored session/alert/notification/link timeline and polls suggestions for running sessions every 30 seconds while keeping explicit confirmation; polling is cancelled on unmount/terminal state.
 - Added regressions for reverse link order, per-alert notification timing, timeline ordering, and manual evidence without a source timestamp.
 - Verification: isolated PostgreSQL Simulation integration 1/1 and full backend suite 192 passed + 13 subtests; frontend suite 64/64; ESLint, strict full frontend typecheck, production build (1,621 modules), Ruff across backend `app`/`tests`, and MyPy across 95 source files all PASS. One upstream Starlette/httpx deprecation warning remains. Final staged review covered 15 intended paths; whitespace, credential, generated-artifact and secret scans passed.
+
+## 2026-12-27 — VMware graceful restart reliability
+
+- Increased the bounded hypervisor lifecycle command timeout to 90 seconds (runner ceiling 120 seconds) after an owner-approved real VMware graceful shutdown needed longer than the previous 30-second bound. Increased the VM job lease to 300 seconds to cover the two-command graceful restart envelope and state verification.
+- Added regression guards for timeout and lease bounds. M04 44/44, focused PostgreSQL M05 4/4, full backend 194 + 13 subtests, Ruff and MyPy passed. Controlled backend/frontend restart passed health/UI readiness. Live Restart retest still needs an authenticated Admin browser session; the previous uncertain job was not replayed and its VM was positively observed stopped.

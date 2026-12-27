@@ -54,7 +54,7 @@ from app.models.inventory import (
 from app.services.auth import create_first_admin
 from app.services.hypervisors import HypervisorService
 from app.services.inventory import InventoryConflictError, link_vm_asset, synchronize_inventory
-from app.services.jobs import VMJobWorker
+from app.services.jobs import DEFAULT_VM_JOB_LEASE_SECONDS, VMJobWorker
 from app.workers.inventory_reconciler import InventoryReconciler
 
 load_dotenv()
@@ -727,6 +727,18 @@ def test_m05_worker_refuses_stale_persisted_observation(m05_environment: M05Envi
     assert result["status"] == "failed"
     assert result["error_code"] == "stale_provider_observation"
     assert provider.calls == []
+
+
+def test_m05_worker_lease_covers_graceful_restart_envelope(m05_environment: M05Environment) -> None:
+    worker = VMJobWorker(
+        m05_environment.factory,
+        HypervisorService({ProviderKind.VIRTUALBOX: FakeInventoryProvider(f"m05-lease-{uuid4()}")}),
+    )
+
+    # Restart can dispatch two bounded CLI commands around a 60-second positive
+    # stopped-state wait, with additional provider discovery and verification.
+    assert worker.lease_seconds == DEFAULT_VM_JOB_LEASE_SECONDS
+    assert worker.lease_seconds >= 2 * 90 + 60 + 30
 
 
 def test_m05_worker_refuses_provider_state_change_before_dispatch(m05_environment: M05Environment) -> None:

@@ -15,8 +15,8 @@ from .hypervisor_contracts import HypervisorError
 MAX_ARGUMENTS = 32
 MAX_ARGUMENT_LENGTH = 4096
 MAX_OUTPUT_BYTES = 128 * 1024
-MAX_TIMEOUT_SECONDS = 30.0
-LIFECYCLE_ACTION_TIMEOUT_SECONDS = MAX_TIMEOUT_SECONDS
+MAX_TIMEOUT_SECONDS = 120.0
+LIFECYCLE_ACTION_TIMEOUT_SECONDS = 90.0
 GUI_START_TIMEOUT_SECONDS = LIFECYCLE_ACTION_TIMEOUT_SECONDS
 
 
@@ -50,7 +50,7 @@ class CommandRunner:
 
     def __init__(self, *, timeout_seconds: float = 8.0, max_output_bytes: int = MAX_OUTPUT_BYTES) -> None:
         if not 0 < timeout_seconds <= MAX_TIMEOUT_SECONDS:
-            raise ValueError("timeout must be between 0 and 30 seconds")
+            raise ValueError("timeout must be between 0 and 120 seconds")
         if not 1024 <= max_output_bytes <= MAX_OUTPUT_BYTES:
             raise ValueError("output limit must be between 1 KiB and 128 KiB")
         self.timeout_seconds = timeout_seconds
@@ -76,7 +76,7 @@ class CommandRunner:
             raise HypervisorError("invalid_command")
         command_timeout = self.timeout_seconds if timeout_seconds is None else timeout_seconds
         if not 0 < command_timeout <= MAX_TIMEOUT_SECONDS:
-            raise ValueError("command timeout must be between 0 and 30 seconds")
+            raise ValueError("command timeout must be between 0 and 120 seconds")
 
         env = self._trusted_environment(path)
         stdout_chunks: list[bytes] = []

@@ -7,6 +7,8 @@ M05 migration and integration tests create random `m05_test_*` / `m05_migration_
 
 M06 frontend acceptance runs the API-client and route tests, ESLint, a TypeScript check over configured production JavaScript/JSX source, declarations and Vite configuration, and the Vite build. The application remains JavaScript/JSX; do not report a TypeScript conversion. Live browser workflows require the approved application schema to be migrated and an actual provider configuration; test fixtures are never shown as live records.
 
+Current live VM lifecycle evidence is recorded separately from fake-adapter regressions. A VMware graceful shutdown may take longer than 30 seconds. Lifecycle CLI timeout is bounded at 90 seconds, the runner hard ceiling at 120 seconds, and the worker lease at 300 seconds. Regression coverage pins these bounds and prevents lease expiry during the bounded stop/wait/start envelope. A real provider timeout remains `uncertain`; never replay it automatically.
+
 ## Latest M04–M06 execution evidence (2026-12-18, post-acceptance recheck)
 
 - Backend full regression: **PASS** — `backend/.venv/Scripts/python.exe -B -m pytest -q --tb=short` from `backend`: 100 passed, 0 failed/skipped, 13 subtests passed. One Starlette/httpx TestClient deprecation warning remains. Ruff (`ruff check app tests`), Mypy (`mypy app`), compileall with an external ignored bytecode cache, and Alembic `--verify-head` all passed; the database head is `20261218_01`.

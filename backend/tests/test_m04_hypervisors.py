@@ -824,6 +824,12 @@ def test_command_runner_accepts_only_bounded_per_command_timeout(tmp_path: Path)
         )
 
 
+def test_lifecycle_timeout_is_bounded_but_allows_graceful_vm_shutdown() -> None:
+    assert MAX_TIMEOUT_SECONDS == 120.0
+    assert LIFECYCLE_ACTION_TIMEOUT_SECONDS == 90.0
+    assert GUI_START_TIMEOUT_SECONDS == LIFECYCLE_ACTION_TIMEOUT_SECONDS
+
+
 def test_command_runner_honors_per_command_timeout_override(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     executable = tmp_path / "VBoxManage.exe"
     executable.touch()

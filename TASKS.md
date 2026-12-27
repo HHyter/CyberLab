@@ -1375,3 +1375,12 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [x] Regression coverage adds two confirmed alerts linked in reverse event order, per-alert notification timestamps, measured earliest-event latency, and a frontend chronology/manual-unknown case.
 - [x] PostgreSQL regression `test_simulation_metadata_api_lifecycle_evidence_and_role_scope`: 1 passed on isolated `cyberlab_test`; full backend suite 192 passed + 13 subtests. Frontend suite 64/64, ESLint, full JSX/TypeScript typecheck, and Vite build (1,621 modules) PASS.
 - [x] Ruff passes across `app` and `tests`; MyPy passes across all 95 backend source files. Final staged review covered exactly 15 intended paths; whitespace, credential, generated-artifact, and secret scan checks PASS.
+
+## 2026-12-27 18:05 UTC — VMware graceful restart timeout correction
+
+- [x] Live Start on owner-selected `Ubuntu 64-bit` completed and provider verification reported running.
+- [x] Live Restart exposed a 30-second `vmrun stop ... soft` command timeout; a later read-only provider refresh positively observed stopped. The ambiguous job was closed as unconfirmed, with no retry.
+- [x] Raise bounded lifecycle command timeout to 90 seconds (runner ceiling 120) and worker lease to 300 seconds; add regression guards and update operational/API test guidance.
+- [x] M04 provider regression: 44 passed; PostgreSQL M05 restart/lease regressions: 4 passed; full backend regression: 194 passed + 13 subtests, 1 upstream deprecation warning.
+- [x] Ruff `check app tests` and MyPy across 95 source files passed. Controlled production backend/frontend restart passed health and loopback UI readiness.
+- [ ] Live Restart/Graceful Shutdown retest remains BLOCKED until an Admin signs into the browser again. Restart is still not PASS; the previous one-attempt job was closed unconfirmed after a fresh stopped observation.

@@ -28,6 +28,8 @@ _ALLOWED_TRANSITIONS: dict[LifecycleAction, set[str]] = {
     LifecycleAction.RESTART: {VMState.RUNNING.value},
 }
 
+DEFAULT_VM_JOB_LEASE_SECONDS = 300
+
 
 def enqueue_job(
     session: Session,
@@ -204,7 +206,7 @@ class VMJobWorker:
         session_factory: sessionmaker[Session],
         hypervisors: HypervisorService,
         *,
-        lease_seconds: int = 90,
+        lease_seconds: int = DEFAULT_VM_JOB_LEASE_SECONDS,
         clock: Callable[[], datetime] | None = None,
     ) -> None:
         self.session_factory = session_factory
