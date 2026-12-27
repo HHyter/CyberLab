@@ -77,6 +77,7 @@ from app.services.security import (
     sync_agents,
     transition_incident,
 )
+from app.services.simulations import _elapsed_milliseconds
 from app.tools.wazuh_cursor import _read_stable_eof, acquire_collector_lock, release_collector_lock
 from app.workers.security_collector import ADVISORY_LOCK_KEY, SecurityCollectorWorker, UnresolvedSourceGap
 
@@ -2667,6 +2668,10 @@ def test_simulation_metadata_api_lifecycle_evidence_and_role_scope(m07_environme
     suggestions_url = f"/api/v1/simulations/{simulation_id}/alert-suggestions"
     assert m07_environment.client.get(suggestions_url, headers=admin_headers).json() == []
     with m07_environment.factory.begin() as session:
+        started_session = session.get(SimulationSession, simulation_id)
+        assert started_session is not None and started_session.started_at is not None
+        event_at = datetime.now(UTC) - timedelta(seconds=3)
+        started_session.started_at = event_at - timedelta(seconds=10)
         target_agent = session.scalar(select(SecurityAgent).where(SecurityAgent.name == f"target-agent-{suffix}"))
         assert target_agent is not None
         alert = SecurityAlert(
@@ -2675,11 +2680,23 @@ def test_simulation_metadata_api_lifecycle_evidence_and_role_scope(m07_environme
             description="Isolated fixture evidence", raw_json={"fixture": True}, raw_sha256="c" * 64,
             source_generation="fixture", source_offset_start=0, source_offset_end=1,
             agent_id=target_agent.id, agent_external_id=target_agent.external_id, agent_name=target_agent.name,
-            event_at=datetime.now(UTC),
+            event_at=event_at,
+            ingested_at=event_at + timedelta(seconds=1),
         )
         session.add(alert)
         session.flush()
         alert_id = alert.id
+        admin_id = session.scalar(select(User.id).where(User.username == m07_environment.admin_username))
+        assert admin_id is not None
+        session.add(Notification(
+            user_id=admin_id,
+            alert_id=alert_id,
+            incident_id=None,
+            kind="incident.created",
+            event_key=f"simulation-alert-{suffix}",
+            payload_json={"alert_id": alert_id},
+            created_at=event_at + timedelta(seconds=2),
+        ))
     suggestions = m07_environment.client.get(suggestions_url, headers=admin_headers)
     assert suggestions.status_code == 200
     assert len(suggestions.json()) == 1
@@ -2695,6 +2712,12 @@ def test_simulation_metadata_api_lifecycle_evidence_and_role_scope(m07_environme
             "evidence_source": "correlated_alert", "detected": True,
         }},
     ).status_code == 409
+    assert m07_environment.client.post(
+        f"/api/v1/simulations/{simulation_id}/finish", headers=admin_headers,
+        json={"result": {
+            "evidence_source": "correlated_alert", "detected": True, "detection_latency_ms": 0,
+        }},
+    ).status_code == 422
     confirmed = m07_environment.client.post(
         f"/api/v1/simulations/{simulation_id}/alerts/confirm",
         headers=admin_headers,
@@ -2707,7 +2730,8 @@ def test_simulation_metadata_api_lifecycle_evidence_and_role_scope(m07_environme
         json={"result": {"evidence_source": "correlated_alert", "detected": True}},
     )
     assert finished.status_code == 200 and finished.json()["status"] == "completed"
-    assert finished.json()["result"]["detection_latency_ms"] is None
+    assert finished.json()["result"]["detection_latency_ms"] == 10_000
+    assert finished.json()["result"]["notification_latency_ms"] == 2_000
     assert m07_environment.client.post(f"/api/v1/simulations/{simulation_id}/finish", headers=admin_headers, json={}).status_code == 409
     assert m07_environment.client.post(
         f"/api/v1/simulations/{simulation_id}/alerts", headers=admin_headers,
@@ -2784,6 +2808,15 @@ def test_simulation_metadata_api_lifecycle_evidence_and_role_scope(m07_environme
                 AuditLog.result == "success",
             )
         ) == 1
+
+
+def test_simulation_latency_requires_valid_monotonic_utc_timestamps() -> None:
+    start = datetime(2026, 12, 27, 16, 0, tzinfo=UTC)
+    assert _elapsed_milliseconds(start + timedelta(seconds=1, milliseconds=234, microseconds=567), start) == 1234
+    assert _elapsed_milliseconds(None, start) is None
+    assert _elapsed_milliseconds(start, None) is None
+    assert _elapsed_milliseconds(datetime(2026, 12, 27, 16, 0), start) is None
+    assert _elapsed_milliseconds(start, start + timedelta(microseconds=1)) is None
 
 
 def test_simulation_partial_unique_index_serializes_concurrent_target_start(m07_environment: M07Environment) -> None:

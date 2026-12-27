@@ -64,6 +64,10 @@ class SimulationResultInput(BaseModel):
             raise ValueError("Notification latency requires an observed detection.")
         if self.evidence_source == "correlated_alert" and self.detected is not True:
             raise ValueError("Correlated alert evidence must be confirmed as detected.")
+        if self.evidence_source == "correlated_alert" and (
+            self.detection_latency_ms is not None or self.notification_latency_ms is not None
+        ):
+            raise ValueError("Correlated evidence latency is calculated from persisted timestamps.")
         return self
 
 

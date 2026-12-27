@@ -1,3 +1,11 @@
+## 2026-12-27 16:33 UTC — đo latency bằng evidence đã lưu
+
+- **PASS — Simulation latency:** correlated result dùng timestamp UTC trong DB; session-start → alert-event và alert-event → Notification row sớm nhất. API từ chối latency correlated do client tự gửi. Thiếu/naive/negative interval vẫn Unknown/null. PostgreSQL regression cô lập 1/1 và frontend Simulation regression 3/3 PASS; Ruff/Mypy PASS.
+- Nhãn giao diện chỉ ra rõ mốc đầu/cuối, không gọi timestamp tạo notification là thời điểm browser nhận thông báo.
+- **PASS — regression/runtime:** backend 191 tests + 13 subtests; frontend 62/62; lint, typecheck, 1,620-module build, Ruff và MyPy PASS. Sau controlled restart, health=`ok`, OpenAPI có suggestion/confirm routes và Vite đang phục vụ nhãn latency mới.
+- Read-only runtime config hiện thấy `CYBERLAB_JOB_WORKER_ENABLED=true`; production `vm_jobs` có `succeeded=1`, `uncertain=1`, không có `queued/running` tại snapshot này. Không có power action nào được gửi.
+- **Còn mở:** live Simulation evidence chưa ghi vào production; live VM job chưa thực hiện vì cần chọn VM/action cụ thể; Linux target có Agent và mạng lab được cô lập hoàn toàn chưa được nghiệm thu. M03–M06 ACCEPTED; M07–M14 chờ nghiệm thu; M15 chưa mở.
+
 ## 2026-12-27 16:08 UTC — hoàn thiện luồng bảo mật lõi
 
 - **PASS — production Wazuh:** Manager và Agent 001 active. Sau lần Manager khởi động làm đổi generation, cursor đã rebaseline tới EOF theo phê duyệt; không đọc lại lịch sử. `cyberlab/public` giữ nguyên 9,019 alert/2 quarantine tại thời điểm apply; Collector nhập 16 alert thật phát sinh sau EOF và hiện healthy/no-gap.

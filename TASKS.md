@@ -1,3 +1,13 @@
+## 2026-12-27 16:33 UTC — latency evidence cho Simulation
+
+- [x] Tính thời gian phát hiện từ `SimulationSession.started_at` đến timestamp cảnh báo Wazuh đã xác nhận; tính thời gian notification từ `SecurityAlert.event_at` đến bản ghi `Notification` đầu tiên liên kết alert.
+- [x] Không nhận latency do client gửi cho `correlated_alert`; timestamp thiếu, không có timezone hoặc đi lùi trả về `null`, không giả định 0 ms.
+- [x] PostgreSQL test riêng `cyberlab_test`: 1/1 PASS, đo được 10,000 ms và 2,000 ms từ fixture timestamp cô lập; frontend Simulation test 3/3 PASS; Ruff và MyPy PASS.
+- [x] Đổi nhãn UI sang mô tả hai mốc đo; không tuyên bố notification browser-receipt latency.
+- [x] Regression cuối sau thay đổi: backend 191 passed + 13 subtests; frontend 62/62; lint, typecheck, build 1,620 modules, Ruff toàn backend và MyPy 76 files PASS. Restart đúng CyberLab backend/frontend PID-tracked; health, hai Simulation routes và source UI mới PASS.
+- [ ] Chưa xác minh số đo qua một Simulation ghi vào production; cần phiên thử thật và event đã liên kết. Chưa thực hiện write mới trên `cyberlab`.
+- [ ] Live VM lifecycle chưa chạy. Config hiện đọc được `CYBERLAB_JOB_WORKER_ENABLED=true`; truy vấn read-only `cyberlab/public` thấy 1 succeeded, 1 uncertain và không có queued/running lúc kiểm tra. Chưa gửi action vì chưa có VM/action owner chọn rõ.
+
 ## 2026-12-27 16:08 UTC — khôi phục luồng Wazuh thật và hoàn thiện correlation lõi
 
 - [x] Dùng preflight `--rebaseline-after-gap` rồi `--apply` đúng `cyberlab/public` với runtime `cyberlab_app`; giữ nguyên 9,019 alert và 2 quarantine, bỏ qua lịch sử tới EOF đã xác minh. Collector sau đó bắt kịp healthy/no-gap.

@@ -14,6 +14,8 @@ test('simulation page uses the real metadata API and never invokes a VM or comma
   assert.match(page, /Find matching alerts/);
   assert.match(page, /Confirm and link/);
   assert.match(page, /Finish with confirmed alert/);
+  assert.match(page, /Time from session start to alert/);
+  assert.match(page, /Time from alert to notification record/);
   assert.match(page, /evidence_source: 'correlated_alert', detected: true/);
   assert.doesNotMatch(page, /\/api\/v1\/vms(?:\?|['"`])/);
   assert.match(page, /method: 'POST'/);

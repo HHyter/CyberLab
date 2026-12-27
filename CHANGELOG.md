@@ -1,3 +1,9 @@
+## 2026-12-27 16:33 UTC — Simulation latency dựa trên event đã lưu
+
+- Simulation `correlated_alert` tự tính detection latency từ session start đến Wazuh event time; notification latency từ event time đến notification row đầu tiên liên kết alert.
+- API không nhận số đo correlated do client gửi; interval thiếu, không timezone hoặc âm hiển thị Unknown. UI mô tả rõ các mốc và không gọi notification row là browser receipt.
+- PostgreSQL API regression chạy trên `cyberlab_test`; backend full suite 191 tests + 13 subtests, frontend 62/62, lint/typecheck/build, Ruff và MyPy đều PASS. Runtime loopback được restart để phục vụ source mới. Không ghi production DB hoặc chạy VM lifecycle trong lượt này.
+
 ## 2026-12-27 16:08 UTC — core Wazuh pipeline và Simulation evidence
 
 - Recovered the approved Wazuh source generation safely: read-only preflight and guarded `--apply` rebaseline to verified EOF; retained all 9,019 existing alerts and 2 quarantine rows. Collector imported only 16 post-baseline genuine alerts and reached healthy/no-gap EOF.

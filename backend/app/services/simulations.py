@@ -31,6 +31,22 @@ class AlertSuggestion:
     reason: str
 
 
+def _elapsed_milliseconds(later: datetime | None, earlier: datetime | None) -> int | None:
+    if (
+        later is None
+        or earlier is None
+        or later.tzinfo is None
+        or earlier.tzinfo is None
+        or later.utcoffset() is None
+        or earlier.utcoffset() is None
+    ):
+        return None
+    delta = later - earlier
+    if delta.total_seconds() < 0:
+        return None
+    return delta.days * 86_400_000 + delta.seconds * 1_000 + delta.microseconds // 1_000
+
+
 def list_scenarios(db: Session, *, include_disabled: bool) -> list[AttackScenario]:
     return repository.scenarios(db, include_disabled=include_disabled)
 
@@ -240,6 +256,11 @@ def finish_session(
                 "confirmed_alert_required",
                 "Confirm a time and asset matched alert before recording correlated detection evidence.",
             )
+        result_values = dict(result_values)
+        event_at = confirmed_alert.alert.event_at
+        result_values["detection_latency_ms"] = _elapsed_milliseconds(event_at, simulation.started_at)
+        notification_at = repository.first_notification_at(db, confirmed_alert.alert_id)
+        result_values["notification_latency_ms"] = _elapsed_milliseconds(notification_at, event_at)
     result = SimulationResult(session_id=simulation.id, **result_values)
     simulation.result = result
     now = datetime.now(UTC)

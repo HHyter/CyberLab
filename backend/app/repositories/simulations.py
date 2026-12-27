@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 from ..models.inventory import Asset, VirtualMachine, VirtualMachineAsset
 from ..models.security import (
     AttackScenario,
+    Notification,
     SecurityAgent,
     SecurityAlert,
     SimulationAlert,
@@ -77,6 +78,16 @@ def alert_by_id(session: Session, alert_id: int) -> SecurityAlert | None:
 
 def alert_link(session: Session, session_id: int, alert_id: int) -> SimulationAlert | None:
     return session.get(SimulationAlert, (session_id, alert_id))
+
+
+def first_notification_at(session: Session, alert_id: int) -> datetime | None:
+    statement = (
+        select(Notification.created_at)
+        .where(Notification.alert_id == alert_id)
+        .order_by(Notification.created_at.asc(), Notification.id.asc())
+        .limit(1)
+    )
+    return session.scalar(statement)
 
 
 def alert_candidates(session: Session, simulation: SimulationSession, *, now: datetime) -> list[tuple[SecurityAlert, bool, bool]]:
