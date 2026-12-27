@@ -1,8 +1,8 @@
 # Browser UAT — tiến độ và evidence
 
-**Cập nhật:** 2026-12-25 18:10 UTC
+**Cập nhật:** 2026-12-27 18:20 UTC
 
-**Trạng thái:** IN PROGRESS; chưa phải nghiệm thu owner. Existing role/dialog/CSV/simulation/keyboard/responsive and isolated login-focus evidence stays dated PASS and was not repeated. Production event-specific browser and CSV assertions for the persisted genuine FIM alert remain PASS. UAT at `127.0.0.1:5177` remains separate `cyberlab_test` evidence. The latest read-only Dashboard view shows five VMs and five linked assets. Owner now reports Narrator spoke a label and Escape returned focus to Notifications; exact spoken strings remain NOT VERIFIED. App-mediated VM lifecycle remains NOT RUN.
+**Trạng thái:** IN PROGRESS; chưa phải nghiệm thu owner. Existing role/dialog/CSV/simulation/keyboard/responsive and isolated login-focus evidence stays dated PASS and was not repeated. Production event-specific browser and CSV assertions for the persisted genuine FIM alert remain PASS. UAT at `127.0.0.1:5177` remains separate `cyberlab_test` evidence. The last production inventory refresh showed five VM records. The owner-selected Ubuntu VM completed real Start, graceful Restart and graceful Shutdown through the application, with provider observations and audit records verified. Owner-reported Narrator speech/focus remains partial evidence; exact spoken strings are NOT VERIFIED. Fresh Wazuh ingest is currently BLOCKED because the Manager VM is off and the approved local start helper needs Administrator. M07–M14 still awaits owner acceptance.
 
 ## Isolated Dashboard refresh — 2026-12-25 17:34 UTC
 
@@ -433,11 +433,12 @@ Owner-run elevated diagnostics found repeated host-only duplicate-IP enrollment 
 
 - **PASS — owner-reported speech/focus:** owner confirms Narrator spoke a label and Escape returned focus to the Notifications control on the UAT Dashboard.
 - **NOT VERIFIED — exact spoken content:** the actual words for the page heading, Notifications control, panel heading and live-update status have not yet been recorded. Do not infer them from the accessibility tree.
-- This was an owner observation on isolated UAT; no production data or VM lifecycle action was involved. M07–M14 remains **NOT READY** pending exact accessibility evidence, lifecycle acceptance and owner acceptance.
+- This was an owner observation on isolated UAT; no production data or VM lifecycle action was involved. The later live VMware lifecycle pass is recorded below; M07–M14 remains **NOT READY** pending exact accessibility evidence and owner acceptance.
 
-## Live VM lifecycle attempt and timeout correction — 2026-12-27 18:12 UTC
+## Live VM lifecycle verification after timeout correction — 2026-12-27 18:20 UTC
 
-- **PASS — Start:** production Admin UI queued VM job `24a57047` for the owner-selected VMware `Ubuntu 64-bit`; the job succeeded and the provider verified `stopped → running` (14.7 seconds).
-- **FAIL / uncertain, then safely closed:** production Admin UI queued Restart job `c48f7953`. VMware graceful stop exceeded the old 30-second command bound. No retry was issued. A later read-only provider refresh positively observed `stopped`; the operator closed the job as unconfirmed, leaving the VM stopped. Restart is not PASS.
-- **Implemented and tested:** lifecycle CLI bound is now 90 seconds (runner ceiling 120); job lease is 300 seconds. M04 44/44, selected PostgreSQL M05 4/4, full backend 194 passed + 13 subtests, Ruff and MyPy passed. Controlled runtime restart passed API health/UI readiness.
-- **BLOCKED — live retest:** the controlled restart invalidated the browser Admin session. A second lifecycle action was not sent without an authenticated session. Separately, the Wazuh VM is currently off; read-only SSH preflight timed out and the exact approved start helper returned `Administrator_required`. No VM or service was changed by the blocked start attempt.
+- **PASS — prior Start:** production Admin UI job `24a57047` on the owner-selected VMware `Ubuntu 64-bit` verified `stopped → running` (14.7 seconds).
+- **Historical uncertain job, safely closed:** Restart job `c48f7953` exceeded the former 30-second process bound. It was not retried. A later read-only provider refresh observed stopped, and the job was closed unconfirmed.
+- **PASS — post-fix live lifecycle:** Start job `aac74526` verified `stopped → running` (13.9 seconds); graceful Restart job `31f2dc49` verified `running → running` (47.6 seconds); graceful Shut down job `677a451f` verified `running → stopped` (41.8 seconds). A final provider refresh confirmed stopped. The Admin UI showed the corresponding `vm.job.complete` and enqueue audit events. Only this selected Ubuntu VM was power-cycled.
+- **PASS — implementation regression and runtime:** lifecycle CLI bound is 90 seconds (runner ceiling 120); job lease is 300 seconds. M04 44/44, isolated PostgreSQL M05 4/4, full backend 194 passed + 13 subtests, Ruff and MyPy passed. Controlled runtime restart passed API health/UI readiness.
+- **BLOCKED — fresh Wazuh event ingest:** the Manager VM is off, so the read-only SFTP preflight timed out. The exact approved VM start helper returned `Administrator_required` in the available non-elevated shell. No Manager, network, or database configuration was changed; no fresh event was fabricated.

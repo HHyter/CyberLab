@@ -1383,4 +1383,6 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [x] Raise bounded lifecycle command timeout to 90 seconds (runner ceiling 120) and worker lease to 300 seconds; add regression guards and update operational/API test guidance.
 - [x] M04 provider regression: 44 passed; PostgreSQL M05 restart/lease regressions: 4 passed; full backend regression: 194 passed + 13 subtests, 1 upstream deprecation warning.
 - [x] Ruff `check app tests` and MyPy across 95 source files passed. Controlled production backend/frontend restart passed health and loopback UI readiness.
-- [ ] Live Restart/Graceful Shutdown retest remains BLOCKED until an Admin signs into the browser again. Restart is still not PASS; the previous one-attempt job was closed unconfirmed after a fresh stopped observation.
+- [x] Live retest after the timeout fix: Start job `aac74526` succeeded `stopped → running` in 13.9s; graceful Restart job `31f2dc49` succeeded `running → running` in 47.6s; graceful Shut down job `677a451f` succeeded `running → stopped` in 41.8s. A final provider refresh confirmed the selected Ubuntu VM stopped.
+- [x] Verified matching `vm.job.complete` and `vm.job.enqueue` audit records in the Admin UI. Only the owner-selected Ubuntu VM was power-cycled; the earlier uncertain job was not retried.
+- [ ] Wazuh fresh-event ingest remains BLOCKED: Manager VM is off, the read-only SFTP preflight timed out, and the exact VM start helper requires an elevated Windows PowerShell session. No Manager, network, or production configuration was changed.

@@ -1,5 +1,12 @@
 # Unified M07–M14 owner UAT checklist
 
+## Latest operational update — 2026-12-27 18:20 UTC
+
+- **PASS — real VMware lifecycle via CyberLab:** on the owner-selected Ubuntu 64-bit VM, Start job `aac74526` passed in 13.9s, graceful Restart job `31f2dc49` passed in 47.6s, and graceful Shut down job `677a451f` passed in 41.8s. Provider refresh verified the final stopped state; the corresponding jobs and audit records were visible. No other VM was power-changed.
+- **PASS — timeout recovery:** lifecycle command bound is 90s (runner ceiling 120s), and the VM job lease is 300s. M04 44, focused PostgreSQL M05 4, full backend 194 plus 13 subtests, Ruff and MyPy passed; controlled runtime restart and health passed.
+- **BLOCKED — new Wazuh ingest:** the Manager VM is off, so read-only SFTP preflight timed out. The exact approved VM start helper requires an elevated Windows PowerShell session. No new event, Manager change, network change, or production DB mutation occurred.
+- **Still open:** exact Narrator spoken strings and owner acceptance. The genuine Wazuh production event chain previously recorded as PASS remains valid historical evidence; it does not prove a new post-resume event in this run.
+
 ## UFW and runtime follow-up — 2026-12-25 11:01 UTC
 
 - **PASS — owner guest-console evidence:** owner-provided output shows `wazuh-manager` active after restart and TCP/1514 listening on the guest host-only address with `Recv-Q=0`, `Send-Q=128`. UFW is active with default deny incoming, allow outgoing, routed disabled. The only listed inbound rules are host-only source to guest on `ens193` for TCP/22, 55000, 1514 and 1515.
