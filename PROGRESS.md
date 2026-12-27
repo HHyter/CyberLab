@@ -3,6 +3,7 @@
 - **PASS — live Start:** từ trang Virtual machines, job thật `50a3d918` trên Ubuntu 64-bit được VMware xác nhận `stopped → running` trong 18 giây.
 - **Lỗi tìm thấy khi Restart thật:** `vmrun stop soft` được dispatch nhưng timeout bởi giới hạn mặc định 8 giây; provider refresh sau đó xác nhận VM đã stopped. Job `2e6b2691` không được báo success, được đóng unconfirmed qua endpoint mới, audit `vm.job.resolve_unconfirmed` ghi `completion_confirmed=false`. Không retry.
 - **Đã sửa mã và triển khai:** timeout 30 giây áp dụng thống nhất cho start/shutdown/suspend/resume của VMware và VirtualBox; graceful restart vẫn đòi quan sát stopped rõ ràng trước khi start. M04 adapter tests 43/43 PASS; full backend 192 passed + 13 subtests, Ruff và MyPy 119 files PASS. Controlled restart thành công; health 200 và unauthenticated `/auth/me` 401 đúng thiết kế. Browser UAT còn ở màn hình sign-in; live Restart retest chờ owner đăng nhập lại, không tự động nhập credentials.
+- **Wazuh runtime đang BLOCKED:** VMware read-only inventory có 0 VM đang chạy; Collector phát `source_error` liên tiếp. Đã thử script được duyệt để bật đúng `CyberLab-Wazuh`, nhưng nó trả `Administrator_required`; không khởi động guest hoặc thay đổi VM/network nào.
 - Các VM khác và Wazuh Manager không bị thay đổi; không chạy lệnh trong guest. Không đổi cấu hình mạng hoặc database schema.
 
 ## 2026-12-27 17:10 UTC — VM job recovery được triển khai

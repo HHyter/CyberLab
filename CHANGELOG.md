@@ -2,7 +2,7 @@
 
 - Live Start trên Ubuntu 64-bit qua UI xác nhận `stopped → running` trong 18 giây. Live Restart đầu tiên phát hiện lỗi: timeout 8 giây làm job `uncertain` dù VMware sau đó xác nhận guest đã dừng. Job được ghi rõ unconfirmed qua audit; không retry.
 - Root cause là timeout mặc định 8 giây chỉ được override cho Start, không áp dụng cho graceful shutdown/suspend/resume. Mọi provider lifecycle CLI call hiện dùng timeout tối đa 30 giây; vẫn giữ xác minh provider và không replay sau timeout.
-- Regression adapter M04 43/43 PASS; full backend PASS với 192 passed và 13 subtests; Ruff, MyPy PASS. Runtime đã được restart có kiểm soát; health 200, unauthenticated session probe 401 như kỳ vọng. Live Restart retest qua UI còn chờ owner đăng nhập lại.
+- Regression adapter M04 43/43 PASS; full backend PASS với 192 passed và 13 subtests; Ruff, MyPy PASS. Runtime đã được restart có kiểm soát; health 200, unauthenticated session probe 401 như kỳ vọng. Read-only `vmrun list` hiện báo 0 VMware VM đang chạy và Collector ghi `source_error`; thao tác start đúng `CyberLab-Wazuh` bị script chặn vì shell hiện tại không có quyền Administrator. Live Restart retest qua UI và Collector retest chờ khôi phục guest/owner login.
 
 ## 2026-12-27 17:10 UTC — khôi phục khóa lifecycle job không xác định
 
