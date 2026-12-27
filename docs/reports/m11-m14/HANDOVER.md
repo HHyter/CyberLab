@@ -8,6 +8,7 @@
 - Targeted PostgreSQL Simulation test 1/1, frontend Simulation test 3/3, typecheck, Ruff and MyPy passed. Production API health and UI returned HTTP 200; OpenAPI contains suggestion/confirm routes.
 - Final regression on 2026-12-27: backend 190 passed + 13 subtests; frontend 62/62; lint, full JSX/TypeScript typecheck, production build (1,620 modules), Ruff and MyPy passed. The backend suite ran against the isolated PostgreSQL test database.
 - Owner-confirmed Browser UAT: Narrator announced the Notifications control label and focus returned after Escape.
+- Git checkpoint `a81a693b00055b40c9178e9d349b9e3740f5be1d` is pushed to `origin/feature/final-live-integration`; no merge or force-push.
 - Current limits: alert #9039 was verified in persisted production data but its browser CSV download was not repeated; real app-mediated VM lifecycle was not executed. M07–M14 remain pending owner acceptance; M03–M06 remain ACCEPTED; M15 remains unopened.
 
 ## Bổ sung trạng thái — 2026-12-20 UTC

@@ -6,7 +6,7 @@
 - [x] Bổ sung Simulation alert suggestions có time + asset identity match và explicit confirmation; từ chối `correlated_alert` nếu không có confirmed evidence. PostgreSQL target test 1/1 PASS; frontend Simulation test 3/3 PASS; typecheck PASS; OpenAPI routes có mặt.
 - [x] Final regression: backend `190 passed + 13 subtests`; frontend `62/62`; lint, full JSX/TS typecheck, production build (1,620 modules), Ruff và MyPy đều PASS. Không chạy migration hoặc test trên production database.
 - [x] Owner Browser UAT xác nhận Narrator đọc được nhãn Notifications và focus quay lại nút sau khi đóng panel bằng Escape.
-- [ ] Git review cho đúng 14 paths mới: xác minh ancestry, full diff, secret scan rồi trình owner duyệt checkpoint. Chưa stage/commit/push.
+- [x] Review đúng 14 paths, staged diff, ancestry và secret scan (0 match); commit `a81a693b00055b40c9178e9d349b9e3740f5be1d` đã push lên `origin/feature/final-live-integration`. Không merge `main`, force-push hay rewrite history.
 - [ ] Còn mở: browser CSV download cho alert #9039 chưa chạy lại; app-mediated lifecycle trên VM thật chưa chạy; owner chưa nghiệm thu M07–M14. Không chọn/đổi power state VM khác; M15 chưa mở.
 
 ## 2026-12-25 11:01 UTC — UFW/runtime follow-up

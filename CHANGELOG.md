@@ -10,7 +10,7 @@
 - Backend full suite: 190 passed + 13 subtests; one upstream Starlette/httpx deprecation warning.
 - Frontend suite 62/62, ESLint, full JSX/TypeScript typecheck and production build (1,620 modules) passed. Ruff and MyPy passed for the changed simulation backend files.
 - Owner-confirmed Browser UAT: Narrator announced the Notifications label and focus returned to the control after Escape.
-- The 14-path implementation/evidence diff is ready for exact Git review; it has not been staged, committed or pushed. No production migration or unrelated feature polish was performed.
+- The 14-path implementation/evidence diff was reviewed and pushed as `a81a693b00055b40c9178e9d349b9e3740f5be1d` to `feature/final-live-integration`. No production migration or unrelated feature polish was performed.
 
 ## 2026-12-25 17:29 UTC — xác minh live FIM chain
 
