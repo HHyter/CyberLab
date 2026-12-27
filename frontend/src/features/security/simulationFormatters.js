@@ -1,6 +1,20 @@
 const UNKNOWN_VALUE = 'Unknown';
 
 /**
+ * Build a manual result from an operator's explicit observation. This helper
+ * never supplies latency; latency is calculated only by the confirmed-alert path.
+ * @param {boolean|null} detected
+ * @param {string} notes
+ * @returns {{result:{evidence_source:'manual',detected:boolean,notes:string}}|null}
+ */
+export function buildManualSimulationResult(detected, notes) {
+  const normalizedNotes = notes.trim();
+  if (detected !== true && detected !== false) return null;
+  if (!normalizedNotes) return null;
+  return { result: { evidence_source: 'manual', detected, notes: normalizedNotes } };
+}
+
+/**
  * Format an API timestamp in UTC so display never depends on the browser's locale timezone.
  * @param {string|null|undefined} value
  */

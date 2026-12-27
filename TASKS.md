@@ -1,3 +1,11 @@
+## 2026-12-27 19:52 UTC — Simulation manual result path and lab topology
+
+- [x] Complete the Simulation UI path for explicit manual outcomes; require an in-session timestamped alert link and operator notes, and keep manual latency unknown.
+- [x] Enforce the same evidence boundary in Pydantic and the service; add schema/API regression coverage. No migration or manual production-data write; the existing Collector remained enabled during runtime restart.
+- [x] Run backend schema tests (8 passed), targeted PostgreSQL Simulation integration (1 passed on `cyberlab_test`), frontend suite (65/65), ESLint, full typecheck, Vite build, Ruff and targeted MyPy; all PASS.
+- [x] Restart the project-managed loopback runtime after preflighting `cyberlab`, least-privilege access and zero queued/running VM jobs; health/UI startup checks passed. The enabled Collector later showed five new alert rows, so no zero-ingest claim is made.
+- [ ] Preserve the real Kali-to-target simulation as NOT RUN until its isolated networks can communicate and target guest access is available; do not infer outcomes from unrelated alerts.
+
 ## 2026-12-27 17:35 UTC — lifecycle timeout fix and live VMware evidence
 
 - [x] Production UI Start job on the general Ubuntu 64-bit VM completed `stopped → running`; VMware provider verified state and audit/job rows were created.

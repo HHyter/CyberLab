@@ -39,7 +39,7 @@ Current live VM lifecycle evidence is recorded separately from fake-adapter regr
 | T17 | notification ownership | no cross-user access |
 | T18 | WebSocket reconnect | recover missed unread alerts |
 | T19 | incident transitions | invalid rejected, history recorded |
-| T20 | simulation correlation | unrelated alerts not auto-linked; multiple confirmed alerts use the earliest source event and its earliest persisted notification; manual evidence without event time stays unknown; timeline orders stored timestamps |
+| T20 | simulation correlation and manual outcomes | unrelated alerts not auto-linked; multiple confirmed alerts use the earliest source event and its earliest persisted notification; manual outcomes require notes and a manually linked alert timestamp inside the session; no timestamp means unknown and manual latency stays unknown; timeline orders stored timestamps |
 | T21 | CSV | filtered, formula-safe |
 | T22 | audit | actor/action/result persisted |
 | T23 | restart backend | PostgreSQL data survives |

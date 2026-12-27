@@ -248,6 +248,21 @@ def finish_session(
     if simulation.status != "running":
         raise SimulationError(409, "invalid_transition", "Only a running simulation can be completed.")
     result_values = values or {"detected": None, "detection_latency_ms": None, "notification_latency_ms": None, "evidence_source": "unknown", "notes": None}
+    if result_values.get("evidence_source") == "manual":
+        now = datetime.now(UTC)
+        start = simulation.started_at
+        has_timestamped_manual_evidence = start is not None and any(
+            item.match_method == "manual"
+            and item.alert.event_at is not None
+            and start <= item.alert.event_at <= now
+            for item in simulation.alerts
+        )
+        if not has_timestamped_manual_evidence:
+            raise SimulationError(
+                409,
+                "timestamped_manual_evidence_required",
+                "Manually link an alert with a known event time inside this session, or finish with an unknown result.",
+            )
     if result_values.get("evidence_source") == "correlated_alert":
         confirmed_alerts = [
             item for item in simulation.alerts

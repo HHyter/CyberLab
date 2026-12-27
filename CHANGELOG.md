@@ -1,3 +1,9 @@
+## 2026-12-27 19:52 UTC — hoàn thiện kết quả thủ công của Simulation
+
+- UI cho phép ghi rõ quan sát `Detection observed` hoặc `No detection observed` với ghi chú sau khi một cảnh báo có timestamp trong phiên được liên kết thủ công.
+- API từ chối manual result thiếu ghi chú, thiếu timestamped alert link hoặc tự khai báo latency. Kết quả vẫn `Unknown` khi thiếu timestamp; latency chỉ tính ở luồng correlated alert đã xác nhận.
+- Verification: schema 8/8, PostgreSQL Simulation API 1/1 trên `cyberlab_test`, frontend 65/65, lint, typecheck, build, Ruff và MyPy PASS. Không migration hoặc manual record production; project runtime restart giữ Collector đang bật và tiếp nhận thêm 5 alert thật từ nguồn đã cấu hình.
+
 ## 2026-12-27 17:35 UTC — xử lý timeout lifecycle từ bằng chứng VMware
 
 - Live Start trên Ubuntu 64-bit qua UI xác nhận `stopped → running` trong 18 giây. Live Restart đầu tiên phát hiện lỗi: timeout 8 giây làm job `uncertain` dù VMware sau đó xác nhận guest đã dừng. Job được ghi rõ unconfirmed qua audit; không retry.

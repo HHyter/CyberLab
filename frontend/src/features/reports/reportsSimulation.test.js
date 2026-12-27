@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { buildSimulationTimeline, formatSimulationTimestamp } from '../security/simulationFormatters.js';
+import { buildManualSimulationResult, buildSimulationTimeline, formatSimulationTimestamp } from '../security/simulationFormatters.js';
 
 const source = (relative) => new URL(relative, import.meta.url);
 
@@ -20,6 +20,11 @@ test('simulation page uses the real metadata API and never invokes a VM or comma
   assert.match(page, /Evidence timeline/);
   assert.match(page, /Confirm and link/);
   assert.match(page, /Finish with confirmed alert/);
+  assert.match(page, /Finish with manual observation/);
+  assert.match(page, /hasTimestampedManualEvidence\(simulation\)/);
+  assert.match(page, /Observed detection outcome/);
+  assert.match(page, /Observation notes/);
+  assert.match(page, /buildManualSimulationResult/);
   assert.match(page, /Time from session start to alert/);
   assert.match(page, /Time from alert to notification record/);
   assert.match(page, /evidence_source: 'correlated_alert', detected: true/);
@@ -39,6 +44,26 @@ test('simulation page uses the real metadata API and never invokes a VM or comma
   assert.doesNotMatch(page, /child_process|subprocess|vmrun|VBoxManage|run-exploit|shell=True/);
   assert.match(app, /id: 'simulations',[^\n]*permission: 'security:summary:read'/);
   assert.match(app, /<SimulationsPage canManage=\{permissions\.includes\('simulations:manage'\)\} \/>/);
+});
+
+test('manual simulation outcomes require an explicit result and notes and never claim latency', () => {
+  assert.deepEqual(buildManualSimulationResult(true, '  Observed alert in target console.  '), {
+    result: {
+      evidence_source: 'manual',
+      detected: true,
+      notes: 'Observed alert in target console.',
+    },
+  });
+  assert.deepEqual(buildManualSimulationResult(false, 'No alert appeared during the observation window.'), {
+    result: {
+      evidence_source: 'manual',
+      detected: false,
+      notes: 'No alert appeared during the observation window.',
+    },
+  });
+  assert.equal(buildManualSimulationResult(null, 'Observed output.'), null);
+  assert.equal(buildManualSimulationResult(true, '   '), null);
+  assert.doesNotMatch(JSON.stringify(buildManualSimulationResult(true, 'Observed output.')), /latency/);
 });
 
 test('simulation timeline orders persisted event times and marks manual links without inventing source time', () => {

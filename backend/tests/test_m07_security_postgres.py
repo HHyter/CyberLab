@@ -2792,6 +2792,65 @@ def test_simulation_metadata_api_lifecycle_evidence_and_role_scope(m07_environme
         f"/api/v1/simulations/{manual_session_id}/cancel", headers=admin_headers
     ).status_code == 200
 
+    observed_session = m07_environment.client.post(
+        "/api/v1/simulations", headers=admin_headers,
+        json={"scenario_id": scenario_id, "source_vm_id": source_id, "target_vm_id": target_id},
+    )
+    assert observed_session.status_code == 201
+    observed_session_id = observed_session.json()["id"]
+    assert m07_environment.client.post(
+        f"/api/v1/simulations/{observed_session_id}/start", headers=admin_headers
+    ).status_code == 200
+    missing_manual_notes = m07_environment.client.post(
+        f"/api/v1/simulations/{observed_session_id}/finish", headers=admin_headers,
+        json={"result": {"evidence_source": "manual", "detected": True}},
+    )
+    assert missing_manual_notes.status_code == 422
+    no_timestamped_evidence = m07_environment.client.post(
+        f"/api/v1/simulations/{observed_session_id}/finish", headers=admin_headers,
+        json={
+            "result": {
+                "evidence_source": "manual",
+                "detected": True,
+                "notes": "Operator observed the alert in the monitored target console.",
+            }
+        },
+    )
+    assert no_timestamped_evidence.status_code == 409
+    assert no_timestamped_evidence.json()["code"] == "timestamped_manual_evidence_required"
+    with m07_environment.factory.begin() as session:
+        observed = session.get(SimulationSession, observed_session_id)
+        assert observed is not None
+        observed.started_at = event_at - timedelta(seconds=1)
+    manual_evidence_link = m07_environment.client.post(
+        f"/api/v1/simulations/{observed_session_id}/alerts", headers=admin_headers,
+        json={
+            "alert_id": alert_id,
+            "match_method": "manual",
+            "match_reason": "Operator reviewed the event timestamp and session window.",
+        },
+    )
+    assert manual_evidence_link.status_code == 201
+    manually_finished = m07_environment.client.post(
+        f"/api/v1/simulations/{observed_session_id}/finish", headers=admin_headers,
+        json={
+            "result": {
+                "evidence_source": "manual",
+                "detected": True,
+                "notes": "Operator observed the alert in the monitored target console.",
+            }
+        },
+    )
+    assert manually_finished.status_code == 200
+    assert manually_finished.json()["status"] == "completed"
+    assert manually_finished.json()["result"] == {
+        "detected": True,
+        "detection_latency_ms": None,
+        "notification_latency_ms": None,
+        "evidence_source": "manual",
+        "notes": "Operator observed the alert in the monitored target console.",
+    }
+
     planned = m07_environment.client.post(
         "/api/v1/simulations", headers=admin_headers,
         json={"scenario_id": scenario_id, "source_vm_id": source_id, "target_vm_id": target_id},

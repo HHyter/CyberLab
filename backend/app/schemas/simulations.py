@@ -60,6 +60,13 @@ class SimulationResultInput(BaseModel):
             self.detected is not None or self.detection_latency_ms is not None or self.notification_latency_ms is not None
         ):
             raise ValueError("Unknown evidence cannot include detection claims or latency values.")
+        if self.evidence_source == "manual":
+            if self.detected is None:
+                raise ValueError("Manual evidence must record the observed detection outcome.")
+            if not self.notes:
+                raise ValueError("Manual evidence must include observation notes.")
+            if self.detection_latency_ms is not None or self.notification_latency_ms is not None:
+                raise ValueError("Manual evidence cannot include manually supplied latency values.")
         if self.detected is False and self.notification_latency_ms is not None:
             raise ValueError("Notification latency requires an observed detection.")
         if self.evidence_source == "correlated_alert" and self.detected is not True:
