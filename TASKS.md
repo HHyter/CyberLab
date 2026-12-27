@@ -1,3 +1,12 @@
+## 2026-12-27 17:10 UTC — phục hồi VM job ambiguous
+
+- [x] Bổ sung thao tác đóng job `uncertain` thành failed/unconfirmed chỉ khi provider sẵn sàng và có quan sát VM cụ thể, mới hơn job, còn hạn 2 phút.
+- [x] Giữ nguyên phase gốc, không gửi lại lệnh provider, `state_after` vẫn null; audit ghi `vm.job.resolve_unconfirmed` với `completion_confirmed=false`.
+- [x] UI yêu cầu quyền `vm:operate`, xác nhận rõ, hỗ trợ refresh quan sát và nêu lý do khi chưa đủ điều kiện.
+- [x] PostgreSQL regression cô lập kiểm tra stale observation, provider unavailable, đóng job, khóa job được giải phóng và không có provider call; test helper frontend được thêm vào suite.
+- [x] Full regression sau khi cô lập workers: backend 192 passed + 13 subtests; frontend 63/63; ESLint, strict typecheck, production build 1,621 modules, Ruff và MyPy 119 files PASS.
+- [x] Bootstrap HTTP regression đã PASS sau khi app test vô hiệu hóa VM job, inventory, Collector và metrics workers; không dừng hay thay Collector production.
+
 ## 2026-12-27 16:33 UTC — latency evidence cho Simulation
 
 - [x] Tính thời gian phát hiện từ `SimulationSession.started_at` đến timestamp cảnh báo Wazuh đã xác nhận; tính thời gian notification từ `SecurityAlert.event_at` đến bản ghi `Notification` đầu tiên liên kết alert.

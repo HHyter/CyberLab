@@ -1,3 +1,9 @@
+## 2026-12-27 17:10 UTC — khôi phục khóa lifecycle job không xác định
+
+- Thêm `POST /api/v1/jobs/{job_id}/resolve-unconfirmed` để người vận hành đóng job ambiguous sau khi review một provider observation mới và cụ thể. Trạng thái kết thúc là `failed`, giữ phase gốc và ghi audit `completion_confirmed=false`; không retry hoặc gửi hypervisor command.
+- Jobs UI chỉ hiển thị hành động khi quyền, provider availability và observation freshness đạt; confirmation mô tả rõ hậu quả và lỗi giải thích khi còn thiếu điều kiện.
+- Isolated PostgreSQL regression 1/1, frontend 63/63, ESLint, strict typecheck, Vite production build 1,621 modules, Ruff và MyPy 119 files PASS. Backend full suite 192 passed + 13 subtests; bootstrap health test đã được cô lập khỏi workers nền sau khi lần chạy đầu phát hiện tranh advisory lock với Collector runtime. Collector production không bị dừng hoặc sửa.
+
 ## 2026-12-27 16:33 UTC — Simulation latency dựa trên event đã lưu
 
 - Simulation `correlated_alert` tự tính detection latency từ session start đến Wazuh event time; notification latency từ event time đến notification row đầu tiên liên kết alert.

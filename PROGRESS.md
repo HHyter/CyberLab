@@ -1,3 +1,11 @@
+## 2026-12-27 17:10 UTC — VM job recovery được triển khai
+
+- **Đã triển khai:** job `uncertain` có thể được người có `vm:operate` đóng thành `failed/unconfirmed` sau khi provider sẵn sàng và VM có trạng thái cụ thể được refresh sau thời điểm job kết thúc. API không suy ra success, không retry, không phát lệnh hypervisor; lưu audit riêng và giải phóng unique active-job lock.
+- **UI/API:** endpoint mới yêu cầu Origin/CSRF và acknowledgement literal; UI hiện provider availability và chỉ mở nút sau quan sát mới, cụ thể, còn hạn 2 phút. Không cần schema migration.
+- **Targeted checks:** PostgreSQL test isolated 1/1 PASS; frontend suite 63/63 PASS; lint, full JSX/TypeScript typecheck và build 1,621 modules PASS.
+- **Regression:** backend 192 passed + 13 subtests; frontend 63/63; ESLint, strict typecheck, Vite build 1,621 modules, Ruff và MyPy 119 files PASS. Full run đầu tiên phát hiện bootstrap HTTP test tranh advisory lock với Collector production; test nay tắt job, inventory, Collector và metrics workers trong app probe. Full run thứ hai PASS; Collector production không bị dừng hoặc thay đổi.
+- **Live state:** production inventory có 5 VM; link thật cho Wazuh Agent 001 → Windows host asset #6 và Manager Agent 000 → CyberLab-Wazuh asset #5 đã được lưu và audit. Không có VM power action hoặc migration trong lượt này. Job uncertain cũ vẫn chưa được đóng trong production; live VM lifecycle cần owner chọn VM/action.
+
 ## 2026-12-27 16:33 UTC — đo latency bằng evidence đã lưu
 
 - **PASS — Simulation latency:** correlated result dùng timestamp UTC trong DB; session-start → alert-event và alert-event → Notification row sớm nhất. API từ chối latency correlated do client tự gửi. Thiếu/naive/negative interval vẫn Unknown/null. PostgreSQL regression cô lập 1/1 và frontend Simulation regression 3/3 PASS; Ruff/Mypy PASS.

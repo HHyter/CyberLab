@@ -116,6 +116,86 @@ def cancel_job(session: Session, actor: User, job_id: UUID, request_id: str) -> 
     return job
 
 
+def resolve_uncertain_job(session: Session, actor: User, job_id: UUID, request_id: str) -> VMJob:
+    """Close an ambiguous job without claiming success or replaying its command.
+
+    An operator must first refresh provider inventory. We require a concrete,
+    successful observation made after the job became uncertain and within the
+    normal two-minute lifecycle freshness window. A human acknowledgement
+    remains necessary because a later external state cannot prove what the
+    timed-out command did.
+    """
+    initial = repository.job_by_id(session, job_id)
+    if initial is None:
+        raise InventoryNotFoundError("Job was not found.")
+    vm = repository.vm_by_id(session, initial.vm_id, lock=True)
+    job = repository.job_by_id(session, job_id, lock=True)
+    if job is None or vm is None or job.vm_id != vm.id:
+        raise InventoryConflictError("The job target changed while it was being reconciled.")
+    if job.status != "uncertain":
+        raise InventoryConflictError("Only an uncertain job can be closed as unconfirmed.")
+
+    now = datetime.now(UTC)
+    observed_at = vm.observed_at
+    concrete_states = {
+        VMState.RUNNING.value,
+        VMState.STOPPED.value,
+        VMState.PAUSED.value,
+        VMState.SUSPENDED.value,
+    }
+    if (
+        vm.archived_at is not None
+        or not vm.hypervisor.available
+        or vm.stale
+        or observed_at is None
+        or observed_at.tzinfo is None
+        or observed_at.utcoffset() is None
+        or now - observed_at > timedelta(minutes=2)
+        or observed_at > now
+        or vm.observed_status not in concrete_states
+        or job.finished_at is None
+        or observed_at <= job.finished_at
+    ):
+        raise InventoryConflictError(
+            "Refresh a concrete provider observation after the uncertain job before closing it."
+        )
+
+    original_result = dict(job.result_json or {})
+    original_error = job.error_code
+    resolved_at = now
+    original_result["operator_resolution"] = {
+        "kind": "closed_unconfirmed",
+        "completion_confirmed": False,
+        "observed_status": vm.observed_status,
+        "observed_at": observed_at.isoformat(),
+        "resolved_at": resolved_at.isoformat(),
+    }
+    job.status = "failed"
+    job.error_code = "operator_closed_unconfirmed"
+    job.result_json = original_result
+    job.updated_at = resolved_at
+    write_auth_audit(
+        session,
+        actor_id=actor.id,
+        action="vm.job.resolve_unconfirmed",
+        entity_type="vm_job",
+        entity_id=str(job.id),
+        result="unconfirmed",
+        details={
+            "vm_id": vm.id,
+            "action": job.action,
+            "previous_error_code": original_error,
+            "observed_status": vm.observed_status,
+            "observed_at": observed_at.isoformat(),
+            "completion_confirmed": False,
+        },
+        request_id=request_id,
+    )
+    session.commit()
+    session.refresh(job)
+    return job
+
+
 class VMJobWorker:
     """Claim one durable job at a time; ambiguous operations are never replayed."""
 
