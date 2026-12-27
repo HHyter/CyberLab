@@ -1,3 +1,12 @@
+## 2026-12-27 16:08 UTC — hoàn thiện luồng bảo mật lõi
+
+- **PASS — production Wazuh:** Manager và Agent 001 active. Sau lần Manager khởi động làm đổi generation, cursor đã rebaseline tới EOF theo phê duyệt; không đọc lại lịch sử. `cyberlab/public` giữ nguyên 9,019 alert/2 quarantine tại thời điểm apply; Collector nhập 16 alert thật phát sinh sau EOF và hiện healthy/no-gap.
+- **PASS — genuine FIM chain:** marker lành tính được tạo đúng scope đã duyệt. Alert 9039, rule 554, severity medium được lưu; policy tạm id 2 tạo incident 2, một notification và một audit success; policy đã tắt lại, hiện 0 policy bật.
+- **PASS — Simulation core:** thêm gợi ý chỉ khi thời gian và asset identity khớp; manager xác nhận mới được liên kết; `correlated_alert` bị từ chối khi chưa có linked confirmed alert. PostgreSQL integration test 1/1, frontend Simulation test 3/3 và frontend typecheck PASS.
+- **PASS — owner Browser UAT:** owner xác nhận Narrator đọc nhãn Notifications và focus quay lại nút sau Escape.
+- Production UI/API health HTTP 200; OpenAPI chứa hai route mới. Full regression: backend `190 passed + 13 subtests`, frontend `62/62`, lint, full JSX/TS typecheck, production build (1,620 modules), Ruff và MyPy PASS. Không migrate hay ghi fixture vào production DB. Git checkpoint cho 14 paths mới chưa stage/commit/push; VMware/VirtualBox power state chưa đổi, VM job worker tắt và Collector bật.
+- M07–M14 chưa được owner nghiệm thu; M03–M06 vẫn ACCEPTED; M15 chưa mở.
+
 ## 2026-12-25 11:01 UTC — UFW và runtime sau Manager restart
 
 - **PASS — owner screenshot:** Manager active, TCP/1514 host-only `0/128`; UFW active với deny inbound, allow outbound, forwarding disabled và đúng bốn rule inbound host-only TCP/22/55000/1514/1515.

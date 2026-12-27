@@ -1,13 +1,14 @@
 """Manual experiment metadata; this module never invokes hypervisor or guest actions."""
 
+from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..models.identity import User
-from ..models.security import AttackScenario, SimulationAlert, SimulationResult, SimulationSession
+from ..models.security import AttackScenario, SecurityAlert, SimulationAlert, SimulationResult, SimulationSession
 from ..repositories import simulations as repository
 from ..repositories.auth import write_auth_audit
 
@@ -18,6 +19,16 @@ class SimulationError(ValueError):
         self.code = code
         self.message = message
         super().__init__(message)
+
+
+SimulationMatchSignal = Literal["target_agent_asset", "source_target_asset_ips"]
+
+
+@dataclass(frozen=True, slots=True)
+class AlertSuggestion:
+    alert: SecurityAlert
+    signals: tuple[SimulationMatchSignal, ...]
+    reason: str
 
 
 def list_scenarios(db: Session, *, include_disabled: bool) -> list[AttackScenario]:
@@ -101,6 +112,85 @@ def get_session(db: Session, session_id: int, *, owner_id: int | None) -> Simula
     return simulation
 
 
+def alert_suggestions(db: Session, session_id: int) -> list[AlertSuggestion]:
+    simulation = repository.session_by_id(db, session_id)
+    if simulation is None:
+        raise SimulationError(404, "not_found", "The simulation was not found.")
+    if simulation.status not in {"running", "completed"}:
+        return []
+
+    suggestions: list[AlertSuggestion] = []
+    for alert, target_agent_match, endpoint_pair_match in repository.alert_candidates(
+        db, simulation, now=datetime.now(UTC)
+    ):
+        signals: list[SimulationMatchSignal] = []
+        reasons: list[str] = []
+        if target_agent_match:
+            signals.append("target_agent_asset")
+            reasons.append("Wazuh Agent is linked to the target VM asset")
+        if endpoint_pair_match:
+            signals.append("source_target_asset_ips")
+            reasons.append("event source and target IPs match the linked VM assets")
+        if signals:
+            suggestions.append(
+                AlertSuggestion(
+                    alert=alert,
+                    signals=tuple(signals),
+                    reason=f"Event time is inside the session; {', and '.join(reasons)}.",
+                )
+            )
+    return suggestions
+
+
+def confirm_alert_suggestion(
+    db: Session, actor: User, session_id: int, alert_id: int, request_id: str | None
+) -> SimulationAlert:
+    simulation = repository.session_by_id(db, session_id, lock=True)
+    if simulation is None:
+        raise SimulationError(404, "not_found", "The simulation was not found.")
+    if simulation.status not in {"running", "completed"}:
+        raise SimulationError(409, "invalid_transition", "Evidence can only be confirmed for a running or completed simulation.")
+    if repository.alert_link(db, session_id, alert_id) is not None:
+        raise SimulationError(409, "already_linked", "The alert is already linked to this simulation.")
+
+    candidate = next(
+        (item for item in alert_suggestions(db, session_id) if item.alert.id == alert_id),
+        None,
+    )
+    if candidate is None:
+        raise SimulationError(
+            409,
+            "alert_not_suggested",
+            "The alert no longer matches this session's time and linked VM identity evidence.",
+        )
+
+    association = SimulationAlert(
+        session_id=session_id,
+        alert_id=alert_id,
+        match_method="confirmed_source",
+        match_reason=candidate.reason,
+        linked_by=actor.id,
+    )
+    db.add(association)
+    try:
+        db.flush()
+    except IntegrityError as exc:
+        db.rollback()
+        raise SimulationError(409, "already_linked", "The alert is already linked to this simulation.") from exc
+    write_auth_audit(
+        db,
+        actor_id=actor.id,
+        action="simulation.alert.confirm",
+        entity_type="simulation",
+        entity_id=str(session_id),
+        result="success",
+        details={"alert_id": alert_id, "match_signals": list(candidate.signals)},
+        request_id=request_id,
+    )
+    db.commit()
+    return repository.alert_link(db, session_id, alert_id) or association
+
+
 def start_session(db: Session, actor: User, session_id: int, request_id: str | None) -> SimulationSession:
     simulation = repository.session_by_id(db, session_id, lock=True)
     if simulation is None:
@@ -135,6 +225,21 @@ def finish_session(
     if simulation.status != "running":
         raise SimulationError(409, "invalid_transition", "Only a running simulation can be completed.")
     result_values = values or {"detected": None, "detection_latency_ms": None, "notification_latency_ms": None, "evidence_source": "unknown", "notes": None}
+    if result_values.get("evidence_source") == "correlated_alert":
+        confirmed_alert = next(
+            (
+                item
+                for item in simulation.alerts
+                if item.match_method == "confirmed_source" and item.alert.event_at is not None
+            ),
+            None,
+        )
+        if confirmed_alert is None:
+            raise SimulationError(
+                409,
+                "confirmed_alert_required",
+                "Confirm a time and asset matched alert before recording correlated detection evidence.",
+            )
     result = SimulationResult(session_id=simulation.id, **result_values)
     simulation.result = result
     now = datetime.now(UTC)

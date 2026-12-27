@@ -9,6 +9,12 @@ test('simulation page uses the real metadata API and never invokes a VM or comma
   const page = await readFile(source('../security/SimulationsPage.jsx'), 'utf8');
   const app = await readFile(source('../../App.jsx'), 'utf8');
   for (const route of ['/api/v1/scenarios', '/api/v1/inventory/vms?page=1&page_size=100', '/api/v1/simulations']) assert.ok(page.includes(route));
+  assert.match(page, /\/api\/v1\/simulations\/\$\{simulation\.id\}\/alert-suggestions/);
+  assert.match(page, /\/api\/v1\/simulations\/\$\{simulation\.id\}\/alerts\/confirm/);
+  assert.match(page, /Find matching alerts/);
+  assert.match(page, /Confirm and link/);
+  assert.match(page, /Finish with confirmed alert/);
+  assert.match(page, /evidence_source: 'correlated_alert', detected: true/);
   assert.doesNotMatch(page, /\/api\/v1\/vms(?:\?|['"`])/);
   assert.match(page, /method: 'POST'/);
   assert.match(page, /window\.confirm/);

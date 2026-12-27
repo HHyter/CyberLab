@@ -44,7 +44,7 @@ from app.integrations.wazuh import (
 )
 from app.main import create_app
 from app.models.identity import AuditLog, AuthSession, Role, User
-from app.models.inventory import Asset, Hypervisor, VirtualMachine, VMJob
+from app.models.inventory import Asset, Hypervisor, VirtualMachine, VirtualMachineAsset, VMJob
 from app.models.metrics import ResourceMetric
 from app.models.security import (
     AttackScenario,
@@ -2620,16 +2620,26 @@ def test_simulation_metadata_api_lifecycle_evidence_and_role_scope(m07_environme
         )
         session.add_all([source, target])
         session.flush()
-        source_id, target_id = source.id, target.id
-        alert = SecurityAlert(
-            manager_key=f"simulation-fixture-{suffix}", external_id=f"alert-{suffix}",
-            rule_id="isolated-fixture-rule", rule_level=5, severity="medium",
-            description="Isolated fixture evidence", raw_json={"fixture": True}, raw_sha256="c" * 64,
-            source_generation="fixture", source_offset_start=0, source_offset_end=1,
+        target_asset = Asset(
+            name=f"Simulation target asset {suffix}",
+            hostname=f"target-{suffix}.test",
+            hostname_normalized=f"target-{suffix}.test",
+            asset_type="server",
+            registration_source="virtual_machine",
         )
-        session.add(alert)
+        session.add(target_asset)
         session.flush()
-        alert_id = alert.id
+        session.add(VirtualMachineAsset(vm_id=target.id, asset_id=target_asset.id))
+        agent = SecurityAgent(
+            manager_key=f"simulation-fixture-{suffix}",
+            external_id="001",
+            name=f"target-agent-{suffix}",
+            status="active",
+            asset_id=target_asset.id,
+        )
+        session.add(agent)
+        session.flush()
+        source_id, target_id = source.id, target.id
         viewer_role = session.scalar(select(Role).where(Role.name == "viewer"))
         assert viewer_role is not None
         viewer = User(
@@ -2654,29 +2664,77 @@ def test_simulation_metadata_api_lifecycle_evidence_and_role_scope(m07_environme
     started = m07_environment.client.post(f"/api/v1/simulations/{simulation_id}/start", headers=admin_headers)
     assert started.status_code == 200 and started.json()["status"] == "running"
     assert m07_environment.client.post(f"/api/v1/simulations/{simulation_id}/start", headers=admin_headers).status_code == 409
+    suggestions_url = f"/api/v1/simulations/{simulation_id}/alert-suggestions"
+    assert m07_environment.client.get(suggestions_url, headers=admin_headers).json() == []
+    with m07_environment.factory.begin() as session:
+        target_agent = session.scalar(select(SecurityAgent).where(SecurityAgent.name == f"target-agent-{suffix}"))
+        assert target_agent is not None
+        alert = SecurityAlert(
+            manager_key=f"simulation-fixture-{suffix}", external_id=f"alert-{suffix}",
+            rule_id="isolated-fixture-rule", rule_level=5, severity="medium",
+            description="Isolated fixture evidence", raw_json={"fixture": True}, raw_sha256="c" * 64,
+            source_generation="fixture", source_offset_start=0, source_offset_end=1,
+            agent_id=target_agent.id, agent_external_id=target_agent.external_id, agent_name=target_agent.name,
+            event_at=datetime.now(UTC),
+        )
+        session.add(alert)
+        session.flush()
+        alert_id = alert.id
+    suggestions = m07_environment.client.get(suggestions_url, headers=admin_headers)
+    assert suggestions.status_code == 200
+    assert len(suggestions.json()) == 1
+    assert suggestions.json()[0]["alert_id"] == alert_id
+    assert "target_agent_asset" in suggestions.json()[0]["match_signals"]
     assert m07_environment.client.post(
         f"/api/v1/simulations/{simulation_id}/finish", headers=admin_headers,
         json={"result": {"evidence_source": "unknown", "detected": True}},
     ).status_code == 422
-    finished = m07_environment.client.post(
+    assert m07_environment.client.post(
         f"/api/v1/simulations/{simulation_id}/finish", headers=admin_headers,
         json={"result": {
             "evidence_source": "correlated_alert", "detected": True,
-            "detection_latency_ms": 11, "notification_latency_ms": 23, "notes": "Isolated fixture only",
         }},
+    ).status_code == 409
+    confirmed = m07_environment.client.post(
+        f"/api/v1/simulations/{simulation_id}/alerts/confirm",
+        headers=admin_headers,
+        json={"alert_id": alert_id},
+    )
+    assert confirmed.status_code == 201, confirmed.text
+    assert confirmed.json()["match_method"] == "confirmed_source"
+    finished = m07_environment.client.post(
+        f"/api/v1/simulations/{simulation_id}/finish", headers=admin_headers,
+        json={"result": {"evidence_source": "correlated_alert", "detected": True}},
     )
     assert finished.status_code == 200 and finished.json()["status"] == "completed"
-    assert finished.json()["result"]["detection_latency_ms"] == 11
+    assert finished.json()["result"]["detection_latency_ms"] is None
     assert m07_environment.client.post(f"/api/v1/simulations/{simulation_id}/finish", headers=admin_headers, json={}).status_code == 409
-    linked = m07_environment.client.post(
-        f"/api/v1/simulations/{simulation_id}/alerts", headers=admin_headers,
-        json={"alert_id": alert_id, "match_method": "manual", "match_reason": "Reviewed isolated fixture identity."},
-    )
-    assert linked.status_code == 201 and linked.json()["match_method"] == "manual"
     assert m07_environment.client.post(
         f"/api/v1/simulations/{simulation_id}/alerts", headers=admin_headers,
-        json={"alert_id": alert_id, "match_method": "manual", "match_reason": "Duplicate check."},
+        json={"alert_id": alert_id, "match_method": "manual", "match_reason": "Reviewed isolated fixture identity."},
     ).status_code == 409
+
+    manual_session = m07_environment.client.post(
+        "/api/v1/simulations", headers=admin_headers,
+        json={"scenario_id": scenario_id, "source_vm_id": source_id, "target_vm_id": target_id},
+    )
+    assert manual_session.status_code == 201
+    manual_session_id = manual_session.json()["id"]
+    assert m07_environment.client.post(
+        f"/api/v1/simulations/{manual_session_id}/start", headers=admin_headers
+    ).status_code == 200
+    manual_link = m07_environment.client.post(
+        f"/api/v1/simulations/{manual_session_id}/alerts", headers=admin_headers,
+        json={"alert_id": alert_id, "match_method": "manual", "match_reason": "Isolated manual review only."},
+    )
+    assert manual_link.status_code == 201 and manual_link.json()["match_method"] == "manual"
+    assert m07_environment.client.post(
+        f"/api/v1/simulations/{manual_session_id}/finish", headers=admin_headers,
+        json={"result": {"evidence_source": "correlated_alert", "detected": True}},
+    ).status_code == 409
+    assert m07_environment.client.post(
+        f"/api/v1/simulations/{manual_session_id}/cancel", headers=admin_headers
+    ).status_code == 200
 
     planned = m07_environment.client.post(
         "/api/v1/simulations", headers=admin_headers,
@@ -2708,6 +2766,7 @@ def test_simulation_metadata_api_lifecycle_evidence_and_role_scope(m07_environme
 
     viewer_headers = _login(m07_environment, viewer_username, "simulation-viewer-password")
     assert m07_environment.client.get(f"/api/v1/simulations/{simulation_id}", headers=viewer_headers).status_code == 404
+    assert m07_environment.client.get(suggestions_url, headers=viewer_headers).status_code == 403
     viewer_page = m07_environment.client.get("/api/v1/simulations", headers=viewer_headers)
     assert viewer_page.status_code == 200 and viewer_page.json()["total"] == 0
     with m07_environment.factory() as session:
@@ -2717,6 +2776,14 @@ def test_simulation_metadata_api_lifecycle_evidence_and_role_scope(m07_environme
         assert verified_source.observed_status == verified_target.observed_status == "stopped"
         assert session.scalar(select(func.count()).select_from(VMJob).where(VMJob.vm_id.in_([source_id, target_id]))) == 0
         assert session.scalar(select(func.count()).select_from(SimulationAlert).where(SimulationAlert.session_id == simulation_id)) == 1
+        assert session.scalar(
+            select(func.count()).select_from(AuditLog).where(
+                AuditLog.action == "simulation.alert.confirm",
+                AuditLog.entity_type == "simulation",
+                AuditLog.entity_id == str(simulation_id),
+                AuditLog.result == "success",
+            )
+        ) == 1
 
 
 def test_simulation_partial_unique_index_serializes_concurrent_target_start(m07_environment: M07Environment) -> None:

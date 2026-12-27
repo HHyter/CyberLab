@@ -8,8 +8,10 @@ from ...models.security import AttackScenario, SimulationAlert, SimulationSessio
 from ...schemas.simulations import (
     ScenarioCreate,
     ScenarioUpdate,
+    SimulationAlertConfirm,
     SimulationAlertLinkCreate,
     SimulationAlertRead,
+    SimulationAlertSuggestionRead,
     SimulationCreate,
     SimulationFinish,
     SimulationPage,
@@ -67,6 +69,20 @@ def _read(row: SimulationSession) -> SimulationRead:
             )
             if row.result is not None else None
         ),
+    )
+
+
+def _suggestion_read(item: service.AlertSuggestion) -> SimulationAlertSuggestionRead:
+    if item.alert.event_at is None:
+        raise RuntimeError("The alert suggestion must have an event timestamp.")
+    return SimulationAlertSuggestionRead(
+        alert_id=item.alert.id,
+        rule_id=item.alert.rule_id,
+        severity=item.alert.severity,
+        event_at=item.alert.event_at,
+        agent_name=item.alert.agent_name,
+        match_signals=list(item.signals),
+        match_reason=item.reason,
     )
 
 
@@ -157,6 +173,52 @@ def get_simulation(
     owner_id = None if "simulations:manage" in permissions else context.user.id
     try:
         return _read(service.get_session(db, session_id, owner_id=owner_id))
+    except service.SimulationError as exc:
+        raise _map_error(exc) from exc
+
+
+@router.get(
+    "/simulations/{session_id}/alert-suggestions",
+    response_model=list[SimulationAlertSuggestionRead],
+)
+def get_alert_suggestions(
+    session_id: int,
+    _: AuthContext = Depends(require_permission("simulations:manage")),
+    db: Session = Depends(get_session),
+) -> list[SimulationAlertSuggestionRead]:
+    try:
+        return [_suggestion_read(item) for item in service.alert_suggestions(db, session_id)]
+    except service.SimulationError as exc:
+        raise _map_error(exc) from exc
+
+
+@router.post(
+    "/simulations/{session_id}/alerts/confirm",
+    response_model=SimulationAlertRead,
+    status_code=201,
+)
+def confirm_alert_suggestion(
+    session_id: int,
+    payload: SimulationAlertConfirm,
+    request_id_value: str | None = Depends(request_id),
+    _: AuthContext = Depends(require_csrf),
+    context: AuthContext = Depends(require_permission("simulations:manage")),
+    db: Session = Depends(get_session),
+) -> SimulationAlertRead:
+    try:
+        link: SimulationAlert = service.confirm_alert_suggestion(
+            db, context.user, session_id, payload.alert_id, request_id_value
+        )
+        alert = link.alert
+        return SimulationAlertRead(
+            alert_id=link.alert_id,
+            rule_id=alert.rule_id,
+            severity=alert.severity,
+            event_at=alert.event_at,
+            match_method=link.match_method,
+            match_reason=link.match_reason,
+            linked_at=link.created_at,
+        )
     except service.SimulationError as exc:
         raise _map_error(exc) from exc
 

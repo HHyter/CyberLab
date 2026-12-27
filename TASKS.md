@@ -1,3 +1,14 @@
+## 2026-12-27 16:08 UTC — khôi phục luồng Wazuh thật và hoàn thiện correlation lõi
+
+- [x] Dùng preflight `--rebaseline-after-gap` rồi `--apply` đúng `cyberlab/public` với runtime `cyberlab_app`; giữ nguyên 9,019 alert và 2 quarantine, bỏ qua lịch sử tới EOF đã xác minh. Collector sau đó bắt kịp healthy/no-gap.
+- [x] Khởi động Collector sau khi source ổn định; Agent 001 active; kiểm chứng genuine FIM alert 9039/rule 554 từ marker đã duyệt → incident 2 → 1 notification → 1 audit `security.incident.auto_create`.
+- [x] Tắt lại policy one-shot id 2 ngay sau event; hiện 0 policy bật. Không import lịch sử, xóa alert nguồn, migrate DB hay dùng fixture trong production.
+- [x] Bổ sung Simulation alert suggestions có time + asset identity match và explicit confirmation; từ chối `correlated_alert` nếu không có confirmed evidence. PostgreSQL target test 1/1 PASS; frontend Simulation test 3/3 PASS; typecheck PASS; OpenAPI routes có mặt.
+- [x] Final regression: backend `190 passed + 13 subtests`; frontend `62/62`; lint, full JSX/TS typecheck, production build (1,620 modules), Ruff và MyPy đều PASS. Không chạy migration hoặc test trên production database.
+- [x] Owner Browser UAT xác nhận Narrator đọc được nhãn Notifications và focus quay lại nút sau khi đóng panel bằng Escape.
+- [ ] Git review cho đúng 14 paths mới: xác minh ancestry, full diff, secret scan rồi trình owner duyệt checkpoint. Chưa stage/commit/push.
+- [ ] Còn mở: browser CSV download cho alert #9039 chưa chạy lại; app-mediated lifecycle trên VM thật chưa chạy; owner chưa nghiệm thu M07–M14. Không chọn/đổi power state VM khác; M15 chưa mở.
+
 ## 2026-12-25 11:01 UTC — UFW/runtime follow-up
 
 - [x] Verify owner-provided Manager restart/listener evidence and active UFW inbound scope: host-only Windows to TCP/22, 55000, 1514, 1515; deny inbound by default.

@@ -1,5 +1,15 @@
 # Bàn giao M11–M14 — 2026-12-19
 
+## Core integration update — 2026-12-27 16:08 UTC
+
+- Production Wazuh Manager 4.14.11 and Windows Agent 001 are online. After Manager restart changed source generation, the owner-approved gap rebaseline skipped historical `alerts.json` bytes and preserved 9,019 existing alerts plus 2 quarantine rows. The Collector then imported 16 new genuine records and reached healthy/no-gap EOF.
+- One owner-approved benign FIM marker produced genuine alert #9039 (rule 554, medium), auto-created Incident #2, one notification and one success audit. Temporary policy #2 is disabled; no policies remain enabled. Existing alert source files and records were not removed.
+- Simulation now provides read-only, bounded alert suggestions using session time plus exact asset identity; an authorized user confirms each match, which is revalidated and audited. `correlated_alert` completion requires confirmed evidence. No migration was needed.
+- Targeted PostgreSQL Simulation test 1/1, frontend Simulation test 3/3, typecheck, Ruff and MyPy passed. Production API health and UI returned HTTP 200; OpenAPI contains suggestion/confirm routes.
+- Final regression on 2026-12-27: backend 190 passed + 13 subtests; frontend 62/62; lint, full JSX/TypeScript typecheck, production build (1,620 modules), Ruff and MyPy passed. The backend suite ran against the isolated PostgreSQL test database.
+- Owner-confirmed Browser UAT: Narrator announced the Notifications control label and focus returned after Escape.
+- Current limits: alert #9039 was verified in persisted production data but its browser CSV download was not repeated; real app-mediated VM lifecycle was not executed. M07–M14 remain pending owner acceptance; M03–M06 remain ACCEPTED; M15 remains unopened.
+
 ## Bổ sung trạng thái — 2026-12-20 UTC
 
 - Báo cáo gap closure cuối đã hoàn tất. Tổng trạng thái theo 37 ticket: 30 VERIFIED / 4 IMPLEMENTED / 3 BLOCKED; 112 assertion rows vẫn 97 PASS / 15 BLOCKED / 0 FAIL / 0 NOT RUN.

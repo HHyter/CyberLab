@@ -1,5 +1,30 @@
 # M11–M14 test and verification results
 
+## Core integration update — 2026-12-27 16:08 UTC
+
+| Case | Command / evidence | Actual result | Status |
+|---|---|---|---|
+| WZ-LIVE-09 | `backend\.venv\Scripts\python.exe -m app.tools.wazuh_cursor --rebaseline-after-gap` | Read-only preflight PASS on `cyberlab/public` as `cyberlab_app`; 9,019 alerts and 2 quarantine rows preserved; no historical import; stable source EOF 24,375 bytes. | PASS |
+| WZ-LIVE-10 | Same command with `--apply`, then guarded read-only cursor check | Advisory lock acquired; cursor rebaselined at EOF after source generation changed; Collector imported 16 genuine post-EOF alerts and reached `healthy`, `gap=False`, pending 0. | PASS |
+| WZ-LIVE-11 | Approved host FIM marker `cyberlab-benign-fim-e696f7b7000c4c2dbe840748ae9bda0b.txt`; read-only production DB verification | Genuine Agent `cyberlab-windows-host` alert #9039, rule 554, medium → Incident #2 → 1 Notification → 1 `security.incident.auto_create` audit. One-shot policy #2 was disabled immediately; enabled policy count is 0. | PASS |
+| SIM-EVIDENCE-01 | `pytest -q tests/test_m07_security_postgres.py::test_simulation_metadata_api_lifecycle_evidence_and_role_scope` on isolated `cyberlab_test` schema | Alert suggestions require the session time range and linked target-agent asset; confirmation is explicit and audited; a manual link or missing confirmation cannot produce `correlated_alert`. | PASS (1 test) |
+| SIM-UI-01 | `node --test src/features/reports/reportsSimulation.test.js` | Real suggestion/confirm routes and explicit confirmed-alert finish UI present; no VM/command execution path. | PASS (3 tests) |
+| LIVE-APP-01 | Production health/UI/OpenAPI read-only HTTP checks | API health `ok`, UI HTTP 200, simulation suggestion and confirmation routes published. | PASS |
+
+This update supersedes earlier Wazuh offline/gap/Collector-disabled snapshots. It does not mark M07–M14 owner-accepted and does not verify app-mediated VM power changes or browser CSV export for alert #9039.
+
+### Final core regression — 2026-12-27
+
+| Check | Command | Actual result | Status |
+|---|---|---|---|
+| REG-BE-01 | `backend\.venv\Scripts\python.exe -m pytest -q` | 190 passed, 13 subtests passed, 0 failed; one upstream Starlette/httpx deprecation warning. Tests use the configured isolated PostgreSQL test database. | PASS |
+| REG-FE-01 | `npm.cmd test` | 62 passed, 0 failed. | PASS |
+| REG-FE-02 | `npm.cmd run lint` | ESLint completed with exit code 0. | PASS |
+| REG-FE-03 | `npm.cmd run typecheck` | `tsc --noEmit` completed with exit code 0 across the frontend. | PASS |
+| REG-FE-04 | `npm.cmd run build` | Vite production build completed; 1,620 modules transformed. | PASS |
+| REG-PY-01 | Ruff on changed Simulation backend/test files; MyPy on four changed Simulation source files | Both completed with no findings. | PASS |
+| UAT-A11Y-01 | Owner-reported Browser UAT on the UAT Dashboard | Narrator announced the Notifications control label; after Escape closed the panel, focus returned to the Notifications control. | PASS — owner confirmed |
+
 ### Windows Agent connected — 2026-12-23 09:54 UTC
 
 | Case | Command / evidence | Actual result | Status |

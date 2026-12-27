@@ -1,3 +1,17 @@
+## 2026-12-27 16:08 UTC — core Wazuh pipeline và Simulation evidence
+
+- Recovered the approved Wazuh source generation safely: read-only preflight and guarded `--apply` rebaseline to verified EOF; retained all 9,019 existing alerts and 2 quarantine rows. Collector imported only 16 post-baseline genuine alerts and reached healthy/no-gap EOF.
+- One approved harmless FIM marker produced genuine alert 9039 (rule 554, medium), auto-incident 2, one notification and one success audit. The one-shot level-5 policy was immediately disabled; no policies remain enabled.
+- Simulation correlation now suggests only alerts within the session time window with exact linked target-Agent/asset or source/target-asset IP evidence. Human confirmation is required and revalidated; unlinked `correlated_alert` results are rejected. Added PostgreSQL and frontend regression coverage.
+- Targeted PostgreSQL Simulation test 1/1, frontend Simulation tests 3/3 and frontend typecheck passed; the full final regression is recorded below. The Git checkpoint for this diff is pending exact review.
+
+## 2026-12-27 — final core regression
+
+- Backend full suite: 190 passed + 13 subtests; one upstream Starlette/httpx deprecation warning.
+- Frontend suite 62/62, ESLint, full JSX/TypeScript typecheck and production build (1,620 modules) passed. Ruff and MyPy passed for the changed simulation backend files.
+- Owner-confirmed Browser UAT: Narrator announced the Notifications label and focus returned to the control after Escape.
+- The 14-path implementation/evidence diff is ready for exact Git review; it has not been staged, committed or pushed. No production migration or unrelated feature polish was performed.
+
 ## 2026-12-25 17:29 UTC — xác minh live FIM chain
 
 - Cursor Wazuh đã bắt kịp EOF `8,184,283`; sáu alert mới nhất chỉ là status, không có `syscheck`.
