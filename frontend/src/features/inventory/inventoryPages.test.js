@@ -28,6 +28,8 @@ test('VM lifecycle controls confirm durable jobs and retain an idempotency key a
   assert.match(source, /\/api\/v1\/jobs\/vms\/\$\{vm\.id\}/);
   assert.match(source, /Idempotency-Key/);
   assert.match(source, /pending\.idempotencyKey/);
+  assert.match(source, /pendingTriggerRef/);
+  assert.match(source, /returnFocusTarget=\{pendingTriggerRef\.current\}/);
   assert.match(source, /graceful shutdown first/i);
   assert.match(source, /provider confirms it is stopped/i);
   assert.match(source, /uncertain and will not be retried automatically/i);

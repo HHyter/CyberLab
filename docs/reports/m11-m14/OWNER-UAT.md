@@ -1,6 +1,108 @@
 # Unified M07–M14 owner UAT checklist
 
-**Status:** PARTIAL, latest verified continuation 2026-12-25 02:29 UTC. Owner-run guarded start returned `STARTED` for `CyberLab-Wazuh`; strict pinned SSH works. Agent 001 remains disconnected; the host Agent socket is `SYN_SENT`, and Manager 1514 has a full accept queue (`Recv-Q=129/Send-Q=128`). Root diagnostics require interactive sudo. Production cursor remains healthy at EOF with zero new bytes. Isolated UAT (`cyberlab_test`) remains on loopback with Collector/workers disabled; the 01:56 Admin Dashboard/Notification/CSV assertions and prior dated role UAT evidence remain PASS. Production event chain, Narrator, app-mediated VM lifecycle and owner acceptance remain open.
+## UFW and runtime follow-up — 2026-12-25 11:01 UTC
+
+- **PASS — owner guest-console evidence:** owner-provided output shows `wazuh-manager` active after restart and TCP/1514 listening on the guest host-only address with `Recv-Q=0`, `Send-Q=128`. UFW is active with default deny incoming, allow outgoing, routed disabled. The only listed inbound rules are host-only source to guest on `ens193` for TCP/22, 55000, 1514 and 1515.
+- **PASS — read-only application state:** production API/UI and isolated UAT API/UI returned HTTP 200. The production runtime guard is `cyberlab/public` / `cyberlab_app` / loopback; Agent 001 is active; source cursor is healthy/no-gap at EOF with no pending bytes. Current aggregate: 8,958 alerts, 1 incident, 1 notification, 0 enabled policies. Nine alerts arrived after the 10:52 quiet-window sample, so the newer interval is not called quiet.
+- **GAP — egress:** outbound remains allowed and VMware NAT remains the guest default route. Inbound host-only scope is confirmed; full egress isolation is not. No firewall or route edit was made.
+- **Still open:** owner must select one exact VM and lifecycle action for app-mediated verification; no job has been submitted. The owner explicitly directed that RAM measurement not be used as a gate. Narrator speech and M07–M14 owner acceptance remain open.
+
+## Owner screenshot and current UAT dashboard — 2026-12-25 17:34 UTC
+
+- **PASS — owner-provided screenshot:** confirms Manager active after restart, host-only TCP/1514 listener (`0/128` queue), active UFW with default-deny inbound, outbound allow, routed forwarding disabled, and inbound TCP/22, 55000, 1514, 1515 restricted to the host-only source on `ens193`. This is screenshot evidence; no additional shell command or configuration change was performed in this refresh.
+- **PASS — current UAT view:** the authenticated Dashboard at `127.0.0.1:5177` shows five VMs (one running, three stopped, one suspended) and five assets, all linked. These are isolated `cyberlab_test` records, not production evidence.
+- **Still open:** actual Narrator spoken output, exact owner-selected safe VM/action for an app-mediated lifecycle operation, and explicit M07–M14 acceptance. The Dashboard view did not trigger a lifecycle job or data mutation.
+
+## Pinned guest and Agent refresh — 2026-12-25 17:38 UTC
+
+- **PASS — guest read:** strict SSH host-key pin succeeded; Ubuntu Server 24.04.5 amd64, 2 vCPU, 3.8 GiB RAM, 43 GiB free on `/var/ossec`; alerts bind mount is `ro`.
+- **PASS — service/Agent:** Manager active with zero restarts; Windows Agent 001 active via the CA-configured read-only API at 17:38:10 UTC. 1514 and 55000 are host-only listeners; 1515 and 22 are wildcard listeners, constrained inbound by the UFW rules shown in the owner screenshot.
+- **GAP:** NAT remains the default route with outbound allowed; full egress isolation is not proven. No guest start/stop, service or network change was made in this refresh.
+- Under the current goal, starting any guest requires an exact owner-selected VM and three consecutive host samples at ≥4 GiB available. The UAT Dashboard's single ~2.6 GB reading does not meet that condition; no repeated sampling or start action was issued.
+
+## Production FIM browser evidence and remaining owner assertions — 2026-12-25 10:32 UTC
+
+- **PASS — production browser evidence:** authenticated Admin session at `http://127.0.0.1:5173` showed Alert `8521`, its detail, Incident `1` linked to the alert, the matching unread notification, and a successful `security.incident.auto_create` audit with `alert_id=8521`.
+- **PASS — production export:** Medium CSV downloaded and checked as 39 data rows / 5,763 bytes, with alert `8521` exactly once; SHA-256 `816513DDAF302D4ABC10BA0D37630037B0EE1C7132129031E15CA48C7C84BCA8`. The export audit succeeded. The notification was left unread.
+- Owner reports being in the Dashboard on isolated UAT port `5177`. Keep test and production sessions/data distinct; UAT data is not production evidence. These browser checks do not mean the owner has accepted M07–M14.
+- **OPEN — app-mediated VM lifecycle:** no exact VM/action has been selected and no lifecycle job was queued. The owner must select one non-vulnerable VM and exact action before that live operation. RAM is not a gate per the owner's later instruction.
+- **PASS — current UFW rule list:** owner-provided guest-console output at 11:01 UTC verifies active UFW, default deny inbound/allow outbound/forwarding disabled, and only host-only inbound rules for TCP/22, 55000, 1514 and 1515. Full egress isolation is still unverified because outbound is allowed and the guest uses VMware NAT.
+- **NOT RUN — Narrator speech:** an actual spoken result was not captured. On UAT `5177`, the owner can listen to the page heading, Notifications button and panel after opening it, then report which names/states are spoken and whether focus is managed correctly. The accessibility tree is not speech evidence.
+- M07–M14 is not owner-accepted; M15 stays unopened.
+
+## VM inventory correction — 2026-12-25 08:31 UTC
+
+- Read-only hypervisor discovery currently returns five VMs: VMware `CyberLab-Wazuh` running plus three stopped VMware VMs, and suspended Kali in VirtualBox.
+- Production `cyberlab` has four VM rows and four asset links. `CyberLab-Wazuh` is missing from that table, so the fifth production link is not complete.
+- No synchronization/write was attempted. To finish this owner-requested inventory update, sign in to the production Admin UI and leave the session open; then the provider sync and asset association can be performed through audited application routes. No password should be sent in chat.
+
+## Latest live evidence — 2026-12-25 08:23 UTC
+
+- **PASS — upstream Wazuh FIM:** two genuine production syscheck alerts (145/146) from the Windows Agent match the approved benign marker. The underlying alert persistence is verified in a guarded read-only transaction.
+- **BLOCKED — cursor integrity:** saved checkpoint has `gap=true` and `initial_history_skipped=true`; the one-time initializer correctly refuses the now-nonempty production checkpoint. No cursor mutation or history import was attempted.
+- **NOT RUN — downstream and owner assertions:** verify this event’s Dashboard details, notification, incident, audit detail, CSV export and locally saved file; actual Narrator speech; one app-mediated lifecycle operation for the owner-selected VM/action; owner sign-off. Current production counts are 0 incidents, 0 notifications and 0 enabled policies.
+- Do not interpret UAT fixtures or the existing alert rows as proof of downstream production workflow. M07–M14 remains **NOT READY** until the open assertions are completed and the owner accepts it.
+
+## Production asset links — 2026-12-25 08:10 UTC
+
+- **PASS — guarded target:** before writing, verified `cyberlab/public`, runtime `cyberlab_app`, loopback, 4 active VM records, 0 active assets and 0 VM-asset links.
+- **PASS — authenticated application workflow:** Admin used `POST /api/v1/inventory/vms/{vm_id}/asset`, which enforces `inventory:manage` and CSRF. Created one asset for each existing production inventory record: CentOS 8 64-bit, Metasploitable2-Linux, Ubuntu 64-bit and Kali VirtualBox.
+- Asset names use the observed VM names; registration source is `virtual_machine`, type `other`, criticality `unknown`. Hostname and IP remain empty because they were not verified.
+- **PASS — post-write verification:** API read and read-only PostgreSQL verification found 4 assets and 4 one-to-one links. Audit shows four successful `assets.create_from_vm` and four `inventory.vm_asset.link` events by Admin. The Admin session was logged out after the operation.
+- CyberLab-Wazuh was not present in the production VM inventory and was not added or provider-synced. The five previously linked UAT assets remain isolated in `cyberlab_test`.
+- This completes the current production asset association only. Wazuh event-backed downstream acceptance, local CSV save, actual Narrator speech, owner-selected app-mediated lifecycle and owner acceptance remain open; M07–M14 is **NOT READY**.
+
+## Production cursor and Narrator recheck — 2026-12-25 08:01 UTC
+
+- **PASS — production DB guard/read-only:** `cyberlab/public`, runtime `cyberlab_app`, loopback; counts 5,411 alerts / 0 incidents / 0 notifications / 0 enabled policies.
+- **BLOCKED — source cursor:** generation matches, but checkpoint remains gap-marked with history-skipped; bounded read returned 3 valid complete records and no partial tail. No cursor, Collector or DB write was made. These are not proof of a fresh Windows FIM event.
+- **NOT RUN — Narrator speech:** Computer Use app/window discovery did not expose Narrator. Owner must verify actual spoken output on the UAT browser with a screen reader available on the desktop; record what is heard, not just the accessibility tree.
+- M07–M14 remains **NOT READY**; event-specific incident/notification/CSV, local production CSV, real lifecycle and owner acceptance remain open.
+
+## Xác minh asset link và focus — 2026-12-25 07:51 UTC
+
+- **PASS — asset links:** trên `http://127.0.0.1:5177/vms`, cả 5 record (Metasploitable2-Linux, CentOS 8 64-bit, Ubuntu 64-bit, CyberLab-Wazuh, Kali VirtualBox) hiện tên asset liên kết cùng nút `Unlink asset`. Các link nằm trong guarded UAT schema đã nêu bên dưới; không tạo thêm link trong lần xác minh này.
+- **PASS — dialog keyboard:** trên VM test `Metasploitable2-Linux`, mở hộp thoại Start rồi hủy riêng bằng Escape và Cancel. Sau mỗi lần, hộp thoại đóng và accessibility state báo focus ở nút Start. Không bấm `Queue Start`; không có thao tác power hoặc job lifecycle được yêu cầu.
+- **PASS — automated frontend checks:** 62/62 tests, ESLint, TypeScript check và Vite production build.
+- **Still open:** production event-backed chain, local CSV save, xác nhận lời đọc Narrator, job lifecycle thật qua ứng dụng cho VM/action được owner chọn, và owner acceptance. M07–M14 vẫn **NOT READY**; M15 chưa mở.
+
+## UAT asset association — 2026-12-25 07:32 UTC
+
+- **PASS — explicit VM-to-asset links:** owner requested association from the current isolated VM page. The guarded UAT target is `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`; runtime and migration roles are distinct non-superusers and the server is loopback.
+- Created and visibly verified assets linked to Metasploitable2-Linux, CentOS 8 64-bit, Ubuntu 64-bit, CyberLab-Wazuh and Kali VirtualBox. Each uses the observed VM name, `other` type and `unknown` criticality; unverified hostname/IP fields remain empty. Read-only DB check confirms 5 assets/5 links and 5 successful create/link audit rows each.
+- **SCOPE:** these records exist only in the isolated UAT schema; no asset was created in production `cyberlab`. No VM lifecycle action was triggered.
+
+## Current inventory observation — 2026-12-25 07:22 UTC
+
+- **PASS — read-only view:** the existing UAT tab at `http://127.0.0.1:5177/vms` shows five records: three VMware VMs stopped with Start, `CyberLab-Wazuh` running, and Kali VirtualBox suspended with Resume. Each record is unlinked from assets; corresponding provider actions remain visible without an asset link.
+- **NOT RUN — lifecycle:** no Start, Resume, Restart, Shutdown, Suspend, or Unregister action was selected. A live operation still needs an exact VM and action selected by the owner and must be run through the approved app flow.
+- **NOT RUN — spoken accessibility:** the Windows app inventory shows Narrator running but no browser desktop window. The in-app browser tree can expose control names; it does not prove that Narrator spoke them. Owner needs to listen and confirm speech/focus behavior.
+
+## Latest isolated VM UAT — 2026-12-25 07:10 UTC
+
+- **PASS — real host inventory, read-only:** configured VMware inventory is complete with 1 running and 3 stopped; VirtualBox inventory is complete with Kali suspended. No real VM power action was executed.
+- **PASS — UI action availability:** after refreshing providers in the guarded `cyberlab_test` schema, the UAT `/vms` page showed Start for the three stopped VMware records, Resume for suspended Kali, and running-state controls for `CyberLab-Wazuh`. All records were unlinked from assets; action visibility remained correct without a link. No lifecycle control was clicked.
+- **PASS — environment guard:** UAT backend is `127.0.0.1:8014`, UI `127.0.0.1:5177`, database `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`. Collector and VM job worker were disabled for this UAT restart.
+- **FIX verified:** WebSocket authorization revalidation ends its read transaction. Targeted PostgreSQL WebSocket tests 2/2 and hypervisor tests 43/43 passed; post-restart UAT DB connections showed no `idle in transaction` socket.
+- **Remaining:** app-mediated lifecycle job is **NOT RUN** until owner names the exact VM and action; no power mutation is implied by the UAT action buttons. Production FIM event-chain, local CSV file save, actual Narrator speech and final owner acceptance remain open.
+
+## Latest live revalidation — 2026-12-25 06:52 UTC
+
+- **PASS — transport:** CA-verified Manager API reports Windows Agent 001 active at `2026-12-25T06:52:29Z`; owner-provided read-only guest output shows Manager active, zero restarts and one established host-only TCP/1514 connection with accept queue `0/128`.
+- **PASS with integrity warning — production source:** target is `cyberlab/public`, runtime `cyberlab_app`, loopback, Alembic head `20261221_03`. There are 2,450 alerts, no incidents/notifications/enabled policies. Cursor and source generation match, but persisted `gap=true` and skipped-history state are retained. Bounded tail parse found five complete records, zero malformed/partial records, and no Windows Agent/FIM event.
+- **PASS — isolated UAT read:** current UAT Audit page at `127.0.0.1:5177/audit` rendered 85 rows. It remains isolated UAT evidence; no form/write was submitted.
+- **NOT RUN:** no fresh FIM marker or event-specific production Dashboard/Notification/Incident/Audit/CSV chain; production CSV local-save, Narrator speech and app-mediated lifecycle on a selected exact VM/action remain open. Do not reuse a prior single-event policy authorization for another live write.
+- **Status:** PARTIAL; M07–M14 is NOT READY and not owner-accepted. M03–M06 remain accepted; M15 remains unopened. No live state was changed in this revalidation.
+
+## Browser recheck and live status — 2026-12-25 06:34 UTC
+
+- **PASS — isolated UAT Audit read:** the existing UAT Admin session on `127.0.0.1:5177` loaded `/audit` after reload and rendered 85 records. The Dashboard also rendered persisted UAT values. No credentials were entered and no form/write control was submitted in this recheck.
+- **Evidence boundary:** the current UAT Dashboard snapshot showed 2,408 alerts, 1 incident and 0 unread notifications. These values belong only to `cyberlab_test` and are not Wazuh production evidence.
+- **NOT RUN — actual Narrator speech:** CUA launched a Narrator request but did not expose a targetable Narrator window; system-audio capture returned “requires a model that supports audio input.” No speech result can be claimed from the accessibility tree.
+- **Current live transport:** the pinned Manager API reports Agent 001 active at `2026-12-25T06:33:47Z`; a guest snapshot reports an established host-only TCP/1514 connection and empty `0/128` accept queue. This supersedes the earlier disconnected state for the current snapshot only.
+- **Still NOT RUN:** new genuine Windows FIM event and its production Dashboard/Notification/Incident/Audit/CSV chain; local production CSV save; app-mediated lifecycle using an exact owner-approved VM. No policy/event or VM power operation was performed. M07–M14 remains NOT READY and not owner-accepted.
+
+**Trạng thái:** PARTIAL, lần cập nhật xác minh gần nhất 2026-12-25 06:34 UTC. `CyberLab-Wazuh` đã chạy sẵn; không gửi lệnh start/stop. Ubuntu 24.04.5 và Manager 4.14.11-1 active; Agent 001 hiện active với listener queue 1514 `0/128` và một kết nối host-only. Production cursor đang theo generation hiện tại nhưng vẫn giữ `gap=true`; snapshot có 1,613 alerts, không có incident/notification/policy bật. Production/UAT API và UI đều trả 200; UAT dùng `cyberlab_test`. UAT Dashboard/Audit đã được kiểm tra theo evidence riêng. Event FIM mới, event-specific production chain, Narrator speech, VM lifecycle qua ứng dụng và owner acceptance còn mở.
 
 **UAT runtime refresh:** isolated API/UI on loopback `8014/5177` were restored after read-only port checks found them stopped. Startup verified `cyberlab_test/m12_test_164f760d21a644baa506437ee4b6ab8a`, Alembic `20261221_03`, non-superuser runtime and read-only DB guard; Collector was explicitly disabled. Health, login page and API proxy returned 200. No production DB or prior UAT acceptance data was changed.
 
@@ -770,3 +872,114 @@ Owner-run helper trước sửa trả `KEY_MATCH=BLOCKED reason=manager_key_read
 - Owner-run guarded VM start succeeded for `CyberLab-Wazuh`; three start-gate RAM samples were 5.30/5.27/5.28 GiB. This is infrastructure readiness only, not an Agent or event acceptance result.
 - Strict pinned SSH and read-only Manager API checks confirm Manager `active`, Agent 001 disconnected, and Manager 1514 queue `129/128`; Windows `WazuhSvc` is running with a `SYN_SENT` socket. `/var/ossec/logs/ossec.log` is root-only and requires interactive sudo for the next read-only diagnosis. No restart or configuration change occurred.
 - A fresh database-read-only check confirms the production cursor is still healthy at EOF `19,222,528` with zero bytes after it; counts remain `347/0/0/0` for alerts/incidents/notifications/enabled policies. The genuine post-cursor event and downstream effects remain NOT RUN.
+
+## Kiểm tra lại guarded guest-start — 2026-12-25 04:14 UTC
+
+- **BLOCKED:** owner chạy helper khởi động đúng VM trong PowerShell Administrator. Script dừng với `Available RAM fell below the 4 GiB guest-start gate`; output không cung cấp giá trị các mẫu RAM.
+- Không khởi động VM, thao tác Manager/Agent, ghi DB/cursor/policy production, ghi source file hoặc đổi network/firewall. Không thử lại liên tục; chỉ tiếp tục guest sau khi một lần guarded run vượt gate hiện hành.
+- **PASS — UAT cô lập đã ghi nhận vẫn hợp lệ:** Dashboard Admin, Notification Center và CSV export đã được kiểm tra trong `cyberlab_test`. Lần chạy gate này không tạo bằng chứng event production.
+
+## Xác minh chỉ đọc guest và runtime — 2026-12-25 04:25 UTC
+
+- **PASS — guest hiện sẵn sàng cho đọc:** VMware hiện báo đúng `CyberLab-Wazuh` đang chạy; pinned SSH hoạt động. Ubuntu 24.04.5 LTS amd64, 2 vCPU, 3.8 GiB RAM tổng/3.1 GiB available; volume root 54 GiB/44 GiB available. NIC NAT vẫn cung cấp default route.
+- **PASS — Manager package/service:** Wazuh Manager 4.14.11-1 active. **FAIL — Agent transport:** API báo `cyberlab-windows-host` disconnected; TCP/1514 queue `129/128`.
+- **PASS — production cursor chỉ đọc:** 347 alerts, 0 incidents/notifications/enabled policies; cursor healthy/no-gap ở EOF `19,222,528`, source có 0 byte mới.
+- **PASS — loopback runtime:** production API/UI và UAT API/UI trả HTTP 200. UAT guard xác minh database `cyberlab_test`, schema hiện hành, revision `20261221_03`, runtime non-superuser; Collector/job workers tắt. Production background Collector, VM job worker, inventory sync và metrics worker được ép tắt khi khởi động.
+- Chưa có thao tác ghi database production, nguồn Wazuh, firewall, route hay VM trong lượt này. Chưa lặp Browser UAT PASS; Narrator, event chain production và VM lifecycle qua ứng dụng còn thiếu.
+
+## Owner-run transport diagnostics — 2026-12-25 04:31 UTC
+
+- **PASS — read-only Manager status:** Wazuh Manager and expected standalone daemons are running; `journalctl -p warning..alert` returned no entries. Listener TCP/1514 remains host-only but its queue is `129/128`; TCP/1515 is active.
+- **FAIL — Agent connection:** Manager `authd` repeatedly reports that enrollment from the host-only IP duplicates Agent 001 and refuses to remove/replace the existing registration because force is disabled. The Windows elevated diagnostic reports Agent service Running, state disconnected, XML/scope PASS and previous HMAC key comparison PASS. Windows Agent log records duplicate-IP and 1514 timeout errors.
+- This confirms repeated auto-enrollment rejection and the transport failure, but not the cause of the full TCP accept queue. No service restart, enrollment/key/registration change, firewall change, policy/event, or database/source/cursor write occurred.
+- **Next verification:** capture process/thread state and a narrow, allowlisted read of only `<remote>` connection settings and kernel socket limits. Do not paste configuration files or keys. Keep the Agent registration unchanged; do not enable force or delete/re-enroll Agent 001.
+## Collector generation-gap guard and UAT tab recheck — 2026-12-25 09:13 UTC
+
+- The isolated UAT browser tab at 127.0.0.1:5177/login showed the sign-in form when inspected. No credentials were entered, and no authenticated assertions or data changes ran in this continuation. Existing dated UAT PASS results were not repeated or downgraded.
+- Production Collector review found that its prior generation-rotation path persisted 7,989 authentic records from a new source generation. The database total was 8,336 (347 rows associated with the prior generation); new-generation records had no syscheck event in the inspected aggregate. This is an unintended historical import, not synthetic evidence. No production rows were removed or rewritten.
+- The production cursor is gap-marked at the previous generation/offset 7,493,750; current inspected source size was 7,500,416. The guarded cursor utility refused its apply preflight because production state is non-empty. No apply/reset/rebaseline was attempted.
+- Local Collector correction now blocks reads after a persisted gap, records rotation without advancing the old cursor, and rejects gap batches. Isolated PostgreSQL regression: 18 passed, 22 deselected; Ruff and git diff --check passed. The production process was controlled-restarted under the already authorized local runtime workflow; no schema or data cleanup occurred. Subsequent state snapshots showed no additional ingestion.
+- Current owner actions still needed for acceptance: sign into the isolated UAT page using the UAT account if further Browser UAT is desired; approve a precise, non-destructive cursor recovery plan before any production checkpoint write; separately approve one new benign event/policy scope after Agent heartbeat and source-tail checks; select an exact VM and lifecycle action for app-mediated acceptance. No owner acceptance is inferred.
+## Collector paused; cursor recovery preflight — 2026-12-25 09:25 UTC
+
+- The tracked disable helper passed the production DB/loopback guard, set the local ignored Collector flag false and restarted only the tracked backend. API health remained HTTP 200; the UI process was not restarted.
+- The read-only gap-rebaseline preflight passed twice with stable metadata within each run. Latest snapshot: 8,336 alerts and 2 quarantine rows preserved; source EOF 7,512,427. An earlier run saw 7,505,012, so the file is still changing over time.
+- No apply, cursor edit, alert deletion, history import, policy/event write, migration, guest service change, VM action or network change occurred. Before an apply, create/verify a fresh restricted backup, get owner approval for the exact metadata-only checkpoint update, and repeat preflight under lock.
+- UAT browser remains at the isolated sign-in page unless the owner completes sign-in; no authenticated assertion was run here.
+
+
+## UAT and Wazuh revalidation — 2026-12-25 09:37 UTC
+
+- **PASS — UAT sign-in/render:** owner signed into `http://127.0.0.1:5177/dashboard`. Accessibility tree shows the Overview Dashboard, notification control and five discovered VM records / five linked assets. The dashboard is backed by the guarded UAT schema, not production; no action or write was made during this inspection.
+- **PASS — database guard:** read-only checks confirm `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, loopback and distinct non-superuser runtime/migration roles. Runtime table reads succeed; `alembic_version` was checked only with the migration role.
+- **PASS — live Agent heartbeat:** Wazuh Manager API reports Agent 001 `cyberlab-windows-host` active. No key, enrollment, service or configuration was changed.
+- Production Collector remains disabled. A backup is verified and the gap-rebaseline read-only preflight is READY, but the checkpoint-only write remains pending explicit owner approval. Do not enable the Collector or create another production FIM marker until that gate and a separate event scope are approved.
+- Narrator speech and app-mediated lifecycle remain NOT RUN; no owner acceptance is inferred.
+
+
+## Production VM inventory read-only verification — 2026-12-25 09:45 UTC
+
+- **PASS — inventory/link integrity:** target-guarded read-only production query confirmed five current VMs and five explicit VM-asset links; state totals are one running, three stopped and one suspended, all non-stale.
+- No VM lifecycle operation occurred. App-mediated lifecycle acceptance still awaits an owner-selected VM/action and the required resource gate. The current UAT Dashboard host reading is 2.6 GB available, below the 4 GiB gate; it is one sample, not a stable multi-sample pass.
+
+## UAT notification center — 2026-12-25 09:49 UTC
+
+- **PASS — isolated UI:** Admin session at `http://127.0.0.1:5177/dashboard` opened and closed the Notifications panel. It showed live updates connected and one existing UAT notification. No notification was marked read; no production data was touched.
+- **NOT RUN — Narrator speech:** no targetable Narrator window was available to automation; no unrelated browser input was sent. Owner can verify speech manually with Windows Narrator on the UAT dashboard, listening for the page heading, Notifications button and notification panel controls. Record whether each name/state is spoken; do not use the accessibility tree as speech evidence.
+
+## Latest UAT/live gate status — 2026-12-25 11:14 UTC
+
+- **PASS — isolated responsive/keyboard evidence:** the UAT Dashboard at `http://127.0.0.1:5177/dashboard` was checked at 390×844 with no horizontal overflow. Notifications opened and Escape closed the panel, restoring focus to its trigger; unread state remained unchanged.
+- **Owner-run Narrator assertion remains open:** on the UAT Dashboard, start Windows Narrator, navigate by Tab to the page heading/Notifications button, open the notification panel, and listen for the panel heading and controls. Record what Narrator actually speaks; do not infer speech from the browser accessibility tree.
+- **Live lifecycle gate remains open:** no exact non-vulnerable VM and action was selected. The active goal requires at least 4 GiB available across three stable host samples before any new guest start; the last available snapshot was one sample at 2.58 GiB. No VM power action was taken.
+- **Live environment snapshot:** production head `20261221_03`, 8,967 alerts / 1 incident / 1 notification / 0 enabled policies; Agent 001 active; cursor healthy/no-gap at EOF `8,150,949`, no pending bytes. No production mutation was made in this revalidation.
+
+## Latest live/browser gate refresh — 2026-12-25 11:35 UTC
+
+- **PASS — live read-only checks:** production target `cyberlab/public`, runtime `cyberlab_app`, loopback; 8,991 alerts / 1 incident / 1 notification / 0 enabled policies. Cursor is healthy/no-gap/history-skipped at EOF `8,173,112`, with no pending bytes. CA-verified Manager API reports Windows Agent 001 active at `11:34:59Z`.
+- Owner-provided console screenshot shows Manager active after restart and UFW inbound default deny with host-only scoped rules. A separate pinned SSH read confirms port 1515 listens on all IPv4 interfaces while its UFW ingress rule is scoped to host-only; no network or firewall change was made.
+- Production/UAT APIs and UI roots return HTTP 200. The latest Chrome automation attempt could not activate its window and sent no input.
+- **Owner actions remain:** use Narrator on the isolated UAT Dashboard and record the spoken heading/button/panel labels; select one non-vulnerable VM and a specific app-mediated lifecycle action. The active goal requires three stable host readings at or above 4 GiB before starting any guest. Do not infer owner acceptance from these operational checks.
+
+## Alert classification follow-up — 2026-12-25 11:42 UTC
+
+- **PASS — production read-only:** guarded metadata query confirms the 12 alerts in the reviewed window are Manager status rules `5501/5502/5715`, all `syscheck=false`; raw payloads and descriptions were not selected. Current cursor is healthy at EOF `8,175,928`, with no pending/source-tail bytes.
+- This does not create a new FIM assertion. Existing genuine event-chain evidence remains the only event-specific production evidence; Narrator, selected lifecycle job and owner acceptance remain open.
+
+## Browser UAT continuation interrupted — 2026-12-25 17:49 UTC
+
+- **PASS — isolated UAT availability/target:** loopback listeners on 5177/8014 and HTTP 200 for UI root/API health. A separate read-only guard confirmed configured test database `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, loopback DB server and a non-superuser migration role distinct from the runtime URL role. This does not establish a current browser login.
+- Computer Use opened a new Chrome tab but was stopped by physical Escape before navigating to `http://127.0.0.1:5177`. No login, test assertion, form submission, or application/database write occurred. This is not evidence that the UAT session is currently open.
+- Existing Browser UAT PASS evidence remains valid as dated evidence; no checks were repeated. Actual Narrator speech and a specific owner-selected safe VM/action remain outstanding. Before starting any guest, obtain three stable host samples with at least 4 GiB available, as required by the active goal.
+- The Manager `<ciphers>` setting also remains NOT VERIFIED. The owner can run the read-only pinned-SSH command documented above and share only the returned `<ciphers>` line; no credential should be sent.
+
+## Host resource and VM inventory check — 2026-12-25 17:56 UTC
+
+- **PASS — read-only host resources:** three samples 5 seconds apart report `1.26 / 1.21 / 1.18 GiB` available RAM; CPU load is `42 / 50 / 68%`; D: has `110.9 GiB` free.
+- **PASS — read-only VM state:** VMware lists only the already-running `CyberLab-Wazuh`; VirtualBox lists no running guests. No start/stop/suspend/resume command or lifecycle job was issued.
+- **NOT MET — current-goal start gate:** all samples are below 4 GiB. An exact owner-selected safe VM/action is still needed; do not start a guest until a later three-sample set meets the gate.
+- UAT UI/API remain healthy and target-guarded as recorded above. Narrator speech and owner acceptance remain open.
+
+## Production/Wazuh read-only refresh — 2026-12-25 18:00 UTC
+
+- **PASS — production guard:** `cyberlab/public`, revision `20261221_03`, loopback DB, migration role non-superuser. Production UI/API ports 5173/8000 are loopback-bound and returned HTTP 200.
+- **PASS — Wazuh/Agent:** CA-verified API reports two active agents; Windows Agent 001 is active, last seen at 17:59:31 UTC, version 4.14.11.
+- **PASS — cursor:** production has 9,013 alerts / 1 incident / 1 notification / 0 enabled policies. Cursor remains healthy/no-gap/history-skipped at EOF `8,193,660`, pending 0; SFTP has no new bytes.
+- Read-only only. No new event, cursor/policy/data write, service/config change or VM action. Existing event-chain evidence was retained without another marker.
+
+## App availability and resource recheck — 2026-12-25 18:04 UTC
+
+- **PASS — read-only availability:** production and isolated UAT UI roots/API health returned HTTP 200 on loopback.
+- **NOT MET — live lifecycle:** host samples were 0.88/1.02/1.02 GiB available; VMware lists the already-running Wazuh guest, VirtualBox none. No lifecycle job or power command was issued. Do not repeat sampling until an external resource-state change.
+- Existing browser PASS evidence remains dated evidence; this HTTP check is not a new Browser UAT assertion. Narrator speech and owner acceptance remain open.
+
+## Owner-run Narrator check — 2026-12-25 18:10 UTC
+
+- **PASS — owner-reported:** owner says Narrator spoke a label and focus returned to the Notifications control after Escape on the UAT Dashboard.
+- **NOT VERIFIED:** exact spoken strings for the page heading, Notifications button, panel title and live-update status were not included yet. This does not establish those individual accessible-name assertions.
+- No production data, VM state or app data was changed. Owner acceptance remains pending.
+
+## Manager cipher read-only check — 2026-12-25 18:12 UTC
+
+- Pinned SSH identity and host-key checks succeeded, but the ordinary `hungpham` guest account received `Permission denied` reading `/var/ossec/etc/ossec.conf` without sudo.
+- **NOT VERIFIED:** the `<ciphers>` value remains unobserved. Only an interactive sudo read can complete this; no file permissions or Wazuh settings were changed.

@@ -44,7 +44,7 @@ from app.integrations.wazuh import (
 )
 from app.main import create_app
 from app.models.identity import AuditLog, AuthSession, Role, User
-from app.models.inventory import Asset, Hypervisor, VirtualMachine, VMJob
+from app.models.inventory import Asset, Hypervisor, VirtualMachine, VirtualMachineAsset, VMJob
 from app.models.metrics import ResourceMetric
 from app.models.security import (
     AttackScenario,
@@ -65,6 +65,7 @@ from app.services.auth import create_first_admin
 from app.services.monitoring_history import record_host_sample
 from app.services.security import (
     SecurityOperationError,
+    SourceGenerationGap,
     add_incident_comment,
     create_incident,
     create_policy,
@@ -72,11 +73,12 @@ from app.services.security import (
     link_alert,
     persist_collector_batch,
     persist_initial_checkpoint,
+    rebaseline_gap_checkpoint_at_eof,
     sync_agents,
     transition_incident,
 )
-from app.tools.wazuh_cursor import acquire_collector_lock, release_collector_lock
-from app.workers.security_collector import ADVISORY_LOCK_KEY, SecurityCollectorWorker
+from app.tools.wazuh_cursor import _read_stable_eof, acquire_collector_lock, release_collector_lock
+from app.workers.security_collector import ADVISORY_LOCK_KEY, SecurityCollectorWorker, UnresolvedSourceGap
 
 load_dotenv()
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "").strip()
@@ -496,6 +498,10 @@ class _FixtureAlertSource:
         self.new_data = new_data
         self.fail_first = fail_first
         self.calls: list[tuple[str | None, int]] = []
+        self.close_calls = 0
+
+    def close(self) -> None:
+        self.close_calls += 1
 
     def read(self, source_generation: str | None, byte_offset: int) -> SourceRead:
         self.calls.append((source_generation, byte_offset))
@@ -809,6 +815,142 @@ def test_collector_batch_deduplicates_atomically_and_quarantines_bad_lines(m07_e
         ) == 1
 
 
+def test_collector_generation_change_records_gap_without_importing_new_file(m07_environment: M07Environment) -> None:
+    manager_key = f"generation-gap-{uuid4().hex[:8]}"
+    previous_generation = "isolated-previous-generation"
+    current_generation = "isolated-current-generation"
+    previous_offset = 12_345
+    raw = _alert_line("generation-gap-alert", level=3, description="isolated low-severity fixture")
+
+    with m07_environment.factory() as session:
+        assert persist_initial_checkpoint(
+            session, manager_key, previous_generation, previous_offset, previous_offset, False
+        )
+
+    class RotatedSource:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def read(self, source_generation: str | None, byte_offset: int) -> SourceRead:
+            self.calls += 1
+            assert source_generation == previous_generation
+            assert byte_offset == previous_offset
+            return SourceRead(
+                data=raw,
+                source_generation=current_generation,
+                start_offset=0,
+                file_size=len(raw),
+                gap_detected=True,
+            )
+
+    source = RotatedSource()
+    worker = SecurityCollectorWorker(
+        m07_environment.factory,
+        settings_factory=lambda: _worker_settings(manager_key),
+        source_factory=lambda _settings: source,
+        api_factory=lambda _settings: _FixtureAgentAPI(),
+        interval_seconds=2,
+        agent_sync_seconds=10,
+    )
+    with pytest.raises(UnresolvedSourceGap):
+        worker.run_once()
+    assert source.calls == 1
+
+    with m07_environment.factory() as session:
+        alert = session.scalar(
+            select(SecurityAlert).where(
+                SecurityAlert.manager_key == manager_key,
+                SecurityAlert.external_id == "generation-gap-alert",
+            )
+        )
+        assert alert is None
+        checkpoint = session.get(SecurityCheckpoint, manager_key)
+        assert checkpoint is not None
+        assert checkpoint.source_generation == previous_generation
+        assert checkpoint.byte_offset == previous_offset
+        assert checkpoint.observed_file_size == len(raw)
+        assert checkpoint.source_status == "gap"
+        assert checkpoint.error_code == "source_gap"
+        assert checkpoint.gap_detected is True
+
+
+def test_collector_does_not_read_or_advance_an_existing_gap_checkpoint(m07_environment: M07Environment) -> None:
+    manager_key = f"existing-gap-{uuid4().hex[:8]}"
+    generation = "isolated-existing-gap-generation"
+    with m07_environment.factory() as session:
+        session.add(
+            SecurityCheckpoint(
+                manager_key=manager_key,
+                source_generation=generation,
+                byte_offset=1234,
+                observed_file_size=5678,
+                source_status="gap",
+                error_code="source_gap",
+                gap_detected=True,
+                initial_history_skipped=True,
+            )
+        )
+        session.commit()
+
+    class MustNotReadSource:
+        calls = 0
+
+        def read(self, source_generation: str | None, byte_offset: int) -> SourceRead:
+            self.calls += 1
+            raise AssertionError("Collector must not read a source while the persisted gap is unresolved.")
+
+    source = MustNotReadSource()
+    worker = SecurityCollectorWorker(
+        m07_environment.factory,
+        settings_factory=lambda: _worker_settings(manager_key),
+        source_factory=lambda _settings: source,
+        api_factory=lambda _settings: _FixtureAgentAPI(),
+        interval_seconds=2,
+        agent_sync_seconds=10,
+    )
+    with pytest.raises(UnresolvedSourceGap):
+        worker.run_once()
+    assert source.calls == 0
+    with m07_environment.factory() as session:
+        checkpoint = session.get(SecurityCheckpoint, manager_key)
+        assert checkpoint is not None
+        assert checkpoint.source_generation == generation
+        assert checkpoint.byte_offset == 1234
+        assert checkpoint.source_status == "gap"
+        assert checkpoint.gap_detected is True
+        assert session.scalar(select(func.count()).select_from(SecurityAlert).where(SecurityAlert.manager_key == manager_key)) == 0
+
+
+def test_collector_batch_rejects_gap_even_if_called_directly(m07_environment: M07Environment) -> None:
+    manager_key = f"batch-gap-guard-{uuid4().hex[:8]}"
+    generation = "isolated-batch-gap-generation"
+    raw = _alert_line("must-not-persist-across-gap", level=5)
+    with m07_environment.factory() as session:
+        assert persist_initial_checkpoint(session, manager_key, generation, 0, 0, False)
+
+    with m07_environment.factory() as session, pytest.raises(SourceGenerationGap):
+        persist_collector_batch(
+            session,
+            manager_key=manager_key,
+            expected_generation=generation,
+            expected_offset=0,
+            source_generation="isolated-new-generation",
+            file_size=len(raw),
+            parse_result=parse_json_lines(raw, start_offset=0),
+            gap_detected=True,
+        )
+
+    with m07_environment.factory() as session:
+        checkpoint = session.get(SecurityCheckpoint, manager_key)
+        assert checkpoint is not None
+        assert checkpoint.source_generation == generation
+        assert checkpoint.byte_offset == 0
+        assert checkpoint.gap_detected is False
+        assert session.scalar(
+            select(func.count()).select_from(SecurityAlert).where(SecurityAlert.manager_key == manager_key)
+        ) == 0
+
+
 def test_collector_transaction_rolls_back_alert_and_cursor_together(m07_environment: M07Environment) -> None:
     manager_key = f"test-rollback-{uuid4().hex[:8]}"
     generation = "rollback-test-device:inode"
@@ -844,10 +986,17 @@ def test_collector_worker_skips_old_history_then_ingests_incremental_data(m07_en
     new_event = _alert_line("worker-incremental-alert", level=3)
     source = _FixtureAlertSource(old_history_size, new_event)
     agent_api = _FixtureAgentAPI()
+    source_factory_calls = 0
+
+    def source_factory(_settings: WazuhSettings) -> _FixtureAlertSource:
+        nonlocal source_factory_calls
+        source_factory_calls += 1
+        return source
+
     worker = SecurityCollectorWorker(
         m07_environment.factory,
         settings_factory=lambda: _worker_settings(manager_key),
-        source_factory=lambda _settings: source,
+        source_factory=source_factory,
         api_factory=lambda _settings: agent_api,
         interval_seconds=2,
         agent_sync_seconds=10,
@@ -861,15 +1010,7 @@ def test_collector_worker_skips_old_history_then_ingests_incremental_data(m07_en
         assert checkpoint.initial_history_skipped is True
         assert session.scalar(select(func.count()).select_from(SecurityAlert).where(SecurityAlert.manager_key == manager_key)) == 0
 
-    restarted_worker = SecurityCollectorWorker(
-        m07_environment.factory,
-        settings_factory=lambda: _worker_settings(manager_key),
-        source_factory=lambda _settings: source,
-        api_factory=lambda _settings: agent_api,
-        interval_seconds=2,
-        agent_sync_seconds=10,
-    )
-    result = restarted_worker.run_once()
+    result = worker.run_once()
     assert result == {"alerts": 1, "quarantined": 0, "incidents": 0}
     with m07_environment.factory() as session:
         checkpoint = session.get(SecurityCheckpoint, manager_key)
@@ -879,6 +1020,9 @@ def test_collector_worker_skips_old_history_then_ingests_incremental_data(m07_en
         assert agent is not None and agent.external_id == "009" and agent.status == "active"
         assert session.scalar(select(func.count()).select_from(SecurityAlert).where(SecurityAlert.manager_key == manager_key)) == 1
     assert agent_api.calls == 1
+    assert source_factory_calls == 1
+    worker.close()
+    assert source.close_calls == 1
 
 
 def test_collector_records_source_failure_before_first_success_and_recovers_checkpoint(
@@ -886,10 +1030,17 @@ def test_collector_records_source_failure_before_first_success_and_recovers_chec
 ) -> None:
     manager_key = f"worker-recovery-{uuid4().hex[:8]}"
     source = _FixtureAlertSource(128, fail_first=True)
+    source_factory_calls = 0
+
+    def source_factory(_settings: WazuhSettings) -> _FixtureAlertSource:
+        nonlocal source_factory_calls
+        source_factory_calls += 1
+        return source
+
     worker = SecurityCollectorWorker(
         m07_environment.factory,
         settings_factory=lambda: _worker_settings(manager_key),
-        source_factory=lambda _settings: source,
+        source_factory=source_factory,
         api_factory=lambda _settings: _FixtureAgentAPI(),
         interval_seconds=2,
         agent_sync_seconds=10,
@@ -905,6 +1056,8 @@ def test_collector_records_source_failure_before_first_success_and_recovers_chec
         assert checkpoint.error_code == "source_unavailable"
 
     assert worker.run_once()["initialized"] == 1
+    assert source_factory_calls == 2
+    assert source.close_calls == 1
     with m07_environment.factory() as session:
         checkpoint = session.get(SecurityCheckpoint, manager_key)
         assert checkpoint is not None
@@ -1071,6 +1224,144 @@ def test_operator_cursor_baseline_uses_collector_singleton_lock(m07_environment:
     acquired = acquire_collector_lock(m07_environment.runtime_engine)
     assert acquired is not None
     release_collector_lock(acquired)
+
+
+def test_operator_gap_rebaseline_preserves_existing_alerts_and_quarantine(m07_environment: M07Environment) -> None:
+    manager_key = f"gap-rebaseline-{uuid4().hex[:8]}"
+    previous_generation = "sftp-v3:first-line-sha256:" + "a" * 64
+    current_generation = "sftp-v3:first-line-sha256:" + "b" * 64
+    raw = _alert_line("preserve-existing-alert", level=3)
+    quarantine_digest = "c" * 64
+
+    with m07_environment.factory() as session:
+        assert persist_initial_checkpoint(session, manager_key, previous_generation, 0, 0, False)
+        result = persist_collector_batch(
+            session,
+            manager_key=manager_key,
+            expected_generation=previous_generation,
+            expected_offset=0,
+            source_generation=previous_generation,
+            file_size=len(raw),
+            parse_result=parse_json_lines(raw, start_offset=0),
+            gap_detected=False,
+        )
+        assert result["alerts"] == 1
+        session.add(
+            SecurityQuarantine(
+                manager_key=manager_key,
+                source_generation=previous_generation,
+                offset_start=len(raw),
+                offset_end=len(raw) + 3,
+                digest_sha256=quarantine_digest,
+                reason="invalid_json",
+            )
+        )
+        checkpoint = session.get(SecurityCheckpoint, manager_key)
+        assert checkpoint is not None
+        old_offset = checkpoint.byte_offset
+        checkpoint.source_status = "gap"
+        checkpoint.error_code = "source_gap"
+        checkpoint.gap_detected = True
+        checkpoint.initial_history_skipped = True
+        checkpoint.observed_file_size = len(raw) + 3
+        session.commit()
+
+    new_eof = 7_500_416
+    with m07_environment.factory() as session:
+        assert rebaseline_gap_checkpoint_at_eof(
+            session,
+            manager_key=manager_key,
+            expected_generation=previous_generation,
+            expected_offset=old_offset,
+            source_generation=current_generation,
+            file_size=new_eof,
+        )
+
+    with m07_environment.factory() as session:
+        checkpoint = session.get(SecurityCheckpoint, manager_key)
+        assert checkpoint is not None
+        assert checkpoint.source_generation == current_generation
+        assert checkpoint.byte_offset == new_eof
+        assert checkpoint.observed_file_size == new_eof
+        assert checkpoint.source_status == "healthy"
+        assert checkpoint.error_code is None
+        assert checkpoint.gap_detected is False
+        assert checkpoint.initial_history_skipped is True
+        assert session.scalar(
+            select(func.count()).select_from(SecurityAlert).where(SecurityAlert.manager_key == manager_key)
+        ) == 1
+        quarantine = session.scalar(
+            select(SecurityQuarantine).where(SecurityQuarantine.manager_key == manager_key)
+        )
+        assert quarantine is not None and quarantine.digest_sha256 == quarantine_digest
+
+
+def test_operator_gap_rebaseline_rejects_stale_or_partial_checkpoint(m07_environment: M07Environment) -> None:
+    manager_key = f"gap-rebaseline-guard-{uuid4().hex[:8]}"
+    generation = "sftp-v3:first-line-sha256:" + "d" * 64
+    with m07_environment.factory() as session:
+        session.add(
+            SecurityCheckpoint(
+                manager_key=manager_key,
+                source_generation=generation,
+                byte_offset=1234,
+                observed_file_size=5678,
+                source_status="gap",
+                error_code="source_gap",
+                gap_detected=True,
+                initial_history_skipped=True,
+                pending_line_start=1200,
+                pending_line_bytes=34,
+                pending_line_digest="e" * 64,
+            )
+        )
+        session.commit()
+
+    with m07_environment.factory() as session:
+        assert not rebaseline_gap_checkpoint_at_eof(
+            session,
+            manager_key=manager_key,
+            expected_generation=generation,
+            expected_offset=1233,
+            source_generation="sftp-v3:first-line-sha256:" + "f" * 64,
+            file_size=9000,
+        )
+
+    with m07_environment.factory() as session:
+        assert not rebaseline_gap_checkpoint_at_eof(
+            session,
+            manager_key=manager_key,
+            expected_generation=generation,
+            expected_offset=1234,
+            source_generation="sftp-v3:first-line-sha256:" + "f" * 64,
+            file_size=9000,
+        )
+        checkpoint = session.get(SecurityCheckpoint, manager_key)
+        assert checkpoint is not None
+        assert checkpoint.source_generation == generation
+        assert checkpoint.byte_offset == 1234
+        assert checkpoint.gap_detected is True
+        assert checkpoint.pending_line_bytes == 34
+
+
+def test_operator_gap_rebaseline_requires_two_stable_metadata_only_reads() -> None:
+    generation = "sftp-v3:first-line-sha256:" + "a" * 64
+
+    class StableSource:
+        def __init__(self, sizes: list[int]) -> None:
+            self.sizes = iter(sizes)
+
+        def read(self, source_generation: str | None, byte_offset: int) -> SourceRead:
+            assert source_generation is None and byte_offset == 0
+            size = next(self.sizes)
+            return SourceRead(b"", generation, size, size, initial_history_skipped=True)
+
+    result = _read_stable_eof(StableSource([9000, 9000]))
+    assert result.source_generation == generation
+    assert result.start_offset == result.file_size == 9000
+
+    with pytest.raises(RuntimeError, match="source_not_stable"):
+        _read_stable_eof(StableSource([9000, 9001]))
 
 
 def test_collector_advisory_lock_allows_only_one_worker_instance(m07_environment: M07Environment) -> None:
@@ -2140,6 +2431,33 @@ def test_notification_websocket_enforces_origin_session_and_revalidation(m07_env
     assert notification_hub.connection_count == 0
 
 
+def test_notification_websocket_ends_auth_read_transactions(m07_environment: M07Environment, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A live notification socket must not hold an idle PostgreSQL transaction."""
+    from app.realtime import websocket as realtime_websocket
+
+    monkeypatch.setattr(realtime_websocket, "REVALIDATE_SECONDS", 0.01)
+    headers = _login(m07_environment, m07_environment.admin_username)
+
+    def idle_read_transactions() -> int:
+        with m07_environment.runtime_engine.connect() as connection:
+            return int(
+                connection.scalar(
+                    text(
+                        "SELECT count(*) FROM pg_stat_activity "
+                        "WHERE application_name='cyberlab-m07-test-runtime' "
+                        "AND state='idle in transaction'"
+                    )
+                )
+            )
+
+    with m07_environment.client.websocket_connect("/ws/events", headers=headers) as websocket:
+        assert idle_read_transactions() == 0
+        heartbeat = websocket.receive_json()
+        assert heartbeat["type"] == "heartbeat"
+        assert idle_read_transactions() == 0
+    assert notification_hub.connection_count == 0
+
+
 def test_notification_fixture_commit_to_websocket_latency_sample(m07_environment: M07Environment) -> None:
     """Measure isolated fixture delivery without implying a live Wazuh SLA."""
     headers = _login(m07_environment, m07_environment.admin_username)
@@ -2302,16 +2620,26 @@ def test_simulation_metadata_api_lifecycle_evidence_and_role_scope(m07_environme
         )
         session.add_all([source, target])
         session.flush()
-        source_id, target_id = source.id, target.id
-        alert = SecurityAlert(
-            manager_key=f"simulation-fixture-{suffix}", external_id=f"alert-{suffix}",
-            rule_id="isolated-fixture-rule", rule_level=5, severity="medium",
-            description="Isolated fixture evidence", raw_json={"fixture": True}, raw_sha256="c" * 64,
-            source_generation="fixture", source_offset_start=0, source_offset_end=1,
+        target_asset = Asset(
+            name=f"Simulation target asset {suffix}",
+            hostname=f"target-{suffix}.test",
+            hostname_normalized=f"target-{suffix}.test",
+            asset_type="server",
+            registration_source="virtual_machine",
         )
-        session.add(alert)
+        session.add(target_asset)
         session.flush()
-        alert_id = alert.id
+        session.add(VirtualMachineAsset(vm_id=target.id, asset_id=target_asset.id))
+        agent = SecurityAgent(
+            manager_key=f"simulation-fixture-{suffix}",
+            external_id="001",
+            name=f"target-agent-{suffix}",
+            status="active",
+            asset_id=target_asset.id,
+        )
+        session.add(agent)
+        session.flush()
+        source_id, target_id = source.id, target.id
         viewer_role = session.scalar(select(Role).where(Role.name == "viewer"))
         assert viewer_role is not None
         viewer = User(
@@ -2336,29 +2664,77 @@ def test_simulation_metadata_api_lifecycle_evidence_and_role_scope(m07_environme
     started = m07_environment.client.post(f"/api/v1/simulations/{simulation_id}/start", headers=admin_headers)
     assert started.status_code == 200 and started.json()["status"] == "running"
     assert m07_environment.client.post(f"/api/v1/simulations/{simulation_id}/start", headers=admin_headers).status_code == 409
+    suggestions_url = f"/api/v1/simulations/{simulation_id}/alert-suggestions"
+    assert m07_environment.client.get(suggestions_url, headers=admin_headers).json() == []
+    with m07_environment.factory.begin() as session:
+        target_agent = session.scalar(select(SecurityAgent).where(SecurityAgent.name == f"target-agent-{suffix}"))
+        assert target_agent is not None
+        alert = SecurityAlert(
+            manager_key=f"simulation-fixture-{suffix}", external_id=f"alert-{suffix}",
+            rule_id="isolated-fixture-rule", rule_level=5, severity="medium",
+            description="Isolated fixture evidence", raw_json={"fixture": True}, raw_sha256="c" * 64,
+            source_generation="fixture", source_offset_start=0, source_offset_end=1,
+            agent_id=target_agent.id, agent_external_id=target_agent.external_id, agent_name=target_agent.name,
+            event_at=datetime.now(UTC),
+        )
+        session.add(alert)
+        session.flush()
+        alert_id = alert.id
+    suggestions = m07_environment.client.get(suggestions_url, headers=admin_headers)
+    assert suggestions.status_code == 200
+    assert len(suggestions.json()) == 1
+    assert suggestions.json()[0]["alert_id"] == alert_id
+    assert "target_agent_asset" in suggestions.json()[0]["match_signals"]
     assert m07_environment.client.post(
         f"/api/v1/simulations/{simulation_id}/finish", headers=admin_headers,
         json={"result": {"evidence_source": "unknown", "detected": True}},
     ).status_code == 422
-    finished = m07_environment.client.post(
+    assert m07_environment.client.post(
         f"/api/v1/simulations/{simulation_id}/finish", headers=admin_headers,
         json={"result": {
             "evidence_source": "correlated_alert", "detected": True,
-            "detection_latency_ms": 11, "notification_latency_ms": 23, "notes": "Isolated fixture only",
         }},
+    ).status_code == 409
+    confirmed = m07_environment.client.post(
+        f"/api/v1/simulations/{simulation_id}/alerts/confirm",
+        headers=admin_headers,
+        json={"alert_id": alert_id},
+    )
+    assert confirmed.status_code == 201, confirmed.text
+    assert confirmed.json()["match_method"] == "confirmed_source"
+    finished = m07_environment.client.post(
+        f"/api/v1/simulations/{simulation_id}/finish", headers=admin_headers,
+        json={"result": {"evidence_source": "correlated_alert", "detected": True}},
     )
     assert finished.status_code == 200 and finished.json()["status"] == "completed"
-    assert finished.json()["result"]["detection_latency_ms"] == 11
+    assert finished.json()["result"]["detection_latency_ms"] is None
     assert m07_environment.client.post(f"/api/v1/simulations/{simulation_id}/finish", headers=admin_headers, json={}).status_code == 409
-    linked = m07_environment.client.post(
-        f"/api/v1/simulations/{simulation_id}/alerts", headers=admin_headers,
-        json={"alert_id": alert_id, "match_method": "manual", "match_reason": "Reviewed isolated fixture identity."},
-    )
-    assert linked.status_code == 201 and linked.json()["match_method"] == "manual"
     assert m07_environment.client.post(
         f"/api/v1/simulations/{simulation_id}/alerts", headers=admin_headers,
-        json={"alert_id": alert_id, "match_method": "manual", "match_reason": "Duplicate check."},
+        json={"alert_id": alert_id, "match_method": "manual", "match_reason": "Reviewed isolated fixture identity."},
     ).status_code == 409
+
+    manual_session = m07_environment.client.post(
+        "/api/v1/simulations", headers=admin_headers,
+        json={"scenario_id": scenario_id, "source_vm_id": source_id, "target_vm_id": target_id},
+    )
+    assert manual_session.status_code == 201
+    manual_session_id = manual_session.json()["id"]
+    assert m07_environment.client.post(
+        f"/api/v1/simulations/{manual_session_id}/start", headers=admin_headers
+    ).status_code == 200
+    manual_link = m07_environment.client.post(
+        f"/api/v1/simulations/{manual_session_id}/alerts", headers=admin_headers,
+        json={"alert_id": alert_id, "match_method": "manual", "match_reason": "Isolated manual review only."},
+    )
+    assert manual_link.status_code == 201 and manual_link.json()["match_method"] == "manual"
+    assert m07_environment.client.post(
+        f"/api/v1/simulations/{manual_session_id}/finish", headers=admin_headers,
+        json={"result": {"evidence_source": "correlated_alert", "detected": True}},
+    ).status_code == 409
+    assert m07_environment.client.post(
+        f"/api/v1/simulations/{manual_session_id}/cancel", headers=admin_headers
+    ).status_code == 200
 
     planned = m07_environment.client.post(
         "/api/v1/simulations", headers=admin_headers,
@@ -2390,6 +2766,7 @@ def test_simulation_metadata_api_lifecycle_evidence_and_role_scope(m07_environme
 
     viewer_headers = _login(m07_environment, viewer_username, "simulation-viewer-password")
     assert m07_environment.client.get(f"/api/v1/simulations/{simulation_id}", headers=viewer_headers).status_code == 404
+    assert m07_environment.client.get(suggestions_url, headers=viewer_headers).status_code == 403
     viewer_page = m07_environment.client.get("/api/v1/simulations", headers=viewer_headers)
     assert viewer_page.status_code == 200 and viewer_page.json()["total"] == 0
     with m07_environment.factory() as session:
@@ -2399,6 +2776,14 @@ def test_simulation_metadata_api_lifecycle_evidence_and_role_scope(m07_environme
         assert verified_source.observed_status == verified_target.observed_status == "stopped"
         assert session.scalar(select(func.count()).select_from(VMJob).where(VMJob.vm_id.in_([source_id, target_id]))) == 0
         assert session.scalar(select(func.count()).select_from(SimulationAlert).where(SimulationAlert.session_id == simulation_id)) == 1
+        assert session.scalar(
+            select(func.count()).select_from(AuditLog).where(
+                AuditLog.action == "simulation.alert.confirm",
+                AuditLog.entity_type == "simulation",
+                AuditLog.entity_id == str(simulation_id),
+                AuditLog.result == "success",
+            )
+        ) == 1
 
 
 def test_simulation_partial_unique_index_serializes_concurrent_target_start(m07_environment: M07Environment) -> None:

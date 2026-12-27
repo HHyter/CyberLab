@@ -1,3 +1,167 @@
+## 2026-12-27 16:08 UTC — core Wazuh pipeline và Simulation evidence
+
+- Recovered the approved Wazuh source generation safely: read-only preflight and guarded `--apply` rebaseline to verified EOF; retained all 9,019 existing alerts and 2 quarantine rows. Collector imported only 16 post-baseline genuine alerts and reached healthy/no-gap EOF.
+- One approved harmless FIM marker produced genuine alert 9039 (rule 554, medium), auto-incident 2, one notification and one success audit. The one-shot level-5 policy was immediately disabled; no policies remain enabled.
+- Simulation correlation now suggests only alerts within the session time window with exact linked target-Agent/asset or source/target-asset IP evidence. Human confirmation is required and revalidated; unlinked `correlated_alert` results are rejected. Added PostgreSQL and frontend regression coverage.
+- Targeted PostgreSQL Simulation test 1/1, frontend Simulation tests 3/3 and frontend typecheck passed; the full final regression is recorded below. The Git checkpoint for this diff is pending exact review.
+
+## 2026-12-27 — final core regression
+
+- Backend full suite: 190 passed + 13 subtests; one upstream Starlette/httpx deprecation warning.
+- Frontend suite 62/62, ESLint, full JSX/TypeScript typecheck and production build (1,620 modules) passed. Ruff and MyPy passed for the changed simulation backend files.
+- Owner-confirmed Browser UAT: Narrator announced the Notifications label and focus returned to the control after Escape.
+- The 14-path implementation/evidence diff was reviewed and pushed as `a81a693b00055b40c9178e9d349b9e3740f5be1d` to `feature/final-live-integration`. No production migration or unrelated feature polish was performed.
+
+## 2026-12-25 17:29 UTC — xác minh live FIM chain
+
+- Cursor Wazuh đã bắt kịp EOF `8,184,283`; sáu alert mới nhất chỉ là status, không có `syscheck`.
+- Truy vấn production read-only xác nhận alert FIM thật 8521 còn liên kết incident, notification, audit và CSV export evidence đã có. Không tạo event/export hay thay đổi DB.
+
+## 2026-12-25 11:42 UTC — phân loại alert và cursor
+
+- Ghi nhận truy vấn production chỉ đọc, target guard PASS; 12 alert được rà là trạng thái Manager, không có `syscheck`, không tính là FIM.
+- Cursor healthy/no-gap ở EOF `8,175,928`, không có bytes chờ. Không tạo dữ liệu/policy, áp cursor hoặc thao tác VM.
+
+## 2026-12-25 11:35 UTC — Wazuh/live revalidation
+
+- Cập nhật bằng chứng read-only: production cursor healthy ở EOF `8,173,112`, Agent 001 active, Manager active, các API/UI loopback trả HTTP 200.
+- Ghi rõ TCP/1515 bind wildcard nhưng UFW giới hạn ingress theo host-only; không thay listener hoặc firewall.
+- Ghi nhận Chrome activation thất bại mà không gửi input; Narrator, VM lifecycle và owner acceptance còn mở. M07–M14 **NOT READY**; M15 chưa mở.
+
+## 2026-12-25 11:01 UTC — xác minh UFW inbound và Wazuh runtime
+
+- Ghi nhận ảnh console owner gửi: `wazuh-manager` active sau restart; listener TCP/1514 host-only có queue `0/128`; UFW active, deny inbound, allow outbound, forwarding disabled, chỉ mở inbound host-only TCP/22/55000/1514/1515.
+- Read-only check xác nhận `cyberlab/public`, `cyberlab_app`, loopback; Agent 001 active; cursor healthy/no-gap tại EOF `8,142,684`; production/UAT API và UI HTTP 200.
+- Alert total hiện 8,958, tăng 9 so với snapshot 10:52; do đó không gắn nhãn quiet-window cho snapshot hiện tại. Có 1 incident, 1 notification, 0 enabled policies.
+- Ghi rõ outbound/NAT egress isolation vẫn chưa được bảo đảm. Không thay firewall/network, DB, policy hoặc VM power. RAM không còn là gate theo chỉ đạo owner; thao tác lifecycle vẫn cần owner chọn VM/action cụ thể. M07–M14 **NOT READY**, M15 chưa mở.
+
+## 2026-12-25 10:52 UTC — xác minh DB/Collector sau kiểm tra guest
+
+- `db_migrate --target app --verify-head` PASS ở `20261221_03`; read-only DB guard xác nhận `cyberlab/public`, `cyberlab_app`, loopback.
+- Checkpoint healthy/no-gap, Agent active; 8,949 alert không tăng trong hai snapshot chỉ đọc cách nhau 35 giây.
+- Không migration, policy change, VM action hoặc network change được khởi động trong lượt kiểm tra; Collector tiếp tục chạy theo cấu hình hiện hành.
+
+## 2026-12-25 10:47 UTC — làm mới bằng chứng guest/network
+
+- Xác minh read-only Ubuntu Server 24.04.5, Manager active, 43 GiB free trên Manager volume, alert bind mount `ro`, SSH host-key pin và TCP host-only/NAT path.
+- Ghi rõ UFW defaults nhưng active rule list cần sudo; NAT default route nghĩa là chưa chứng minh egress isolation.
+- Ghi RAM host 2.54 GiB; không gửi VM job. Không đổi firewall, route, database hoặc VM power.
+
+## 2026-12-25 10:36 UTC — ghi rõ blocker nghiệm thu còn lại
+
+- Ghi nhận UAT 5177 ở `cyberlab_test`, production/UAT UI và API đều HTTP 200; không phát sinh UAT write.
+- Ghi nhận host preflight 2.41 GiB RAM khả dụng và 111.05 GiB trống trên ổ D:. Chưa đạt điều kiện RAM ≥4 GiB ổn định cho live lifecycle; không tạo VM job.
+- Ghi checklist Narrator cần lời đọc thực tế, VM cần owner chọn chính xác VM/action và M07–M14 vẫn chờ owner acceptance.
+- Checkpoint source/test/evidence đã push tại `cd4e94060e894bd6085feb2a2702d7d42632429a`; M15 chưa mở.
+
+## 2026-12-25 10:32 UTC — production FIM browser/CSV và Collector ổn định
+
+- Wazuh SFTP source giữ một SSH/SFTP session đã pin host key qua nhiều lượt poll; worker tái sử dụng source và đóng/tạo lại sau lỗi transport, khi cấu hình đổi hoặc khi worker dừng.
+- Thêm regression cho một kết nối dùng lại qua nhiều lần đọc, reconnect sau lỗi SFTP và vòng đời source của Collector.
+- Targeted verification: Wazuh parser/SFTP 37/37 PASS; M07 PostgreSQL 43/43 PASS trên `cyberlab_test`; Ruff/Mypy PASS. Collector production đã restart có guard và bật lại; health/DB target PASS. Hai snapshot cách nhau 35 giây giữ nguyên 8,939 alert; cửa sổ gần nhất không có alert mới.
+- Production browser xác nhận alert 8521 → Incident #1 → Notification chưa đọc → Audit success; export CSV Medium có 39 dòng, chứa đúng một dòng alert 8521, 5,763 bytes; `report.export` audit thành công. File được tải vào Downloads; hash được ghi trong evidence, không đưa path máy vào source.
+- Policy tạm đã tắt lại. Narrator speech, app-mediated VM lifecycle và owner acceptance vẫn mở. Không commit/push trong mục cập nhật này.
+
+## 2026-12-25 08:47 UTC — đồng bộ VM production thứ năm
+
+- Reload backend/frontend bằng launcher có PID guard sau khi phát hiện backend đã khởi chạy trước cấu hình VMware root mới; health/UI PASS.
+- Provider sync qua Admin UI ghi đủ 5 VM production; tạo và liên kết Asset #5 `CyberLab-Wazuh`. Post-check DB và audit PASS: 5 VM/5 assets/5 links.
+- Không chạy VM lifecycle, migration hay thay Wazuh/network. Các gate nghiệm thu M07–M14 khác vẫn mở.
+
+## 2026-12-25 08:31 UTC — đối chiếu provider với production inventory
+
+- VMware/VirtualBox read-only discovery xác nhận tổng cộng 5 VM; production DB vẫn có 4 VM, thiếu `CyberLab-Wazuh`.
+- Không chạy provider sync hoặc tạo asset vì chưa có authenticated Admin session; bốn liên kết hiện có được giữ nguyên. Không thay đổi power state.
+- Ghi nhận chính xác gap 4/5 vào TASKS, PROGRESS và báo cáo nghiệm thu.
+
+## 2026-12-25 08:23 UTC — xác minh FIM production và chặn cursor rebase
+
+- Xác minh chỉ đọc hai alert Wazuh/syscheck thật đã tồn tại cho marker được duyệt; ghi rõ chúng chưa có incident/notification và chưa đủ bằng chứng CSV/audit event-specific.
+- Chạy cursor preflight mặc định read-only; guard từ chối checkpoint đã có dữ liệu và vẫn báo `gap=true`. Không apply, reset, import lịch sử, dừng Collector hoặc ghi production.
+- Cập nhật tiến độ giữ M07–M14 **NOT READY** với các cổng UAT còn mở.
+
+## 2026-12-25 08:10 UTC — nối asset production
+
+- Nối 4/4 VM đã có trong production inventory với asset qua API được bảo vệ bởi RBAC/CSRF; ghi 4 asset và 4 quan hệ một-một.
+- Không tự khai báo hostname/IP chưa xác minh; audit và truy vấn chỉ đọc sau thao tác đều PASS.
+- Không thay đổi Wazuh, cursor, policy, migration, VM power state hoặc network; M07–M14 vẫn chưa nghiệm thu.
+
+## 2026-12-25 08:01 UTC — recheck cursor production và giới hạn Narrator
+
+- Chạy read-only preflight đúng target `cyberlab/public`; giữ `gap=true`, không áp dụng checkpoint và không điều khiển Collector.
+- Xác nhận Narrator không có app/window targetable trong inventory hiện tại; lời đọc thực tế vẫn chưa được kiểm tra.
+- Cập nhật báo cáo acceptance với snapshot cursor và các gate còn mở.
+
+## 2026-12-25 07:57 UTC — cập nhật báo cáo nghiệm thu tổng hợp
+
+- Ghi nhận production/UAT API và UI đều trả HTTP 200 trên loopback.
+- Cập nhật báo cáo nghiệm thu tổng hợp; giữ trạng thái M07–M14 **NOT READY** vì production event chain, CSV save, Narrator, lifecycle thật và owner acceptance chưa đủ bằng chứng.
+
+## 2026-12-25 07:51 UTC — xác minh asset links và sửa keyboard focus
+
+- Xác minh lại 5/5 VM UAT đang liên kết asset; không tạo liên kết trùng và không sửa production.
+- Dialog lifecycle nhận trigger element tường minh để giữ được focus restore sau khi nút kích hoạt bị disable. Escape và Cancel đều đưa focus về Start; chưa gửi Queue Start.
+- Frontend: **62/62 tests PASS**, lint/typecheck/build **PASS**. M07–M14 vẫn chờ các cổng production và owner acceptance.
+
+## 2026-12-25 07:32 UTC — liên kết VM với asset trong UAT
+
+- Tạo 5 asset và liên kết nguyên tử cho 5 VM hiện có thông qua UAT UI; tên lấy từ inventory đã quan sát, hostname/IP để trống, loại `other`, criticality `unknown`.
+- Read-only UAT guard sau thao tác xác nhận `cyberlab_test` / schema `m12_test_164f760d21a644baa506437ee4b6ab8a` / revision `20261221_03`, loopback, runtime và migration roles không-superuser; xác nhận 5 asset, 5 link và audit `5/5` thành công.
+- Không ghi production, không migrate, không thao tác VM lifecycle, và không thay đổi Wazuh.
+
+## 2026-12-25 07:22 UTC — xác minh lại Wazuh và cursor
+
+- Owner-run read-only Manager snapshot and CA-verified API now agree: Agent 001 is active, one host-only TCP/1514 session is established, and the listener queue is `0/128`. No service, registration, key, firewall or network state changed.
+- Rechecked only checkpoint and Wazuh tail metadata against guarded `cyberlab/public`: generation matches, checkpoint still carries `gap=true`, and three new complete records are Manager level-3 records with no FIM metadata. No cursor/Collector/DB write was attempted.
+- Inspected current isolated UAT VM inventory/action availability without clicking lifecycle controls. No app-mediated VM operation, production event, policy activation, migration or acceptance was performed.
+
+## 2026-12-25 07:10 UTC — VM inventory và notification transaction cleanup
+
+- Sửa transaction lifecycle cho WebSocket auth revalidation; thêm PostgreSQL test chứng minh socket idle/heartbeat không giữ transaction mở.
+- Sửa cấu hình hypervisor local bị ignore để discovery bao gồm VMX root của CyberLab-Wazuh; UAT hiển thị chính xác 3 VMware stopped, 1 VMware running và VirtualBox suspended.
+- Regression: M07 PostgreSQL **38/38 PASS**, Ruff/Mypy **PASS**, hypervisor **43/43 PASS**. Không đổi production data hoặc trạng thái VM.
+
+## 2026-12-25 06:52 UTC — Wazuh live revalidation
+
+- Cập nhật evidence Manager/Agent, production DB/source cursor và isolated UAT Audit view.
+- Xác nhận production Collector đang ghi alert thật, nhưng cursor còn `gap=true`; tail sample không có Windows FIM record, incident hoặc notification.
+- Không đổi source code, database, cursor, policy, service, network hoặc VM; không đánh dấu M07–M14 accepted.
+
+## 2026-12-25 06:34 UTC — evidence update
+
+- Updated final integration records with the current read-only Wazuh Agent heartbeat, production cursor/source gap state, live alert counts, and the isolated UAT Audit refresh.
+- Clarified that the production policy model is global by rule level and that actual Narrator speech was not verified because the available audio capture cannot run with this model.
+- No application code, migration, production policy, cursor, network, firewall, or VM state was changed by this evidence update.
+
+## 2026-12-25 06:11 UTC — tiếp tục thu thập Wazuh đã được duyệt
+
+- Khởi động lại ứng dụng loopback đúng theo tiến trình đã theo dõi, bật Wazuh Collector và tắt các worker VM/inventory/metrics không cần thiết.
+- Ghi nhận dữ liệu Wazuh thật: 625 cảnh báo production; cursor tiếp tục tiến trong generation hiện tại nhưng vẫn giữ `gap=true`; không có policy bật, incident hoặc notification. Agent 001 đang active.
+- Nghiệm thu trình duyệt production có xác thực và sự kiện FIM lành tính mới vẫn còn mở; không tạo marker hoặc policy.
+
+## 2026-12-25 06:01 UTC — đính chính trạng thái cursor production
+
+- Bổ sung kiểm tra chỉ đọc: production hiện có 394 cảnh báo; cursor thuộc generation hiện tại và mang cờ `gap=true`; snapshot source còn bốn bản ghi hoàn chỉnh sau vị trí cursor.
+- Đính chính bằng chứng trạng thái Collector: biến trong `.env` bị Git ignore là `true`, nhưng chưa xác minh giá trị hiệu lực của tiến trình đang chạy hoặc nguyên nhân dữ liệu tiến lên. Lần kiểm tra này không ghi production hay điều khiển dịch vụ.
+
+## 2026-12-25 05:52 UTC — Wazuh generation-gap safety
+
+- Added regression tests for a missing rotated source generation and for ingestion that retains an explicit source-gap state in PostgreSQL.
+- Recorded the latest read-only Manager socket evidence and targeted test results. Production Collector remains disabled; no production records or cursor were changed.
+
+## Local production runtime restored — 2026-12-25 05:45 UTC
+
+- Khởi động lại giao diện/API local sau khi guarded DB-role/target check PASS.
+- Process-only overrides giữ Collector, VM worker, inventory sync và metrics tắt; `.env` và production data không thay đổi.
+- Production và isolated UAT endpoints trả HTTP 200; M07–M14 vẫn NOT READY.
+
+## Wazuh heartbeat and UAT evidence — 2026-12-25 05:41 UTC
+
+- Ghi nhận Agent 001 hoạt động trở lại qua Manager API và kết nối TCP/1514 đã được thiết lập, không cần restart hoặc đổi identity.
+- Phát hiện source generation mới không khớp cursor production; giữ Collector tắt và không import/skip dữ liệu. Ghi rõ 29 record metadata-only, không có syscheck record.
+- Khôi phục Browser UAT cô lập trên `cyberlab_test`; xác nhận Audit và Dashboard tải được. UAT data không được tính là production evidence.
+- M07–M14 vẫn NOT READY; không mở M15.
+
 ## Browser focus contrast and Wazuh source diagnostic — 2026-12-24
 
 - Replaced the translucent keyboard focus outline with a solid high-contrast indicator and verified the live UAT Sign in button at 7.37:1 against white. Frontend tests 62/62, lint and production build passed after the CSS change.
@@ -756,6 +920,12 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 - Recorded current Windows Agent disconnection and the incomplete Wazuh source tail as blockers. No alert, incident, notification, policy, source, cursor, network or VM data was changed; expected login/export audit entries were written.
 - Owner-run read-only diagnostics recorded the Agent's TCP/1514 timeouts and duplicate host-only IP enrollment rejections. An unattended Manager check could not pass interactive sudo; the read-only conflict inventory remains pending.
 
+### 2026-12-25 04:31 UTC — Wazuh Manager/Agent diagnostics
+
+- Owner supplied interactive-sudo, read-only Manager status and logs: required Manager daemons are active, the systemd warning/error journal is empty, and authd rejects repeated enrollment for existing Agent 001 as duplicate IP while keeping the registration because forced replacement is disabled.
+- Elevated Windows diagnostics show WazuhSvc Running but Agent disconnected; XML/FIM scope and earlier HMAC identity checks pass. Agent logs show repeated duplicate-IP enrollment and TCP/1514 timeouts. Manager TCP/1514 accept backlog remains full (`129/128`).
+- Diagnosis remains incomplete because the output does not show why `wazuh-remoted` is not draining the TCP backlog. No service restart, Agent removal/re-enrollment, key change, force setting, firewall/network change, production DB/source/cursor write, or new FIM event occurred. M07–M14 remains NOT READY.
+
 ### 2026-12-24 16:43 UTC — Manager Agent conflict and diagnostic output
 
 - Owner's pinned-SSH read-only inventory resolved the duplicate-IP diagnosis: only the local Manager and one disconnected Windows Agent are listed; the Manager explicitly retains the existing Windows registration because forced replacement is disabled. No force change, key operation or registration removal occurred.
@@ -824,3 +994,93 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 
 - Owner chạy lại helper đã sửa; `KEY_MATCH=PASS` xác nhận Windows Agent 001/name/key khớp với Manager record. Không cần đổi key hoặc enrollment.
 - Wazuh API vẫn báo Agent disconnected; host TCP/1514 thất bại, TCP/1515 kết nối được. Tiếp tục chẩn đoán chỉ đọc trạng thái `wazuh-remoted`, socket, UFW và log bằng sudo; chưa restart hoặc sửa cấu hình.
+### 2026-12-25 09:13 UTC — Collector generation-gap fail-closed fix
+
+- Corrected Collector rotation handling so a source-generation gap cannot ingest new-file history or advance the prior cursor; persisted gaps short-circuit before source reads, and batch persistence rejects gap input.
+- Added isolated PostgreSQL regressions for changed generation, existing gap, and direct persistence bypass. Targeted run: 18 passed, 22 deselected; Ruff and git diff --check passed.
+- Documented the unintended prior import of 7,989 authentic records (8,336 total production alerts at snapshot); preserved production rows and the Wazuh source. The guarded cursor apply remains blocked on its non-empty-data sentinel. No event, policy, migration, VM, Wazuh service, or network action occurred.
+- Isolated UAT remains at /login during this browser check; no new authenticated assertion. M07–M14 is NOT READY; no M15 or merge.
+### 2026-12-25 09:25 UTC — guarded Collector pause and recovery preflight
+
+- Paused the production Collector through the target-guarded helper; API health remained 200.
+- Added a distinct, read-only source-gap rebaseline preflight with exact production, checkpoint, no-pending-line and stable-EOF checks. A separate apply path changes checkpoint metadata only and preserves alerts/quarantine rows.
+- Dry-run preserved 8,336 alert and 2 quarantine rows; latest EOF was 7,512,427. No apply, database row cleanup, event, policy, migration, VM or network change occurred. Fresh verified backup and owner approval remain required.
+- Final verification: all 43 M07 PostgreSQL integration tests passed (one pre-existing Starlette/httpx deprecation warning); Ruff, Mypy and diff check passed.
+
+
+### 2026-12-25 09:37 UTC — live state revalidation
+
+- Verified the isolated UAT database target/revision with separate runtime and migration roles and observed the authenticated UAT Dashboard render.
+- CA-verified Wazuh Manager API reports the Windows Agent active. No Manager/Agent configuration or service was changed.
+- Re-ran the read-only gap-rebaseline preflight: 8,336 alerts and 2 quarantine rows preserved; READY at EOF 7,540,972 with `apply=false`. Production Collector remains disabled.
+- Created a Git-ignored production backup and verified its custom-format archive list (387 entries) and SHA-256. Cursor apply, new event, incident policy, VM action and Git publish remain pending their respective owner gates.
+
+## 2026-12-25 09:49 UTC — UAT notification check and Narrator boundary
+
+- Xác minh bằng browser UAT rằng Notification Center mở/đóng được, live updates connected và một notification thử nghiệm còn unread; không ghi thay đổi notification.
+- Ghi chính xác Narrator speech là NOT RUN: không có cửa sổ targetable và automation dừng trước khi gửi phím tới Chrome ngoài UAT.
+- Collector production vẫn tắt; cursor checkpoint chưa apply; chưa tạo event mới hoặc đổi VM state. M07–M14 vẫn NOT READY, không merge và không mở M15.
+
+## 2026-12-25 09:49 UTC — xác minh yêu cầu Wazuh 4.14
+
+- Đối chiếu hướng dẫn chính thức Wazuh 4.14: Ubuntu 24.04 được hỗ trợ; Manager tối thiểu 2 GB RAM/2 core và cần 20 GB trống trên volume `/var/ossec` trước first start. Guest 2 vCPU/3.8 GiB và root LV 55 GiB đáp ứng baseline đã xác minh.
+- Ghi nhận 4.14.12 được phát hành 21/12/2026, sau Manager/Agent 4.14.11-1 đang chạy. Không nâng cấp; release notes công khai không cung cấp ngày hết hỗ trợ cho từng patch.
+- Không thay đổi Wazuh, database, VM, Collector hay network.
+
+## 2026-12-25 11:14 UTC — xác minh cuối phiên Wazuh/UAT
+
+- Ghi nhận production revision `20261221_03`, trạng thái dữ liệu tổng hợp, Agent 001 active và Collector cursor healthy tại EOF; production và UAT UI/API trả HTTP 200.
+- Ghi nhận guest Ubuntu/Wazuh và topology: host-only inbound có bằng chứng UFW; NAT outbound vẫn là khoảng trống isolation. Không đổi network/firewall.
+- Bổ sung UAT responsive 390px và keyboard Escape/focus restoration cho Notifications; không đổi unread state.
+- Narrator speech và app-mediated live VM lifecycle vẫn chưa nghiệm thu; giữ trạng thái M07–M14 NOT READY.
+- Không chạy migration, không thay đổi package/Wazuh/DB/cursor/policy, không bật/tắt hoặc đổi trạng thái VM.
+
+## 2026-12-25 11:23 UTC — xác minh Agent và cursor chỉ đọc
+
+- Preflight read-only xác nhận production `cyberlab/public`, cursor healthy/no-gap ở EOF `8,161,940`, 8.979 alerts, 1 incident, 1 notification; không có bytes sau cursor.
+- CA-verified Manager API trả Agent 001 active; pinned SSH xác nhận Manager 4.14.11-1 và alert SFTP mount read-only.
+- Không tạo marker/policy, không migrate hoặc thay đổi database, Wazuh, network hay VM. Alert tăng thêm chưa được phân loại là FIM.
+- Ghi lại headroom của host: 15,19 GiB RAM nhìn thấy, 2,71 GiB trống, CPU load 43%, D: còn 111,04 GiB. Không khởi động thêm VM Wazuh 5.0 vì thiếu RAM trống theo mức tối thiểu 8 GB.
+- Read-only follow-up xác nhận Collector production tự bắt kịp hai source records và cursor về EOF; 12 alert mới nhất là Manager status, không có `syscheck`. Không tạo FIM event/policy mới.
+## 2026-12-25 17:34 UTC — cập nhật bằng chứng Manager và UAT
+
+- Ghi nhận ảnh owner gửi: Manager active sau restart; 1514 nghe trên host-only; UFW deny inbound mặc định và giới hạn 22/55000/1514/1515 theo host-only trên ens193. Không sửa firewall/listener.
+- Ghi nhận Dashboard UAT hiện thấy 5 VM và 5 asset đã link trong `cyberlab_test`; không coi là inventory production.
+- Narrator, lifecycle qua ứng dụng theo VM/action cụ thể và owner acceptance vẫn mở; M07–M14 chưa READY, M15 chưa mở.
+## 2026-12-25 17:38 UTC — xác minh guest và Agent
+
+- SSH pin, Ubuntu 24.04.5, volume 54 GiB với 43 GiB trống, Manager active/zero restarts và Agent 001 active đã được kiểm tra chỉ đọc; alerts mount là `ro`.
+- 1514/55000 bind host-only; 1515/22 bind wildcard nhưng UFW screenshot xác nhận ingress giới hạn host-only. Route mặc định vẫn NAT và outbound allow, nên chưa xác nhận cô lập egress.
+- Không thay đổi DB, service, mạng hoặc VM. Narrator, lifecycle action cụ thể và owner acceptance còn mở.
+- Điều kiện goal hiện hành cho guest start là 3 mẫu host liên tiếp ≥4 GiB trống; Dashboard chỉ cho một reading khoảng 2.6 GB nên chưa đạt, không khởi động guest.
+## 2026-12-25 17:43 UTC — rà soát version Wazuh
+
+- Official docs list 4.14.12 after installed 4.14.11; 5.0.0 requires Indexer-backed new deployment and Manager minimum 8 GB/4 cores. Không nâng cấp/cài thêm.
+- Wazuh 4.14.12 changes authd default cipher, but existing configuration persists. Current `<ciphers>` requires sudo read and remains NOT VERIFIED; no config change.
+
+## 2026-12-25 17:49 UTC — Browser UAT attempt interrupted
+
+- UAT UI/API listeners are bound to loopback (`5177`/`8014`); UI root and health returned HTTP 200. A separate read-only guard verified the configured test target `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, loopback server and non-superuser migration role. No UAT page was loaded.
+- Computer Use was stopped by physical Escape while preparing an isolated UAT tab, before the UAT URL loaded. No login, form submission, application action, or new UAT assertion occurred. Existing dated PASS evidence remains unchanged.
+- Narrator speech, owner-selected app-mediated VM lifecycle, and owner acceptance remain open; M15 remains unopened.
+
+## 2026-12-25 17:56 UTC — host lifecycle gate
+
+- Read-only samples show 1.26/1.21/1.18 GiB RAM available, 42/50/68% CPU and 110.9 GiB free on D:. VMware has only the already-running Wazuh guest; VirtualBox has no running guests.
+- The 4 GiB × 3 guest-start gate is not met. No VM action was issued; lifecycle UAT remains open.
+
+## 2026-12-25 18:00 UTC — production Wazuh refresh
+
+- Read-only checks confirm DB revision `20261221_03`, production health 200, Agent 001 active, and cursor healthy/no-gap at EOF with no new source bytes. No production write/event or VM action.
+
+## 2026-12-25 18:04 UTC — app/resource gate recheck
+
+- Production and isolated UAT UI/API endpoints returned HTTP 200 on loopback. Three host samples showed 0.88/1.02/1.02 GiB available; the ≥4 GiB VM-start gate remains unmet. VMware lists only the already-running Wazuh guest; VirtualBox has no running VM. No VM action was issued.
+
+## 2026-12-25 18:10 UTC — owner Narrator observation
+
+- Owner reports Narrator spoke a label and Escape returned focus to Notifications on UAT. Exact spoken strings remain unverified; no application or production state changed.
+
+## 2026-12-25 18:12 UTC — Wazuh cipher access check
+
+- Pinned non-sudo guest read of the Manager `<ciphers>` setting was denied by file ACL; no Wazuh file or permission was changed. Interactive sudo remains necessary to verify the value.

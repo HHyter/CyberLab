@@ -1,5 +1,145 @@
 # Kết quả tích hợp hạ tầng live
 
+## Owner-provided UFW and post-restart recheck — 2026-12-25 11:01 UTC
+
+- **PASS — Manager/firewall evidence:** ảnh console owner gửi sau lần restart hiển thị `wazuh-manager` active và listener TCP/1514 trên địa chỉ host-only của guest với hàng đợi `0/128`. UFW đang active, mặc định deny inbound, allow outbound, không forward. Bốn luật inbound được liệt kê chỉ cho nguồn host-only Windows vào guest trên `ens193`, TCP/22, 55000, 1514 và 1515.
+- **PASS — production data-plane recheck:** truy vấn chỉ đọc xác nhận `cyberlab/public`, role `cyberlab_app`, loopback. Alembic head gần nhất đã xác minh là `20261221_03`; không chạy migration. Wazuh Agent 001 (`cyberlab-windows-host`) active, version 4.14.11, keepalive `2026-12-25T11:01:00Z`. Cursor `healthy`, `gap=false`, lịch sử ban đầu đã bỏ qua, offset khớp EOF `8,142,684`, pending `0`; lần đọc source tại offset không có byte mới.
+- **PASS — app liveness:** production UI/API và isolated UAT UI/API trả HTTP 200; UAT vẫn dùng `cyberlab_test`. DB hiện có 8,958 alert, 1 incident, 1 notification và 0 policy bật. Con số alert tăng 9 so với quiet-window snapshot 10:52; do đó snapshot mới này không được mô tả là quiet. Chẩn đoán hiện tại không ghi DB hoặc đổi policy.
+- **PARTIAL — egress isolation:** UFW cho phép outbound và guest vẫn có default route qua VMware NAT. Inbound host-only đã được xác nhận, nhưng không chứng minh full egress isolation. Không đổi firewall, route, listener hoặc VM configuration.
+- **Còn mở:** Narrator speech thực tế; một thao tác lifecycle qua ứng dụng cho VM và action cụ thể do owner chọn; owner acceptance. Theo chỉ đạo mới nhất của owner, không dùng phép đo RAM làm gate. Chưa gửi lifecycle job, không cài/nâng Wazuh, không migrate DB, không mở M15. M07–M14 vẫn **NOT READY**.
+
+## Production DB/Collector quiet-window recheck — 2026-12-25 10:52 UTC
+
+- **PASS — target and migration history:** a read-only runtime query confirms `cyberlab/public`, role `cyberlab_app`, loopback; `db_migrate --target app --verify-head` confirms supported head `20261221_03`. No migration was run.
+- **PASS — Agent and cursor:** Windows Agent `001` is `active`; checkpoint is `healthy`, no gap, history-skipped, offset equals observed size `8,134,494`, pending bytes `0`.
+- **PASS — quiet-window observation:** production alert count `8,949` and latest ingest timestamp remained unchanged across two read-only PostgreSQL snapshots 35 seconds apart. No new alert row appeared during that interval.
+- The verification commands were read-only; no manual source request, migration, policy change, VM action, or network/firewall change was initiated. The Collector remained enabled under its existing configuration. Existing Narrator, owner-selected lifecycle, current UFW-rule inspection, full egress-isolation and owner-acceptance gates remain open.
+
+## Guest/network read-only recheck — 2026-12-25 10:47 UTC
+
+- **PASS — SSH identity and guest facts:** connected with pinned `known_hosts`/`HostKeyAlias`; the ED25519 host-key fingerprint matched the previously reviewed identity. Guest reports Ubuntu Server 24.04.5 LTS amd64, 2 vCPU, 3.8 GiB RAM, 55 GiB root LV and 43 GiB available on `/var/ossec`; `wazuh-manager` is active.
+- **PASS — current listener/inbound probes:** Manager 1514 and API gateway 55000 bind to the host-only interface; enrollment 1515 and SSH 22 bind wildcard. Windows host-only TCP probes to 22/1514/1515/55000 all succeeded; the same probes against the guest VMware NAT address all failed. Alert-source bind mount is active and `ro`.
+- **PARTIAL / NOT VERIFIED — firewall and isolation:** readable UFW defaults are input `DROP`, output `ACCEPT`, forward `DROP`. Exact live UFW rules and active status were not readable without interactive sudo (`sudo -n` returned “a password is required”). Guest default route still uses VMware NAT, so full outbound isolation is not established. No firewall, route, or VM configuration was changed.
+- **BLOCKED — another guest start:** host has 2.54 GiB available in the latest one-shot preflight, below the active goal's stable ≥4 GiB start gate. No VM job or power action was submitted.
+
+## Genuine production FIM chain và Collector session reuse — 2026-12-25 10:32 UTC
+
+- **PASS — apply đã phê duyệt:** trước apply, backup custom-format `logs/backups/cyberlab_pre_wazuh_gap_rebaseline_20261225T093729Z.dump` đã được kiểm tra (387 TOC entries, 1,000,855 bytes, SHA-256 `d9a02df60aa931470d9f1ca19e05f82dab24c15da418afc0d0291ab0c438eea0`). Cursor tool kiểm tra exact `cyberlab/public`, sentinel/gap state, source generation/EOF, advisory lock và dữ liệu hiện có. Apply chỉ cập nhật checkpoint; số alert/quarantine tồn tại lúc apply (`8,336`/`2`) được giữ nguyên, không import hoặc xoá source/data.
+- **PASS — cursor and Agent:** read-only follow-up thấy `cyberlab/public`, `cyberlab_app`, loopback, Alembic `20261221_03`; checkpoint healthy/no-gap, history skipped, offset/observed size `8,125,234`, pending `0`; Wazuh API báo Windows Agent `cyberlab-windows-host` active. Backend `127.0.0.1:8000/api/v1/health` trả `ok`.
+- **PASS — real FIM downstream persisted:** genuine syscheck alert `8521` (rule 554, level 5, `added`, Windows Agent) được incident `1` liên kết, có notification match và audit `security.incident.auto_create` success. Policy acceptance tạm `id=1` được disable sau event; hiện không có enabled policy. Marker vô hại được giữ lại để tránh tạo alert xóa.
+- **FIX/PASS — SSH/PAM telemetry rate:** Collector trước đây mở một SSH/SFTP session mới mỗi vòng poll; worker nay reuse một session SFTP read-only có `RejectPolicy` + known-host pin. Transport failure đóng session và retry ở lượt sau; settings change, source gap, shutdown đều cleanup. Sau guarded `-Disable`/`-Enable` backend restarts, target/health guard pass. Two read-only snapshots 35 giây cách nhau đều ghi 8,939 alert; snapshot sau không có record trong cửa sổ 45 giây. Không có lệnh SSH/SFTP mới được gửi trong khoảng so sánh.
+- **Verification:** `pytest tests/test_wazuh_parser.py -q` 37 passed; `pytest tests/test_m07_security_postgres.py -q` 43 passed trong isolated `cyberlab_test`; Ruff and Mypy on changed Wazuh/Collector/test modules PASS. Một deprecation warning hiện hữu từ Starlette/httpx.
+- **PASS — authenticated production browser/export:** Dashboard has 8,939 alerts/1 incident; filtering Alert ID shows #8521; detail confirms medium/rule554/Windows Agent/“File added”; Incident #1 links Alert #8521; Notification Center shows the matching unread Medium message; Audit shows `security.incident.auto_create` success with structured `alert id=8521`. Medium CSV downloaded locally: 39 rows, one row `id=8521`, 5,763 bytes, SHA-256 `816513DDAF302D4ABC10BA0D37630037B0EE1C7132129031E15CA48C7C84BCA8`; database confirms one successful `report.export` audit. Notification was not marked read.
+- **Still open:** actual Narrator speech, app-mediated lifecycle for a VM/action selected by the owner and owner acceptance. UAT `5177` remains isolated test. M07–M14 remains **NOT READY**. No migration, Wazuh install/upgrade, network/firewall or VM power change.
+
+## Provider sync and production asset link — 2026-12-25 08:47 UTC
+
+- **PASS — stale runtime configuration resolved:** the tracked production backend had started before the ignored `CYBERLAB_VMX_ROOTS` setting included the CyberLab-Wazuh directory. Restarted only the tracked API/frontend with `scripts\stop.ps1` and `scripts\start.ps1`; backend health returned `ok` and the frontend returned HTTP 200. This did not restart or operate a VM.
+- **PASS — live discovery and sync:** authenticated API discovery is complete with four VMware records and one VirtualBox record. The Admin refreshed `/vms`; the UI then displayed five persisted VM records: CyberLab-Wazuh running, three VMware lab VMs stopped, and Kali suspended.
+- **PASS — asset creation/link:** the Admin used the visible **Create asset** flow for the unlinked CyberLab-Wazuh row. The asset detail page at `/assets/5` confirms it links to the observed VMware VM in `running` state. No guest hostname or IP was inferred; both remain unknown. The app selected type `server` and criticality `unknown`.
+- **PASS — read-only post-check:** target is `cyberlab/public`, runtime `cyberlab_app`, server `127.0.0.1`; counts are 5 VM rows, 5 assets, and 5 one-to-one VM-asset links. Audit confirms successful `inventory.sync`, `assets.create_from_vm` for asset 5, and `inventory.vm_asset.link` for VM 5.
+- No VM lifecycle command or migration was run. The pre-restart read-only job guard showed no queued/running job and one existing `uncertain` job; the uncertain record was not retried or changed. No Wazuh configuration or network setting was changed. The backend restarted with its existing local settings; this VM check did not revalidate background Collector activity or cursor state.
+- This resolves the production 4/5 inventory/asset-link gap only. M07–M14 remains **NOT READY** while the event-specific Wazuh downstream chain, production CSV local save, actual Narrator speech, owner-selected app-mediated lifecycle and owner acceptance remain incomplete. M03–M06 remain accepted; M15 is unopened.
+
+## Read-only provider and production inventory comparison — 2026-12-25 08:31 UTC
+
+- **PASS — provider discovery:** the live VMware adapter reports complete inventory with four records, including running `CyberLab-Wazuh` and three stopped VMware VMs. The VirtualBox adapter reports one complete record, Kali suspended. Total discovered VMs: five. No lifecycle CLI was called.
+- **PASS — production DB target/read-only:** the guard confirms `cyberlab/public`, runtime `cyberlab_app` and loopback. Production still contains four non-archived VM records, all four linked to assets.
+- **GAP — fifth VM not synchronized:** the provider-observed `CyberLab-Wazuh` record is absent from production `virtual_machines`, so no fifth VM-to-asset association exists yet. This pass did not run `/api/v1/inventory/sync`, create an asset, or write production data. The next route is an Admin-authenticated provider sync followed by asset creation/link through the normal API/audit path.
+- Wazuh agent rows are separate from VM/asset associations; both agent records remain unlinked. No ambiguous agent-to-asset mapping was inferred.
+
+## Revalidation — persisted Wazuh FIM and cursor guard — 2026-12-25 08:23 UTC
+
+- **PASS — production/read-only target:** `cyberlab/public`, runtime `cyberlab_app`, loopback. The guarded snapshot contains 6,401 alerts, 0 incidents, 0 notifications and 0 enabled policies. Backend health is `ok`; frontend root returns HTTP 200. Manager API reports two active agents; Windows Agent 001 last seen `2026-12-25T08:17:14Z`.
+- **PASS — genuine FIM alerts persisted:** read-only PostgreSQL checks confirm alert IDs 145 and 146 belong to `cyberlab-windows-host`, carry Wazuh syscheck evidence, and match the approved benign marker. They are rule 554/level 5 and rule 550/level 7 at `2026-12-24T09:23:34.963Z` and `09:23:35.004Z`. This is evidence of upstream alert persistence only.
+- **BLOCKED — cursor integrity remains visible:** checkpoint generation matches the bounded source read, but persisted status is `gap`, `gap_detected=true`, and `initial_history_skipped=true`; offset/observed size is 5,675,906. Source currently has 2,819 bytes after that offset, comprising three complete valid JSON records with no malformed or partial tail. Read-only `wazuh_cursor.py --skip-existing-history` returned `BLOCKED reason=source_or_state_guard_failed` because the database no longer has the empty checkpoint/alert sentinel required for baseline initialization. No `--apply`, cursor reset, source alteration, history import, or Collector control was performed.
+- The ignored local environment flag is `CYBERLAB_SECURITY_COLLECTOR_ENABLED=true`; this setting alone is not reported as proof of worker state. Current DB/source snapshots are recorded above without exposing credentials or alert payloads.
+- **NOT RUN / still open:** event-specific incident/notification/audit and CSV UI proof, local CSV save, actual Narrator speech, app-mediated lifecycle for an owner-selected VM/action, and owner acceptance. No production policy or new marker was created in this checkpoint. M07–M14 remains **NOT READY**; M03–M06 stay accepted and M15 is unopened.
+
+## Production VM-to-asset links — 2026-12-25 08:10 UTC
+
+- **PASS — target guard:** the pre-write check confirmed `cyberlab/public`, runtime role `cyberlab_app`, loopback, 4 active VMs, 0 active assets and 0 links.
+- **PASS — real application workflow:** authenticated as Admin and used the RBAC/CSRF-protected create-and-link API for the four existing production inventory records (CentOS 8 64-bit, Metasploitable2-Linux, Ubuntu 64-bit, Kali VirtualBox). Names came from observed inventory; type is `other`, criticality is `unknown`, and unverified hostname/IP fields remain null.
+- **PASS — verification:** the API and a read-only database query confirm 4 assets/4 one-to-one links. Audit contains four successful `assets.create_from_vm` and four `inventory.vm_asset.link` events by Admin. The session was logged out. No VM power, provider sync, migration, Wazuh, cursor, policy or network operation occurred.
+- CyberLab-Wazuh was not a production inventory record and was left untouched. Existing five UAT links remain in isolated `cyberlab_test`.
+- M07–M14 remains **NOT READY**: event-specific production incident/notification/CSV, local CSV save, actual Narrator speech, owner-selected app-mediated lifecycle and owner acceptance remain open.
+
+## Production source recheck — 2026-12-25 08:01 UTC
+
+- Read-only preflight guarded `cyberlab/public` as `cyberlab_app` on loopback. Counts: 5,411 alerts, 0 incidents, 0 notifications, 0 enabled policies.
+- Cursor generation matches the read, with offset/observed size `4,745,952`, persistent `gap=true`, `initial_history_skipped=true`, and 0 pending line bytes. The bounded read returned 2,813 bytes with 3 complete valid JSON records and no invalid or partial lines. Raw payloads were not printed.
+- No cursor apply, Collector control, production write, migration, policy change, FIM marker or Wazuh/VM/network change occurred. The prior one-event/policy authorization was already used; a new event-specific run requires a fresh scoped approval.
+- Computer Use app/window inventory did not expose Narrator; spoken output remains **NOT RUN**. M07–M14 remains **NOT READY**.
+
+## Browser UAT follow-up — 2026-12-25 07:51 UTC
+
+- **PASS — VM asset association:** guarded UAT UI shows all five provider-observed VM records linked to one asset each. The link writes were completed in the earlier `07:32 UTC` UAT checkpoint; this follow-up made no additional asset or production DB writes.
+- **FIX/PASS — keyboard focus:** `LifecycleControls` passes the original Start trigger into the shared dialog because the trigger becomes disabled while the dialog is open. Browser UAT confirmed Escape and Cancel both close the dialog and restore focus to Start. `Queue Start` was not activated and no VM lifecycle job/power change occurred.
+- **Regression:** frontend test suite 62/62 PASS; ESLint, `tsc --noEmit`, and Vite production build PASS.
+- **Still open:** production Wazuh event chain while preserving the recorded cursor gap, local production CSV file-save proof, actual Narrator speech, app-mediated lifecycle for an owner-selected VM/action, and owner acceptance. M07–M14 remains **NOT READY**; M03–M06 remain accepted; M15 is unopened.
+
+## UAT asset links — 2026-12-25 07:32 UTC
+
+- Owner requested linking assets while the isolated UAT VM page was open. Before submission, read-only target guards verified `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, loopback, distinct non-superuser runtime/migration roles. No production URL or credential was used in the UI.
+- Through the UAT application, created one asset from each of the five discovered VM records and confirmed the detail page showed its linked VM. Only observed VM names were used; hostname/IP were left blank; asset type is `other`, criticality is `unknown`.
+- Post-action read-only verification confirms 5 assets, 5 VM links, and five successful audit entries each for `assets.create_from_vm` and `inventory.vm_asset.link`. This is UAT acceptance evidence only; production `cyberlab` remains unchanged. No source tests were rerun because only isolated UAT records and documentation changed.
+
+## Revalidation — 2026-12-25 07:22 UTC
+
+- **PASS — Wazuh transport:** owner-run read-only snapshot shows `wazuh-manager` active, `wazuh-remoted` at 27 threads with `NRestarts=0`, TCP/1514 queue `0/128`, and one established host-only connection from the Windows endpoint. CA-verified API reports Agent 001 active with a heartbeat at `2026-12-25T07:18:52Z`. This supersedes the earlier disconnected/full-queue snapshot as current state; it does not explain the historical saturation. No service, enrollment, key, firewall or network change occurred.
+- **PASS — production target and bounded source read:** read-only SQL target is `cyberlab/public`, runtime `cyberlab_app`, loopback. Cursor offset and observed size match at `3,125,122`, source generation matches, and `initial_history_skipped=true`; the persistent status remains `gap` / `gap_detected=true`. SFTP returned 2,819 bytes after the offset, containing three valid complete records, all level 3 from the Manager-local agent, rule IDs `5715`, `5501`, `5502`, with zero `syscheck` records. The current SFTP read itself reports no newly observed gap. No raw alert payload was printed.
+- **Guard decision:** no `wazuh_cursor.py --apply` was run. The checkpoint is no longer an empty/missing-source sentinel and production alert data already exists, so its one-time initializer is not eligible; the persisted gap must remain visible. No history was imported, source file altered, or cursor changed. No Collector start/stop command was issued during this check.
+- **PASS — UAT inventory view:** the existing `http://127.0.0.1:5177/vms` page displayed three stopped VMware entries with Start, `CyberLab-Wazuh` running, and Kali suspended with Resume. All five are shown unlinked. This verifies current observation/action availability only; no lifecycle action was clicked and the view is isolated UAT, not proof that a real job was executed.
+- **Still open:** a new genuine Windows FIM event and event-specific production Dashboard/Notification/Incident/Audit/CSV chain; a locally saved production CSV; actual Narrator speech; an app-mediated lifecycle action for an owner-selected VM; and owner acceptance. Do not enable the global threshold policy or skip/clear the cursor gap. M07–M14 is **NOT READY**; M03–M06 remain **ACCEPTED**; M15 is unopened.
+
+## Revalidation — 2026-12-25 07:10 UTC
+
+- **PASS — provider discovery chỉ đọc:** cấu hình local-only VMX roots đã được làm mới; smoke ghi nhận VMware inventory complete gồm `CyberLab-Wazuh` running và 3 VMware stopped, VirtualBox inventory complete với Kali suspended. Không gọi lifecycle command.
+- **PASS — current-source UAT:** sau DB/schema guard, restart chỉ API UAT `8014` trên `cyberlab_test/m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`; Collector/job worker tắt. UI `5177/vms` refresh hiển thị trạng thái và Start/Resume đúng cho các VM unlinked. Chỉ UAT provider observation/audit thay đổi.
+- **FIX/PASS — socket transaction:** notification WebSocket trước đây giữ read transaction trong thời gian chờ; đã rollback transaction sau mỗi lần xác thực. PostgreSQL WebSocket test 2/2 PASS; hypervisor regression 43/43 PASS; sau restart không còn kết nối UAT idle-in-transaction.
+- **NOT RUN / OPEN:** không gửi Start/Resume/Shutdown/Suspend trên VM thật. Production FIM event và event-specific Dashboard/Notification/Incident/Audit/CSV vẫn cần gate riêng; Narrator speech và local CSV save còn mở. Owner chưa nghiệm thu M07–M14.
+- Production database/cursor/policy và production API không bị thay đổi trong lần này; M03–M06 vẫn ACCEPTED, M15 chưa mở.
+
+## Revalidation — 2026-12-25 06:52 UTC
+
+- **PASS — Agent/Manager:** CA-verified Manager API reports Agent 001 active on Wazuh 4.14.11, last keepalive `2026-12-25T06:52:29Z`. Owner-provided read-only guest output reports `wazuh-manager` active, `NRestarts=0`, 27 `wazuh-remoted` threads, TCP/1514 accept queue `0/128`, and one established host-only TCP connection. This supersedes earlier transport snapshots only; it does not explain the prior queue saturation.
+- **PASS — target/schema and reachability:** production guard verifies `cyberlab/public`, runtime `cyberlab_app`, loopback; migration-role `db_migrate --verify-head` confirms `20261221_03`. Production and isolated UAT API/UI endpoints all return HTTP 200.
+- **PASS with integrity warning — production ingestion:** read-only snapshot reports 2,450 alerts, 0 incidents, 0 notifications, and 0 enabled policies. Cursor offset is `1,964,105`; current source size observed by the bounded SFTP read is `1,968,994`. Source generation matches, but stored cursor state remains `gap=true` and history-skipped. Five complete JSON records after the cursor parsed successfully; 0 quarantined, 0 pending, and 0 records from Windows Agent 001 or FIM. No raw payload was printed.
+- **PASS — isolated Browser UAT observation:** the already-authenticated UAT Audit page on `127.0.0.1:5177` rendered 85 records. No form or write control was used; UAT data is not production evidence.
+- **NOT RUN / OPEN:** no new genuine Windows FIM event; no event-specific production Dashboard/Notification/Incident/Audit/CSV path or local CSV save. Policy remains disabled because the schema supports only global minimum-rule-level matching. Actual Narrator speech and app-mediated lifecycle for an exact selected VM/action remain NOT RUN. M07–M14 is still **NOT READY**.
+- `db_migrate --verify-head` passed with the migration role. An auxiliary read-only query for `alembic_version` through `cyberlab_app` was denied as intended by least privilege; no write occurred. No application migration, event, policy, cursor, service, network or VM power change was made. Source tests were not rerun because source code did not change.
+
+## Read-only recheck — 2026-12-25 06:34 UTC
+
+- Wazuh API trả Agent 001 `cyberlab-windows-host` active, version 4.14.11, last keepalive `2026-12-25T06:33:47Z`. Owner-provided Manager snapshot: unit active, `NRestarts=0`, `wazuh-remoted` 27 threads, TCP/1514 queue `0/128`, một kết nối host-only established. Không có operational mutation trong lượt này.
+- Read-only production guard xác nhận `cyberlab/public`, runtime `cyberlab_app`, `127.0.0.1`; migration role xác nhận revision `20261221_03`. Production API/UI và isolated UAT API/UI đều HTTP 200.
+- Snapshot production: 1,613 alert, 0 incident, 0 notification, 0 enabled policy. Cursor đang theo generation `sftp-v3:first-line-sha256:705250d20c0cefb68bae7bff3fcf1895866d1d5e329e6f24d0cc1b57071d98c0`, offset/observed `1,178,500`, status `gap`, `gap_detected=true`, `initial_history_skipped=true`, pending 0. SFTP sample cùng generation đọc 2,813 byte gồm 3 JSON record hợp lệ, 0 invalid; source-level read báo `gap=false`. Cờ gap đã lưu vẫn được giữ nguyên.
+- Tám alert mới nhất đã lưu và ba record nguồn trong sample chỉ thuộc local Manager (`5501/5502/5715`, level 3); không có syscheck. Đây không phải bằng chứng FIM từ Windows Agent. Không có incident/notification mới vì hiện 0 policy bật.
+- Trang Audit UAT reload thành công, hiển thị 85 record; Dashboard UAT hiển thị dữ liệu cách ly. Không có thao tác ghi trên production hay UAT trong browser.
+- **NOT RUN:** genuine post-cursor Windows FIM event và event-specific production Dashboard/Notification/Incident/Audit/CSV; Narrator speech (CUA audio capture yêu cầu model hỗ trợ audio input); app-mediated VM lifecycle. M07–M14 vẫn **NOT READY**.
+
+## Collector đã bắt kịp source hiện tại — 2026-12-25 06:11 UTC
+
+- **PASS — runtime restart có guard:** xác minh PID/start-time đúng của production backend/frontend rồi restart cặp loopback. Runtime-only override bật Collector; VM-job, inventory-sync và metrics workers vẫn tắt. Database/least-privilege guard, API health, OpenAPI và UI root đều PASS. UAT 8014/5177 không bị dừng.
+- **PASS — Agent/source live:** Manager API báo Agent 001 `active`, lần cuối thấy lúc `2026-12-25T06:07:36Z`. Cursor thật tiến trong generation hiện tại và vẫn `gap=true`; số đọc chỉ đọc mới nhất là 625 cảnh báo, 0 incident, 0 notification, 0 policy bật. Snapshot source 263.466 byte / cursor 259.370 có bốn JSON alert hoàn chỉnh và 209 byte dở dang sau cursor.
+- Metadata-only tail classification ghi nhận rule IDs `5501`, `5502`, `5715`, level 3; không có field/group `syscheck` trong mẫu đó. Không tạo FIM marker hoặc policy. Không xóa, reset hay rebase cursor.
+- **NOT RUN — chuỗi trình duyệt có xác thực:** tab production chuyển tới `/login`; chưa có phiên Admin và không nhập credential. Dashboard/Notification/Incident/Audit/CSV live, lưu CSV cục bộ, Narrator và lifecycle qua ứng dụng chưa được nghiệm thu. M07–M14 **NOT READY**.
+- **Ghi chú bằng chứng:** `.env` vốn đã có cờ Collector `true`; lần restart truyền rõ `true` cho Collector và `false`/rỗng cho worker khác. DB/cursor tiến sau restart; không dùng dữ liệu fixture.
+
+## Đính chính cursor và dữ liệu production — 2026-12-25 06:01 UTC
+
+- **PASS — guard DB chỉ đọc:** `cyberlab/public`, role `cyberlab_app`, loopback. Số liệu: 394 cảnh báo, 0 incident, 0 notification, 0 policy bật. Số cảnh báo tăng 47 so với checkpoint 05:41.
+- **PASS — snapshot source/cursor chỉ đọc:** source generation hiện tại khớp cursor, offset byte 43.560, trạng thái vẫn `gap=true` / `source_status=gap`. Source 47.130 byte; còn 3.570 byte, phân tích được thành bốn JSON hoàn chỉnh, không có đuôi dở dang. Không in raw payload và lần kiểm tra này không phân loại bản ghi là FIM.
+- **Đính chính:** `backend/.env` hiện đặt `CYBERLAB_SECURITY_COLLECTOR_ENABLED=true`. Chưa xác định môi trường hiệu lực của backend đang chạy hoặc tiến trình/hành động đã đẩy cursor và thêm hàng. Vì vậy nhận định trước đó rằng Collector đang tắt không còn đáng tin cho runtime hiện tại. Các lệnh chỉ đọc trong lần tiếp tục này không ghi production/cursor; không dừng hoặc restart service.
+- Source/cursor production không còn ở EOF của generation cũ đã ghi trước đó; không rebase/reset. Incident/notification, Dashboard/Audit/CSV theo sự kiện, lưu CSV cục bộ, Narrator và VM lifecycle qua ứng dụng chưa xác minh. M07–M14 **NOT READY**.
+
+## Wazuh transport và source-generation regression — 2026-12-25 05:52 UTC
+
+- **PASS — read-only guest snapshot:** `wazuh-manager` active, `NRestarts=0`; `wazuh-remoted` has 27 threads and about 16.4 MiB RSS. TCP/1514 showed `Recv-Q=0`, `Send-Q=128`, and one established host-only session. This confirms the earlier full queue is no longer present in this snapshot; it does not identify why it filled previously. No service, firewall or network setting was changed.
+- **PASS — isolated regressions:** parser/SFTP suite **36/36**; PostgreSQL Collector tests **2/2** in `cyberlab_test` disposable schemas; targeted Ruff **PASS**. One existing Starlette/httpx deprecation warning was emitted by the PostgreSQL test.
+- The new tests verify that a missing previous SFTP generation starts the current source at offset zero with a visible gap, and that batch persistence keeps `source_status=gap`, `error_code=source_gap`, and `gap_detected=true` after ingesting a low-level fixture alert.
+- **BLOCKED — production ingestion:** the real source generation still differs from the production cursor generation. Collector remains disabled. No cursor apply, real alert ingestion, FIM marker, policy mutation, production write, or VM operation occurred. M07–M14 remains **NOT READY**.
+
 ## Tóm tắt trạng thái mới nhất — 2026-12-25 02:29 UTC
 
 M07–M14 vẫn **NOT READY**. Owner-run guarded start xác nhận VM `CyberLab-Wazuh` chạy; ba RAM mẫu là 5.30, 5.27, 5.28 GiB. Strict pinned SSH hoạt động. Wazuh Manager API tiếp tục báo Agent 001 `disconnected` (last seen `2026-12-24T15:49:46Z`); Agent key identity match trước đó là `KEY_MATCH=PASS`. Listener 1514 có hàng đợi `129/128`, host Agent ở `SYN_SENT`, và host probes cho 1514 thất bại trong khi 22/1515/55000 thành công. Kernel-wide counters là 3,318 ListenOverflows/ListenDrops; chưa quy toàn bộ counters đó cho Wazuh. Root-only `ossec.log` và `wazuh-control status` cần sudo tương tác; chưa restart hay sửa service/firewall. Production DB/cursor vẫn read-only tại EOF, không bytes mới. UAT API/UI còn HTTP 200, chỉ trên loopback/test database. Event chain production, Narrator và app-mediated VM lifecycle còn mở.
@@ -1227,3 +1367,192 @@ The release check found Wazuh 4.14.12 released 2026-12-21 and Wazuh 5.0.0 releas
 
 - Two guest-only read samples ten seconds apart showed the 1514 accept queue unchanged at `129/128` while cumulative `ListenOverflows/ListenDrops` rose from `3365/3365` to `3367/3367`. A later sample at 02:36 UTC was `3383/3383`; the Windows Agent process remained `SYN_SENT` to 1514 while `WazuhSvc=Running`.
 - The kernel counters are global/cumulative, so they do not by themselves attribute every overflow to Wazuh. The stable full Wazuh listener queue and the Agent's pending socket are correlated current evidence. Root-only Wazuh status and `ossec.log` are still needed before choosing any repair. No service, firewall, registration, key, policy, database, source file or VM state was changed by these probes.
+
+### Functional acceptance recheck — 2026-12-25 02:51 UTC
+
+- **PASS — read-only guest service check:** strict pinned SSH reports `wazuh-manager=active`; process `wazuh-remoted` is present. Guest TCP/1514 remains listening on the host-only Manager address with `Recv-Q=129` and `Send-Q=128`.
+- **FAIL — host-to-Manager transport:** Windows `WazuhSvc=Running`, but a fresh host TCP probe to Manager port 1514 returned false. This is a current transport failure; it does not by itself identify whether the full accept queue, Manager internals, or another cause is primary.
+- No sudo was used. No Manager/Agent restart, Wazuh config or firewall change, enrollment/key change, marker creation, policy/cursor/database write, or VM operation occurred.
+- **Acceptance consequence:** do not run the next genuine FIM marker while the Agent transport is unavailable. The last API heartbeat remains the prior recorded disconnected state; this probe did not query Manager API. Live event-backed downstream acceptance, Narrator speech and app-mediated VM lifecycle remain open.
+
+### Guest availability and production cursor recheck — 2026-12-25 04:10 UTC
+
+- **PASS — production target and cursor, read-only:** target is still `cyberlab/public` as `cyberlab_app` on loopback. Counts remain 347 alerts, 0 incidents, 0 notifications and 0 enabled policies. Cursor is healthy/no-gap, history-skipped and aligned at EOF `19,222,528`, with zero pending bytes.
+- **BLOCKED — source/guest:** `vmrun list` reports zero running VMs and pinned SSH timed out. The bounded exact-VM start helper stopped before RAM sampling or `vmrun start` with `Administrator_required`; this process was not elevated. No VM power state changed.
+- The source adapter returned `WazuhSourceError` while the guest was unavailable. No new event was imported, and no database, cursor, policy or source-file write occurred. Further Wazuh diagnosis requires an elevated host session to run the already-approved start helper.
+
+### Kiểm tra guarded guest-start do owner chạy — 2026-12-25 04:14 UTC
+
+- **BLOCKED — khởi động guest:** owner chạy `D:\CyberLab\logs\uat\start-wazuh-manager-vm.ps1` từ PowerShell Administrator. Script báo `Available RAM fell below the 4 GiB guest-start gate` và thoát trước `vmrun start`; output không có từng mẫu RAM.
+- Không đổi power state VM, Manager, Agent, database, cursor, Collector, policy, alert source, firewall hoặc network. Không chạy vòng polling RAM lặp lại.
+- Bằng chứng Browser UAT cô lập đã có vẫn giữ nguyên theo ngày kiểm tra; kết quả này không thêm bằng chứng event production hay downstream.
+
+### Xác minh chỉ đọc sau khi guest sẵn sàng — 2026-12-25 04:25 UTC
+
+- **PASS — guest và Wazuh:** VMware báo đúng `CyberLab-Wazuh` đang chạy; strict pinned SSH xác nhận Ubuntu 24.04.5 LTS amd64, 2 vCPU, 3.8 GiB RAM/3.1 GiB available, root volume 54 GiB/44 GiB available. Manager 4.14.11-1 active. Codex không start/stop VM.
+- **FAIL — transport:** Wazuh API list báo Windows Agent disconnected (last seen `2026-12-24T15:49:46Z`); listener TCP/1514 queue vẫn `129/128`. Manager journal chỉ cho thấy lần startup, không đủ xác định root cause. Không restart hoặc đổi cấu hình.
+- **BLOCKED — full egress isolation:** guest có NAT và host-only; default route vẫn qua NAT. Không đổi route/firewall.
+- **PASS — production read-only:** DB guard là `cyberlab/public`/`cyberlab_app`; 347 alerts, 0 incidents, 0 notifications, 0 policy bật. Cursor no-gap/healthy tại EOF `19,222,528`; SFTP đọc 0 byte mới. Không import hoặc ghi.
+- **PASS — runtime:** production API/UI `8000/5173` và isolated UAT API/UI `8014/5177` trả 200. UAT target là `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`; Collector/workers tắt. Production Collector/job/metrics/inventory workers cũng tắt trong tiến trình vừa khởi động.
+- Event thật mới, downstream production, Narrator, VM lifecycle qua ứng dụng và owner acceptance vẫn chưa hoàn tất.
+
+### Owner-run Manager và Agent diagnostic — 2026-12-25 04:31 UTC
+
+- **PASS — Manager process evidence:** lệnh chỉ đọc có sudo xác nhận Manager và các daemon cần cho standalone collection (modules, monitor, logcollector, remoted, syscheckd, analysisd, execd, db, authd, API) đang chạy. Journal `warning..alert` không có dòng mới.
+- **FAIL — TCP/1514:** listener host-only vẫn có `Recv-Q=129`, `Send-Q=128`; Agent chưa có heartbeat. TCP/1515 tiếp tục lắng nghe và authd ghi các lần từ chối `Duplicate IP` cho bản ghi Agent 001; log nói force replacement đang tắt và bản ghi cũ không bị xóa.
+- **PASS — Agent identity/scope:** artifact chẩn đoán elevated trên Windows báo service Running, state `disconnected`, XML parse và approved FIM scope đều PASS. HMAC identity match `PASS` đã được owner xác nhận trước đó. Windows log mới nhất đồng thời ghi duplicate-IP enrollment và timeout TCP/1514.
+- **Root-cause boundary:** bằng chứng xác nhận auto-enrollment đang lặp và bị Manager từ chối vì duplicate IP; nó chưa giải thích vì sao `wazuh-remoted` không rút hàng đợi accept. Không bật force, xóa/tạo lại Agent, đổi client key, tăng queue, restart Manager/Agent hay đổi firewall. Cần một snapshot read-only của process/thread/socket và cấu hình remote allowlist trước khi chọn sửa chữa.
+- **Không có live write:** không có thao tác trên production PostgreSQL, cursor, Collector, policy, nguồn alert, network, firewall hoặc VM; chưa tạo event mới. Chuỗi event-backed production và các UAT còn mở vẫn **NOT READY**.
+
+### Wazuh reconnect and isolated Browser UAT — 2026-12-25 05:41 UTC
+
+- **PASS — read-only Agent heartbeat:** the pinned Manager API now reports Agent `001` (`cyberlab-windows-host`) `active`, Wazuh 4.14.11, last keepalive `2026-12-25T05:35:55Z`. A root-only read-only guest snapshot shows `wazuh-remoted` active with 27 threads, no restart count, listener queue `0/128`, and one established TCP/1514 session from the host. The previous `129/128` backlog is no longer present. No Manager/Agent service, firewall, enrollment, key, network or VM change was made; the earlier duplicate-IP log remains evidence of rejected retry attempts, not the current heartbeat state.
+- **PASS — guarded production read-only check:** the target remains `cyberlab/public`, runtime `cyberlab_app`, loopback. Counts remain 347 alerts, 0 incidents, 0 notifications and 0 enabled policies; cursor remains healthy at the old generation's EOF `19,222,528`, history-skipped and with no pending bytes.
+- **BLOCKED — Wazuh source generation changed:** the restricted SFTP source now presents a different generation and a growing file (22,192 bytes/24 records, then 26,768 bytes/29 records). The cursor still refers to the old generation, so the source adapter reports `generation_match=false` and `gap=true`. Metadata-only parsing found rule IDs `502,503,5402,5501,5502,5715`, all level 3, and zero `syscheck` records. No new FIM marker was found in the sampled records. No source history was imported, cursor was advanced, Collector was started, or production row written. Do not skip these records or resume collection until the source-generation transition has a reviewed, fail-closed recovery path.
+- **PASS — isolated UAT restored and read in browser:** startup guard verified `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, non-superuser runtime, and a read-only guard transaction. Backend/UI on `127.0.0.1:8014/5177` were started with Collector, job worker and metrics disabled. Health, OpenAPI, UI root and Vite API proxy returned HTTP 200. Browser Audit showed 85 UAT audit rows and Dashboard loaded persisted UAT state (2,408 UAT alerts, 1 UAT incident, one unread notification). These rows are isolated test data, not production evidence; no UAT form or mutation was submitted.
+- **NOT RUN / still open:** event-specific production Dashboard/Notification/Incident/Audit/CSV acceptance, local production CSV save confirmation, actual Narrator speech, and app-mediated real VM lifecycle. No event marker or global policy was enabled in this continuation. M07–M14 remains **NOT READY**; M03–M06 remain accepted; M15 remains unopened.
+
+### Production loopback runtime restored — 2026-12-25 05:45 UTC
+
+- **PASS — guarded service startup:** `scripts/start.ps1` verified the production database target and least-privilege role, then started the local frontend/API on loopback. Process-only overrides disabled the Wazuh Collector, VM job worker, inventory sync and resource-metrics worker; `backend/.env` was not changed. Health, OpenAPI, frontend root and isolated UAT health remained HTTP 200.
+- No migrations, Collector polls, VM jobs, inventory refreshes, metrics writes, or production data changes were triggered by this startup. The app remains normally authenticated and local-only; this does not pass the event-specific production acceptance gates above.
+### Collector fail-closed correction and source-generation incident — 2026-12-25 09:13 UTC
+
+- **PASS — host/guest read-only refresh:** CyberLab-Wazuh was already running; no VM power command was issued. The host had about 2.5 GiB available RAM, below the 4 GiB start gate, so no guest was started. Pinned SSH identified Ubuntu Server 24.04.5 LTS, 2 vCPU, 3.8 GiB guest RAM, a 55 GiB root LV with about 46 GiB free, NAT ens161 and host-only ens193; the default route remains NAT. Full egress isolation is therefore BLOCKED. Manager 4.14.11-1 and Agent 001 had a previously verified active/connected state; no Wazuh service, package, firewall, network or identity change was made in this continuation.
+- **FAIL — prior Collector behavior:** read-only production evidence after source-generation change showed 8,336 authentic Wazuh alert rows: 7,989 under the new source generation and 347 under the prior generation. The new-generation rows included no syscheck alerts. The previous code detected a generation gap but still parsed and persisted bytes from the new file, so historical records were ingested before the cursor apply could pass its empty-state sentinel. These are genuine source records, not fixtures, but this was an unintended historical import and violates the approved start-at-EOF intent. No row was deleted or rewritten.
+- **BLOCKED — cursor recovery:** the checkpoint is marked gap and still holds the prior generation/offset 7,493,750; the observed new file size was 7,500,416 (6,666 bytes beyond that offset). The guarded read-only cursor preflight returned source_or_state_guard_failed because production alerts/checkpoint state is no longer the empty sentinel. No apply, reset, rebaseline, source write or history deletion was attempted. Existing data is preserved. With the persisted gap, the corrected worker refuses to read the source; two database-only snapshots after controlled restart showed alert/checkpoint state stable.
+- **PASS — fail-closed code correction:** a generation change now records only checkpoint gap metadata while preserving the previous generation and byte offset. Existing gap checkpoints short-circuit before source I/O, and persistence rejects any batch marked as a gap. The corrective changes are local and uncommitted in backend/app/services/security.py, backend/app/workers/security_collector.py, and backend/tests/test_m07_security_postgres.py.
+- **PASS — targeted regression/static checks:** backend virtualenv command python.exe -m pytest -q tests/test_m07_security_postgres.py -k "collector or operator_cursor_baseline" passed 18 tests (22 deselected); database guards restricted writes to isolated cyberlab_test. Ruff on the three changed files and git diff --check passed. No test used production data.
+- **PASS — unchanged live downstream state:** at the guarded production snapshots there were 0 incidents, 0 notifications and 0 enabled policies. No new FIM marker/event or policy was created, no schema migration ran, and no Wazuh service, real VM lifecycle, firewall or route was changed.
+- **NOT RUN / BLOCKED:** genuine post-cursor FIM-to-PostgreSQL-to-Dashboard/Notification/Incident/Audit/CSV acceptance cannot proceed until the owner-approved cursor recovery conditions are reconciled without deleting existing alert rows. The inspected browser tab at 127.0.0.1:5177/login was the isolated UAT; no authenticated UAT action was performed in this continuation. Narrator speech and app-mediated real VM lifecycle remain NOT RUN. M07–M14 remains NOT READY; M03–M06 remain accepted; M15 remains unopened.
+### Collector paused and gap-rebaseline dry-run — 2026-12-25 09:25 UTC
+
+- **PASS — safe pause:** the guarded production helper verified database target cyberlab/public, role cyberlab_app and loopback, set the ignored local Collector flag to false, and controlled-restarted only the tracked backend. Backend health stayed HTTP 200; frontend was not restarted. No schema or data cleanup occurred.
+- **PASS — read-only recovery preflight:** the new separate gap-rebaseline mode verified a persisted gap checkpoint, no pending partial line, and two matching metadata-only source reads. It reported 8,336 alert rows and 2 quarantine rows to preserve, with EOF at byte 7,512,427. The earlier dry-run reported EOF 7,505,012, confirming that the source continues to grow; the apply mode must obtain a fresh stable EOF while holding the Collector advisory lock.
+- **NOT RUN — apply:** no checkpoint update was authorized or performed. The new apply path would change only the checkpoint generation/offset/health to the freshly verified EOF; it would preserve every current alert and quarantine row. A fresh verified backup and owner approval are still required before applying.
+- No new alert was imported after the guard fix; no incident/notification policy or FIM marker was created. Wazuh, VM, route and firewall settings were untouched.
+- **PASS — full targeted regression after final code:** all 43 tests in test_m07_security_postgres.py passed against isolated cyberlab_test (one existing Starlette/httpx deprecation warning); Ruff and Mypy passed for the three changed backend modules; git diff --check passed.
+
+
+### Live state revalidation — 2026-12-25 09:37 UTC
+
+- **PASS — Agent heartbeat:** the CA-verified Wazuh Manager API returned Agent 000 active and Agent 001 `cyberlab-windows-host` active. The API validates the configured 4.14 line. A non-privileged SSH invocation of `agent_control` was denied by filesystem permissions; no sudo or mutation was attempted.
+- **PASS — production Collector guard:** the ignored local `CYBERLAB_SECURITY_COLLECTOR_ENABLED` value is false; production API at `127.0.0.1:8000` returns HTTP 200. No Collector source read/ingest loop is running from that backend.
+- **PASS — isolated UAT:** API `127.0.0.1:8014` and UI `127.0.0.1:5177` return HTTP 200. A read-only dual-role check verified database `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, runtime table access, distinct non-superuser runtime/migration roles, and loopback. The owner is signed in and the UAT Dashboard renders; the visible alert/incident data is isolated UAT data.
+- **PASS — production cursor preflight, read-only:** target is `cyberlab/public`; checkpoint remains `gap=true`, history-skipped, no pending line, offset and recorded size 7,493,750. Existing counts are 8,336 alerts and 2 quarantine rows. Latest separate preflight returned READY at EOF 7,540,972 with `apply=false`; source metadata advanced between checks, so apply must redo the two-read stability guard while holding the advisory lock.
+- **PASS — backup:** `logs/backups/cyberlab_pre_wazuh_gap_rebaseline_20261225T093729Z.dump` is ignored by Git, custom-format, 1,000,855 bytes, 387 TOC entries; SHA-256 `d9a02df60aa931470d9f1ca19e05f82dab24c15da418afc0d0291ab0c438eea0`.
+- **NOT RUN:** checkpoint apply (awaiting explicit owner approval), new genuine FIM event and production event-specific Dashboard/Notification/Incident/Audit/CSV chain, Narrator speech, app-mediated VM lifecycle, and M07–M14 owner acceptance. No production DB write, policy, alert, Wazuh configuration, VM power or network change occurred.
+
+
+### Production VM inventory read-only snapshot — 2026-12-25 09:45 UTC
+
+- **PASS:** target-guarded, read-only query of `cyberlab/public` found five non-archived VMs and five explicit asset links. Persisted observed-state totals are one running, three stopped and one suspended; all five observations are marked non-stale.
+- No VM CLI power operation, job submission, configuration edit or asset-link write occurred. This does not satisfy app-mediated lifecycle acceptance; that remains NOT RUN.
+
+### Live revalidation for active M07–M14 goal — 2026-12-25 11:14 UTC
+
+- **PASS — production DB/runtime, read-only:** guarded target `cyberlab/public`, runtime `cyberlab_app`, PostgreSQL/Alembic head `20261221_03`. Counts: 8,967 alerts, one incident, one notification, zero enabled policies. Production UI/API (`127.0.0.1:5173/8000`) and isolated UAT UI/API (`127.0.0.1:5177/8014`) returned HTTP 200. No DB write or migration ran.
+- **PASS — Wazuh source checkpoint and Agent:** Manager API reports `cyberlab-windows-host` active with last keepalive `2026-12-25T11:11:20Z`. Cursor is healthy/no-gap/history-skipped at offset and observed EOF `8,150,949`, with zero pending bytes; pinned SFTP read returned zero bytes after the checkpoint. No marker or alert was created in this revalidation.
+- **PASS — guest identity and storage, read-only:** pinned SSH identifies Ubuntu Server 24.04.5 LTS amd64, 2 vCPU, 3.8 GiB RAM, 55 GiB root LV with about 43 GiB free, active Wazuh Manager `4.14.11-1`. Host-only interface `ens193` is distinct from NAT interface `ens161`; NAT still owns the default route. The SFTP alerts bind mount is read-only.
+- **PASS — observed inbound boundary:** owner-provided guest-console screenshot shows UFW active, inbound default deny, outbound allow, forwarding disabled, and four ingress rules restricted to the Windows host-only address on TCP 22, 55000, 1514 and 1515. Host probes to these guest services succeeded over host-only and failed against the guest NAT address. **GAP — outbound isolation:** NAT remains the default route and outbound is allowed; full egress isolation is not established. No network/firewall edit was performed.
+- **PASS — UAT refresh:** isolated browser at 390×844 had no horizontal overflow. Notification panel opened and Escape closed it with focus returned to the Notifications trigger; unread state remained unchanged. No UAT write was made. **NOT RUN — actual Narrator speech:** no targetable Narrator window/audio capture was available; accessibility-tree evidence is not treated as spoken-output evidence.
+- **BLOCKED / NOT RUN — lifecycle:** no exact non-vulnerable VM and action has been selected for an app-mediated live job. One host sample showed 2.58 GiB available, below this goal's requirement of at least 4 GiB stable across three samples before starting a guest. `CyberLab-Wazuh` was already running; no VM was started, stopped or reconfigured.
+- **Version boundary:** the deployed 4.14.11 Manager/Agent and its signed-package evidence are retained from prior recorded verification. Official release notes now list 4.14.12 (21 Dec 2026) and 5.0.0 (15 Dec 2026); no upgrade was attempted. Current 5.0 Manager requirements are 8 GB RAM/4 CPU cores, above this guest's 3.8 GiB/2 vCPU. This does not retroactively invalidate the existing 4.14 lab deployment. Exact 4.x end-of-support date remains unestablished from the public release index.
+- **No live writes:** no production data, cursor, policy, Wazuh configuration, package, firewall, route, VM power state or asset link was changed. M07–M14 remains **NOT READY**; M03–M06 remain accepted; M15 is unopened.
+
+### Latest read-only DB/Agent refresh — 2026-12-25 11:23 UTC
+
+- **PASS — production target and cursor:** the reviewed preflight sets the transaction read-only and reports `cyberlab/public`, role `cyberlab_app`, server loopback. Current aggregates are 8,979 alerts / 1 incident / 1 notification / 0 enabled policies. Cursor is healthy/no-gap/history-skipped at byte offset and observed EOF `8,161,940`; pending bytes 0; SFTP returned 0 bytes after the cursor.
+- **PASS — Manager API/Agent:** the TLS client using the configured CA returned two agents; Windows Agent 001 is active, Wazuh 4.14.11, last keepalive `2026-12-25T11:23:00Z`. `CONFIG_STATUS=configured_unverified` is the static completeness status returned by `WazuhSettings.from_env()` before a live probe; it does not contradict the successful CA-verified API call.
+- **PASS — current guest/host facts:** strict pinned SSH reports Manager package `4.14.11-1` active and the alerts SFTP mount `ro`. Host RAM sample is 2.71 GiB free; the active goal's three-sample 4 GiB gate remains unmet. One VMware VM (`CyberLab-Wazuh`) is running; VirtualBox Kali is stopped. No lifecycle command was issued.
+- The 11:23 preflight itself was read-only and created no marker/policy/migration. The already-running background Collector continued normal source processing; its later catch-up and the three persisted Manager-status alerts are described below. Existing genuine event-chain evidence remains separate from this status telemetry.
+- **Host capacity for the 5.0 alternative:** the latest host snapshot reports 15.19 GiB visible RAM, 2.71 GiB available, 43% CPU load and D: 111.04 GiB free. Current RAM headroom is below the 8 GiB Manager minimum; do not start a second Wazuh guest in this state. Disk capacity alone is not sufficient evidence of deployability.
+
+### Collector catch-up and safe alert classification — 2026-12-25 11:24 UTC
+
+- **PASS — production Collector observed:** read-only preflight first found two complete source records (2,066 bytes) after cursor EOF `8,164,753`. Five seconds later the read-only check found cursor `8,167,567`, source size equal to the cursor and zero pending bytes; aggregate alert count moved from 8,982 to 8,985. This verifies the already-running production collector advanced its real source checkpoint; no enable/restart command was run.
+- **PASS — metadata-only classification:** a transaction guarded to `cyberlab/public`, runtime `cyberlab_app` and loopback inspected only safe columns/operators. The latest 12 alerts are Manager agent `000`, rule IDs `5501`, `5502`, `5715`, and none has a `syscheck` field. This is real status telemetry, not new FIM evidence; no raw payload or file path was selected.
+- Existing genuine FIM event-chain evidence remains the prior approved test. No new marker, policy or explicit production write was issued by this recheck; the already-running Collector persisted three genuine Manager-status alerts while catching up.
+
+### Wazuh/production revalidation and browser access retry — 2026-12-25 11:35 UTC
+
+- **PASS — production guard and cursor:** the read-only helper confirmed `cyberlab/public`, runtime `cyberlab_app`, loopback. Counts were 8,991 alerts / 1 incident / 1 notification / 0 enabled policies. The source cursor was healthy, no-gap and history-skipped at EOF `8,173,112`, with zero pending bytes and zero bytes after EOF. Compared with the 11:24 snapshot, six real source records were persisted while the Collector advanced; this check did not classify them as FIM and made no direct database write.
+- **PASS — Agent heartbeat:** the CA-verified Manager API returned Agent 001 `cyberlab-windows-host` active, Wazuh 4.14.11, last seen `2026-12-25T11:34:59Z`.
+- **PASS — Manager/listeners:** strict pinned SSH reports `wazuh-manager=active`; TCP/1514 and API/55000 bind to the host-only address. Enrollment TCP/1515 binds to all IPv4 interfaces; owner-provided UFW screenshot shows inbound default deny and the 1515 allow rule restricted to the host-only interface/address. This distinction is recorded; no firewall or listener configuration was changed.
+- **PASS — app availability:** production and isolated UAT health endpoints `/api/v1/health`, plus both UI roots, returned HTTP 200. These checks do not prove a new event-specific browser chain.
+- **NOT RUN — browser refresh:** Chrome window activation failed on the first attempt and after refreshing the returned window handle. No browser input, form submission or navigation was sent. Earlier dated UAT PASS evidence remains in force; this attempt adds no UI result.
+- **OPEN — final gates:** owner-run Narrator speech, an explicitly selected non-vulnerable VM/action with the active three-sample ≥4 GiB host RAM gate, and owner acceptance remain unresolved. No guest was started or stopped, no lifecycle job was submitted, and no M15 work began. M07–M14 remains **NOT READY**.
+
+### Production alert metadata follow-up — 2026-12-25 11:42 UTC
+
+- **PASS — guarded metadata-only query:** database target is `cyberlab/public`, runtime `cyberlab_app`, loopback. It read only alert ID/time, agent, rule, level, severity, and a boolean for presence of the `syscheck` key; no descriptions or raw alert payloads were selected.
+- The query found 12 records since the prior metadata window. All are Manager agent status rules `5501`, `5502`, or `5715`, severity low, and `syscheck=false`. These records are not FIM evidence.
+- **PASS — source cursor:** current read-only cursor snapshot is healthy/no-gap/history-skipped at EOF `8,175,928`, pending bytes 0, and SFTP returned zero bytes after the cursor. Aggregates are 8,994 alerts / 1 incident / 1 notification / 0 enabled policies.
+- No database write, policy change, FIM marker, cursor apply, Wazuh config change, or VM lifecycle action was performed. Earlier genuine FIM event-chain evidence remains separate; no new event-specific Browser UAT ran.
+
+### Current source and genuine FIM chain revalidation — 2026-12-25 17:29 UTC
+
+- **PASS — real-source catch-up:** a guarded read-only preflight saw four complete Wazuh source records after cursor `8,178,744`; the next preflight saw the cursor at EOF `8,184,283`, zero pending bytes and zero source tail. Aggregate count advanced `8,997` to `9,003` while the existing Collector processed the source.
+- **PASS — new-row metadata classification:** a target-guarded read-only query of the latest six rows found only Manager agent `hungphamwazuh`, status rules `5501/5502/5715`, low severity and `syscheck=false`. These six records are not FIM evidence.
+- **PASS — existing genuine event chain remains persisted:** metadata for production alert `8521` shows Agent `cyberlab-windows-host`, rule `554`, level 5/medium, `syscheck=true`, and source generation from the Wazuh SFTP source. Read-only relationship counts show one linked incident, one notification and one successful `security.incident.auto_create` audit. A separate audit query found the successful 39-row severity-filtered alerts CSV export; the prior Browser UAT evidence verifies alert `8521` was present once in the downloaded CSV. No export request was issued in this revalidation.
+- Current totals are 9,003 alerts / 1 incident / 1 notification / 0 enabled policies. Verification issued no direct database write, marker, policy change, cursor apply, Wazuh configuration change or VM operation. Narrator, app-mediated VM lifecycle and owner acceptance remain open; M07–M14 is **NOT READY** and M15 remains unopened.
+
+### Owner Manager/UFW screenshot and UAT dashboard refresh — 2026-12-25 17:34 UTC
+
+- **PASS — owner-provided guest-console screenshot:** it shows `wazuh-manager` active after an explicit restart, TCP/1514 listening on the host-only guest address (`Recv-Q=0`, `Send-Q=128`), and UFW active with default-deny inbound, allow-outbound and routed forwarding disabled. The displayed inbound rules are limited to the Windows host-only source on `ens193` for TCP/22, 55000, 1514 and 1515. This is owner-provided visual evidence, not an independent shell re-run; no firewall/listener edits were made by the agent.
+- **PASS — isolated UAT dashboard observation:** the authenticated Dashboard at `127.0.0.1:5177` reports five discovered VMs (one running, three stopped, one suspended; none unknown/unavailable/stale) and five active assets, all linked. This is `cyberlab_test` UAT state and is not production inventory or event evidence.
+- The production FIM-chain evidence remains the existing alert 8521 record documented above. This refresh created no event, export, policy, database write, cursor apply, service change or VM operation.
+- **OPEN:** actual Narrator speech, an exact owner-selected safe VM/action for app-mediated lifecycle acceptance, and explicit M07–M14 owner acceptance. M15 remains unopened; recommendation remains **NOT READY**.
+
+### Pinned guest and Agent refresh — 2026-12-25 17:38 UTC
+
+- **PASS — SSH identity and guest read-only facts:** strict host-key-pinned SSH succeeded. Guest is Ubuntu Server 24.04.5 LTS amd64, 2 vCPU and 3.8 GiB RAM; `/` and `/var/ossec` share a 54 GiB volume with 43 GiB available. No guest was started or reconfigured.
+- **PASS — current Manager and listener state:** `wazuh-manager` is active with zero recorded restarts. TCP/1514 and API/55000 listen on the host-only interface; enrollment TCP/1515 and SSH TCP/22 listen on wildcard addresses. The alerts SFTP view is a read-only (`ro`) bind mount. The owner screenshot above independently shows UFW restricting inbound access to the host-only source; this check made no network/firewall change.
+- **PASS — current Agent API read:** CA-configured read-only API returned two active agents; Windows Agent 001 `cyberlab-windows-host` is active on Wazuh `4.14.11`, last seen `2026-12-25T17:38:10Z`. `CONFIG_STATUS=configured_unverified` describes static settings before probe; the successful live query supplies the actual API result.
+- **GAP — outbound isolation:** the guest default route still uses VMware NAT and outbound policy is allow; full egress isolation remains unproven.
+- No production DB write, event/export/policy change, cursor apply, service restart, firewall/network edit or VM power operation was issued. Narrator, exact owner-selected VM/action and M07–M14 owner acceptance remain open; M15 stays unopened.
+- **Current-goal resource gate:** the UAT Dashboard exposed one host reading around 2.6 GB available. This is not the required three consecutive ≥4 GiB samples before starting any guest. No repeated RAM sampling or guest start was performed.
+
+### Wazuh release and support-status review — 2026-12-25 17:43 UTC
+
+- **PASS — official release evidence:** Wazuh's [4.x release index](https://documentation.wazuh.com/current/release-notes/index-4x.html) lists 4.14.12 (2026-12-21) after deployed 4.14.11 (2026-11-25). The current Manager/Agent is therefore one 4.14 patch behind. No upgrade or package change was performed. The public release index does not state an explicit 4.14 end-of-support date; contractual support status is not inferred from release notes.
+- **PASS — alternative sizing/architecture:** official [5.0.0 notes](https://documentation.wazuh.com/current/release-notes/release-5-0-0.html) describe a major architecture change: manager sends to the Indexer, detection is Indexer-based, and migration from 4.14 is a new deployment rather than an in-place upgrade. The [5.0 Manager guide](https://documentation.wazuh.com/current/installation-guide/wazuh-manager/index.html) requires 8 GB RAM and 4 CPU cores minimum and requires Indexer credentials/certificates before Manager startup. Current guest (3.8 GiB, 2 vCPU) and the no-Indexer approved topology do not meet this alternative; it is not a deployable replacement here. 4.14.x Agents remain compatible with 5.x Managers only with limited capabilities per the release notes.
+- **OPEN — authd cipher review:** 4.14.12 release notes say its default authd cipher list removes static-RSA key exchange, while existing installations retain their configured value and need a manual configuration update. A strict pinned-SSH `sudo -n` read of the current `<ciphers>` line returned `sudo: a password is required`; no configuration content was read or changed. The effective 4.14.11 cipher value remains unverified pending the owner-run read-only check. Do not claim this control is present or alter it without review.
+- **Baseline preserved:** existing package-signature evidence for 4.14.11 remains valid; no 4.14.12/5.0 package was downloaded, installed or applied. Sources: [4.14.12 release notes](https://documentation.wazuh.com/current/release-notes/release-4-14-12.html), [5.0 release notes](https://documentation.wazuh.com/current/release-notes/release-5-0-0.html), [Manager requirements](https://documentation.wazuh.com/current/installation-guide/wazuh-manager/index.html).
+
+### Browser UAT attempt interrupted — 2026-12-25 17:49 UTC
+
+- **PASS — isolated UAT target/availability:** listeners are loopback-only on UI/API ports 5177/8014; UI root and API health returned HTTP 200. A separate read-only test-URL guard and query confirmed `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, loopback DB address and non-superuser migration role distinct from runtime. This does not prove an active browser session.
+- Computer Use was stopped by physical Escape while preparing a new Chrome tab, before the isolated UAT URL loaded. No login, form submission, browser assertion, application mutation or data write occurred.
+- Existing dated UAT PASS results were not repeated or changed. Narrator speech, owner-selected app-mediated lifecycle, and owner acceptance remain open. No guest was started; a qualifying three-sample host RAM result is not established.
+
+### Finite host resource and VM snapshot — 2026-12-25 17:56 UTC
+
+- **PASS — read-only resource observation:** three host available-RAM samples 5 seconds apart were 1.26, 1.21 and 1.18 GiB; CPU load was 42%, 50% and 68%; D: had 110.9 GiB free.
+- **PASS — read-only hypervisor inventory:** VMware reports only the already-running `CyberLab-Wazuh`; VirtualBox reports no running VM. No VM power command was issued.
+- **NOT MET — start gate:** all samples are below the goal's 4 GiB threshold. No guest start or lifecycle job was attempted. This is one finite snapshot, not repeated polling.
+- The first ad-hoc UAT guard failed its address comparison because PostgreSQL rendered loopback as `127.0.0.1/32`. The corrected read-only check used `host(inet_server_addr())` and explicit `SET LOCAL search_path` and passed the test database/schema/revision checks; no project defect or data change occurred.
+
+### Production/Wazuh read-only snapshot — 2026-12-25 18:00 UTC
+
+- **PASS — production DB/runtime:** a read-only migration-role guard confirmed `cyberlab/public`, Alembic revision `20261221_03`, loopback address and non-superuser role. Production UI/API are loopback-bound on `5173/8000`; both root and health return HTTP 200.
+- **PASS — live Wazuh API:** the CA-verified read-only client returned two active agents. Windows Agent 001 `cyberlab-windows-host` was active, last seen `17:59:31Z`, version `4.14.11`.
+- **PASS — Collector state:** guarded DB/SFTP preflight confirmed `cyberlab` / `cyberlab_app`, 9,013 alerts, one incident, one notification and zero enabled policies. Cursor is healthy, no-gap, history-skipped, pending 0 at offset/EOF `8,193,660`; same-generation SFTP read returned zero new bytes.
+- No alert, event, cursor, policy, DB, service, firewall or VM write occurred. Existing genuine event-chain evidence was not repeated; no additional FIM marker was created.
+
+### Loopback availability and host resource gate — 2026-12-25 18:04 UTC
+
+- **PASS — read-only availability:** production UI `5173`, UAT UI `5177`, production API `8000`, and UAT API `8014` are bound to `127.0.0.1`; both UI roots and both `/api/v1/health` requests returned HTTP 200.
+- **NOT MET — guest-start gate:** finite samples reported 0.88/1.02/1.02 GiB available and 63/57/57% CPU; D: has 110.9 GiB free. VMware reports only the already-running `CyberLab-Wazuh`; VirtualBox reports no running guests.
+- No VM power/job action was issued. Do not sample repeatedly without an external resource-state change; existing browser UAT PASS evidence is unchanged, while Narrator speech and owner acceptance remain open.
+
+### Owner-run Narrator check — 2026-12-25 18:10 UTC
+
+- **PASS — owner-reported partial accessibility evidence:** Narrator spoke a label and Escape returned focus to the Notifications control on the isolated UAT Dashboard.
+- **NOT VERIFIED:** exact spoken strings for the page heading, Notifications control, panel heading and live-update status were not provided. No accessibility-tree result is being substituted for speech evidence.
+- No VM, production database or Wazuh state was changed. Lifecycle and owner acceptance remain open.
+
+### Manager cipher ACL check — 2026-12-25 18:12 UTC
+
+- **BLOCKED — read-only guest ACL:** host-key-pinned SSH as the ordinary guest account could not read `/var/ossec/etc/ossec.conf` (`Permission denied`). The command requested only the `<ciphers>` element and changed nothing.
+- **NOT VERIFIED:** actual Manager authd cipher remains unknown until an owner supplies interactive sudo for the bounded read-only command. No permissions or Wazuh configuration were changed.

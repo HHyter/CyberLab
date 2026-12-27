@@ -36,6 +36,8 @@ Base path là `/api/v1`; dùng JSON và UTC ISO8601. Public `GET /health` chỉ 
 | /api/v1/scenarios,/api/v1/scenarios/{id} | GET POST PATCH | `security:summary:read`; changes require `simulations:manage` + CSRF |
 | /api/v1/simulations,/api/v1/simulations/{id} | GET POST | read is summary-scoped/own-session; creation requires `simulations:manage` + CSRF |
 | /api/v1/simulations/{id}/start,/finish,/cancel,/alerts | POST | `simulations:manage` + CSRF; metadata only, never invokes a VM or command |
+| /api/v1/simulations/{id}/alert-suggestions | GET | `simulations:manage`; read-only candidates must match session time and a linked target Agent asset or both linked endpoint IPs |
+| /api/v1/simulations/{id}/alerts/confirm | POST | `simulations:manage` + CSRF; revalidates a candidate, records human confirmation and audit |
 | /audit-logs | GET | admin |
 | /api/v1/reports/{kind}.csv | GET | `reports:export` plus report-specific read permission |
 Admin inherits all. Viewer reads non-sensitive inventory and summaries; raw log access analyst/admin only. Operator cannot change security triage. Enforce ownership of notifications and sessions.
@@ -45,7 +47,7 @@ VM action returns 202 {operation_id,status:"pending"}; job status queried separa
 
 CSV export supports `assets` (`search`, `asset_type`), `alerts` (`severity`, `triage_status`, `from`, `to`) and `incidents` (`status`) only. Every export is capped at 5,000 rows, emits fixed allowlisted columns and uses a static timestamped filename. Spreadsheet formula prefixes, including control/space-prefix cases, are escaped. `alerts` additionally requires `security:raw:read`; `incidents` requires `security:summary:read`; all exports require `reports:export`. Successful exports append a sanitized `report.export` audit record. Raw Wazuh payloads and digest fields are excluded.
 
-Simulation endpoints persist manual experiment metadata only. A planned session identifies two distinct inventory VMs; state transitions are audited and never dispatch VM jobs. Result values remain nullable/unknown unless recorded with an explicit evidence source. Alert association is manual and stores a reviewer reason; it does not infer causality. Session lists are owner-scoped except for `simulations:manage` roles. No endpoint or UI action runs an attack payload.
+Simulation endpoints persist manual experiment metadata only. A planned session identifies two distinct inventory VMs; state transitions are audited and never dispatch VM jobs. Result values remain nullable/unknown unless recorded with an explicit evidence source. Alert suggestions are read-only and require an event timestamp within the session plus either a Wazuh Agent linked to the target VM asset or an exact source/target IP match against both linked assets. Suggestions never link automatically; a manager must explicitly confirm, and the API rechecks the match before writing an audited `confirmed_source` link. `correlated_alert` results require at least one confirmed alert with an event timestamp; manual links cannot satisfy this guard. Session lists are owner-scoped except for `simulations:manage` roles. No endpoint or UI action runs an attack payload.
 
 `PATCH /incidents/{id}` updates only the allowlisted metadata fields `title`, `description`, and `priority`; at least one field is required. It increments the incident version and appends audit/history. It cannot change status, actor, assignee, alert evidence, or delete an incident; those use their dedicated contracts.
 

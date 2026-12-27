@@ -79,6 +79,11 @@ class SimulationAlertLinkCreate(BaseModel):
     match_reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
 
 
+class SimulationAlertConfirm(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    alert_id: int = Field(ge=1)
+
+
 class SimulationScenarioRead(BaseModel):
     id: int
     code: str
@@ -96,6 +101,16 @@ class SimulationAlertRead(BaseModel):
     match_method: str
     match_reason: str
     linked_at: datetime
+
+
+class SimulationAlertSuggestionRead(BaseModel):
+    alert_id: int
+    rule_id: str
+    severity: str
+    event_at: datetime
+    agent_name: str | None
+    match_signals: list[Literal["target_agent_asset", "source_target_asset_ips"]]
+    match_reason: str
 
 
 class SimulationResultRead(BaseModel):

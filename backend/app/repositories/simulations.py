@@ -1,11 +1,14 @@
 """Database access for manual simulation catalog and session metadata."""
 
-from sqlalchemy import func, select
+from datetime import datetime
+
+from sqlalchemy import and_, exists, func, or_, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from ..models.inventory import VirtualMachine
+from ..models.inventory import Asset, VirtualMachine, VirtualMachineAsset
 from ..models.security import (
     AttackScenario,
+    SecurityAgent,
     SecurityAlert,
     SimulationAlert,
     SimulationResult,
@@ -74,6 +77,63 @@ def alert_by_id(session: Session, alert_id: int) -> SecurityAlert | None:
 
 def alert_link(session: Session, session_id: int, alert_id: int) -> SimulationAlert | None:
     return session.get(SimulationAlert, (session_id, alert_id))
+
+
+def alert_candidates(session: Session, simulation: SimulationSession, *, now: datetime) -> list[tuple[SecurityAlert, bool, bool]]:
+    """Return bounded alerts whose time and explicit asset identity match a session.
+
+    A candidate must either come from a Wazuh agent explicitly linked to the
+    target VM's asset, or match both linked source and target asset IPs. The
+    query never links evidence; a privileged human must confirm it separately.
+    """
+    if simulation.started_at is None:
+        return []
+
+    source_asset_id = (
+        select(VirtualMachineAsset.asset_id)
+        .where(VirtualMachineAsset.vm_id == simulation.source_vm_id)
+        .scalar_subquery()
+    )
+    target_asset_id = (
+        select(VirtualMachineAsset.asset_id)
+        .where(VirtualMachineAsset.vm_id == simulation.target_vm_id)
+        .scalar_subquery()
+    )
+    source_asset_ip = select(Asset.ip_address).where(Asset.id == source_asset_id).scalar_subquery()
+    target_asset_ip = select(Asset.ip_address).where(Asset.id == target_asset_id).scalar_subquery()
+
+    target_agent_match = exists(
+        select(1).where(
+            SecurityAgent.id == SecurityAlert.agent_id,
+            SecurityAgent.asset_id == target_asset_id,
+        )
+    )
+    endpoint_pair_match = and_(
+        source_asset_ip.is_not(None),
+        target_asset_ip.is_not(None),
+        SecurityAlert.source_ip == source_asset_ip,
+        SecurityAlert.target_ip == target_asset_ip,
+    )
+    already_linked = exists(
+        select(1).where(
+            SimulationAlert.session_id == simulation.id,
+            SimulationAlert.alert_id == SecurityAlert.id,
+        )
+    )
+    event_end = simulation.ended_at or now
+    statement = (
+        select(SecurityAlert, target_agent_match, endpoint_pair_match)
+        .where(
+            SecurityAlert.event_at.is_not(None),
+            SecurityAlert.event_at >= simulation.started_at,
+            SecurityAlert.event_at <= event_end,
+            or_(target_agent_match, endpoint_pair_match),
+            ~already_linked,
+        )
+        .order_by(SecurityAlert.event_at.desc(), SecurityAlert.id.desc())
+        .limit(50)
+    )
+    return [(alert, bool(target_match), bool(ip_match)) for alert, target_match, ip_match in session.execute(statement)]
 
 
 def result_by_session(session: Session, session_id: int) -> SimulationResult | None:

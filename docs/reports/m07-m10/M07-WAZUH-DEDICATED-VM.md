@@ -1,6 +1,28 @@
 # M07 — Chuẩn bị VM Wazuh riêng
 
-**Cập nhật:** 2026-12-22 03:05 UTC
+## Owner-provided firewall evidence and runtime recheck — 2026-12-25 11:01 UTC
+
+- Owner-provided guest-console output confirms `wazuh-manager` active after restart; TCP/1514 listens on the host-only address with queue `0/128`.
+- UFW is active, default deny incoming/allow outgoing/forwarding disabled. The only listed inbound rules are restricted to the Windows host-only source and `ens193`, TCP/22, 55000, 1514 and 1515. VMware NAT remains the default route, so full egress isolation is not proven.
+- Read-only production validation confirms database `cyberlab/public`, runtime role `cyberlab_app`, loopback; Wazuh Agent 001 active at 4.14.11; cursor healthy/no-gap at EOF with no pending bytes. Production and isolated UAT API/UI health returned HTTP 200.
+- The alert count is now 8,958, nine higher than the 10:52 snapshot; no current quiet-window claim. RAM is not a gate per the owner's later instruction. Owner selection of an exact VM/action, Narrator speech and M07–M14 acceptance remain open.
+
+## Guest and inbound-boundary recheck — 2026-12-25 10:47 UTC
+
+- Read-only pinned SSH confirms Ubuntu Server 24.04.5 LTS amd64; Manager service active; 2 vCPU/3.8 GiB guest RAM; root LV 55 GiB with 43 GiB free on `/var/ossec`; public host key fingerprint matches the previously reviewed value.
+- Windows host-only TCP checks to 22, 1514, 1515 and 55000 succeed; the same checks to the guest's VMware NAT address fail. Listener 1514 and API 55000 bind host-only; 1515 and SSH 22 bind wildcard. The alerts source bind mount is read-only.
+- UFW config defaults are readable as input DROP/output ACCEPT/forward DROP. The active rule list/status is not verified in this pass because interactive sudo is required. NAT remains the guest default route; full egress isolation is not claimed and no network change was made.
+- Host has 2.54 GiB RAM available in the latest one-shot read, below the active goal's ≥4 GiB stable guest-start gate. No VM job or power action was submitted.
+
+## Live integration revalidation — 2026-12-25 10:36 UTC
+
+- **PASS — deployed services:** the approved Ubuntu Server guest still runs Wazuh Manager `4.14.11-1`; the Windows Agent `cyberlab-windows-host` is connected. No Wazuh package was reinstalled or upgraded.
+- **PASS — Collector:** production `cyberlab/public` remains on Alembic `20261221_03`; target, loopback and runtime-role guards passed. The read-only Collector is enabled and its gap-rebaseline cursor is healthy at verified source EOF, with historical rows preserved and no source-history import.
+- **PASS — genuine event:** the approved benign Windows FIM marker produced production alert `8521` (rule 554, level 5), linked Incident `1`, matching notification and audit. The temporary acceptance policy is disabled; the marker was retained to avoid a delete event.
+- **FIX/PASS — SSH churn:** Collector reuses a pinned read-only SFTP session and cleans up/reconnects on failure or shutdown. Parser/SFTP 37/37 and isolated PostgreSQL Collector tests 43/43 passed; Ruff/Mypy passed. The production alert count remained stable after restart.
+- **OPEN:** Wazuh is one 4.14 patch behind the 4.14 release index; no update was authorized or attempted. Current Windows host free RAM was 2.41 GiB at 10:36 UTC, below the active goal's 4 GiB guest-start gate. No additional VM was started. Narrator speech, an owner-selected app-mediated VM action and owner acceptance remain open.
+
+**Cập nhật:** 2026-12-25 10:36 UTC
 **Phạm vi:** chuẩn bị VM `dedicated Wazuh VM` và xác minh nguồn Wazuh Manager 4.14.11. Không cài lên Ubuntu 26.04 hiện có, không cài Indexer/Dashboard, không thay đổi database, VM khác hoặc cấu hình host network.
 
 ## Trạng thái hiện tại
@@ -195,3 +217,30 @@ Trước Manager first start, phải xác minh volume tương ứng với `/var/
 - Manager 4.14.11-1 and the read-only API gateway are active on the dedicated VM. `/var/ossec` has 46.4 GB free; host-only 1514/55000 are bound, API 55001 is loopback, enrollment 1515 is absent.
 - VMware Workstation cannot open a second instance of the same VMX while the headless VMX process is running. Keep the current instance; do not remove `.lck` files or force-stop the guest. The Ubuntu Server image is CLI-only by design.
 - Windows Agent package signature is valid but installation is pending elevated Windows access plus an approved, narrowly scoped collection and guest host-only firewall/enrollment change.
+## Final live-integration continuation — 2026-12-25 09:13 UTC
+
+- The dedicated guest was already running; host free RAM was about 2.5 GiB, so no start was attempted under the 4 GiB gate. Pinned SSH read-only facts remain Ubuntu Server 24.04.5 LTS amd64, 2 vCPU, 3.8 GiB guest RAM, 55 GiB root LV with about 46 GiB free. NAT remains the default route alongside host-only ens193; complete egress isolation is not proven and was not changed.
+- The installed Manager remains 4.14.11-1. Existing package hash/GPG evidence is preserved; no reinstall or upgrade was performed. Wazuh 4.14.12 was released on 2026-12-21, so the installed package is one 4.x patch behind. The current Wazuh Manager installation guide describes Wazuh 5.0 requirements (8 GB RAM, 4 CPU cores, 20 GB disk) and an Indexer dependency; that is not the deployed Manager-only 4.x architecture and does not authorize migration or installation. No Indexer, Dashboard, agent update or Wazuh 5.0 migration occurred.
+- A read-only production review found a source-generation gap and unintended ingestion by the prior Collector path: 7,989 real records from the new generation were already stored (8,336 total alerts at the snapshot). The code now fails closed and the isolated PostgreSQL regression subset passed 18 tests; the cursor recovery remains blocked by its non-empty data guard. Existing alerts and source bytes are preserved.
+- No package, VM, guest service, firewall, route, Collector cursor, policy, production migration or event was changed by this continuation. M07–M14 remains NOT READY.
+## Version and resource status — 2026-12-25
+
+The deployed standalone Manager is 4.14.11-1 with one Windows Agent. Its previously verified package signature evidence remains valid; no reinstall or upgrade occurred. Wazuh 4.14.12 was released on 2026-12-21, one 4.x patch after the installed build. Current official installation pages describe Wazuh 5.0 and list a Manager minimum of 8 GB RAM and 4 CPU cores, plus Indexer credentials/certificates; those requirements and the Wazuh 5.0 migration are not being substituted into the approved Manager-only 4.x deployment. The guest has 2 vCPU and 3.8 GiB RAM, so do not upgrade or add Indexer/Dashboard services on this host without a separate reviewed plan.
+
+References: [Wazuh 4.x release notes](https://documentation.wazuh.com/current/release-notes/index-4x.html), [Wazuh 4.14.12 release notes](https://documentation.wazuh.com/current/release-notes/release-4-14-12.html), [current Manager requirements](https://documentation.wazuh.com/current/installation-guide/wazuh-manager/index.html), [package checksum/signature verification](https://documentation.wazuh.com/current/installation-guide/packages-list.html).
+
+## Official 4.14 requirements and release-status recheck — 2026-12-25
+
+- The archived official [Wazuh 4.14 server requirements](https://documentation.wazuh.com/4.14/installation-guide/wazuh-server/index.html) support Ubuntu 24.04, set the Manager minimum at 2 GB RAM and 2 CPU cores (the page's recommendation is 4 GB and 8 cores), and require at least 20 GB free on the volume containing `/var/ossec` before first Manager startup. The dedicated guest is Ubuntu Server 24.04.5 amd64 with 2 vCPU and about 3.8 GiB guest-visible RAM: it meets the documented minimum but not the recommended CPU sizing. Its root LV was expanded to 55 GiB and had over 20 GB free before first Manager start; Manager is now running. No sustained-throughput acceptance is claimed. The installed topology remains Manager-only plus API gateway, without Indexer/Dashboard/Filebeat.
+- Official [4.x release notes](https://documentation.wazuh.com/current/release-notes/index-4x.html) now list Wazuh 4.14.12 (21 December 2026) after 4.14.11 (25 November 2026). The live Manager and Windows Agent remain 4.14.11-1; their current API/Agent connectivity and Collector contract have been verified. **4.14.11 is not the newest 4.14 patch.** No upgrade was performed. The checked public release index gives release dates but no per-patch end-of-support date; exact support duration cannot be asserted from those pages.
+- Wazuh 5.0.0 is a separate release with a documented migration path from 4.14, not an in-place patch update. No Wazuh 5.0 migration, reinstallation, Indexer, Dashboard, package update or new service was started.
+- Package signature evidence for the installed 4.14.11 artifacts remains the previously recorded local verification; it was not rerun in this documentation-only recheck.
+
+## Revalidation under active M07–M14 goal — 2026-12-25 11:14 UTC
+
+- Read-only strict-pinned SSH reconfirmed Ubuntu Server 24.04.5 LTS amd64, 2 vCPU, 3.8 GiB RAM, a 55 GiB root LV with about 43 GiB free, active Manager `4.14.11-1`, host-only `ens193` and NAT `ens161`. NAT remains the default route; this guest is not fully egress-isolated.
+- Owner-provided UFW output shows inbound default deny, forwarding disabled and only host-only ingress rules for TCP 22, 55000, 1514 and 1515. The alerts source mount is read-only. No firewall, route, service, package or VM power operation occurred.
+- Manager API reports the Windows Agent active. Collector cursor state is healthy/no-gap at EOF `8,150,949`; no source bytes remain after the checkpoint at this snapshot.
+- The verified 4.14.11 package-signature result is historical evidence, not a new verification in this pass. The official [4.x release index](https://documentation.wazuh.com/current/release-notes/index-4x.html) now lists 4.14.12; the live installation is one patch behind. Current [Wazuh Manager requirements](https://documentation.wazuh.com/current/installation-guide/wazuh-manager/index.html) for 5.0 require 8 GB/4 cores, while the existing guest has 3.8 GiB/2 vCPU. Do not upgrade or migrate in this goal.
+- **Alternative if a future owner-approved 5.0 migration is selected:** provision a separate Ubuntu 24.04 Manager-only VM with at least 8 GiB RAM, 4 vCPU and at least 20 GiB free on the Manager data volume; keep the 4.14 guest and its backup available for rollback. Use Wazuh's documented new-host migration and verify its tool checksum/signature and backup before a migration gate. This is a sizing plan only; no 5.0 VM, Indexer, Dashboard or migration is authorized or created here.
+- **Windows-host capacity check — 2026-12-25 11:24 UTC:** the host reports 15.19 GiB visible RAM, one sample of 2.71 GiB available and 43% CPU load; D: has 111.04 GiB free of 234.84 GiB. The existing `CyberLab-Wazuh` guest is the only VMware VM currently running. Disk capacity is available, but the current RAM headroom cannot support starting an additional 8 GiB guest now. A 5.0 alternative would require a separate higher-headroom host or a later owner-controlled resource window; no new guest was started.

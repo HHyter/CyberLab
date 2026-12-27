@@ -468,9 +468,85 @@ def test_sftp_source_requires_pinned_host_key_and_performs_only_bounded_reads(
     assert result.source_generation == _generation_from_prefix(payload)
     assert result.file_size == len(payload)
     assert ("read", len(payload)) in calls
+    assert sum(name == "connect" for name, _value in calls) == 1
+    assert sum(name == "open-sftp" for name, _value in calls) == 1
     assert ("known-hosts", str(known_hosts)) in calls
     assert ("host-key-policy", paramiko.RejectPolicy) in calls
     assert not any(name in {"put", "remove", "rename", "exec-command"} for name, _value in calls)
+    source.close()
+    assert sum(name == "sftp-close" for name, _value in calls) == 1
+    assert sum(name == "ssh-close" for name, _value in calls) == 1
+
+
+def test_sftp_source_reconnects_after_transport_failure(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import io
+    import stat
+
+    import paramiko
+
+    known_hosts = tmp_path / "known-hosts.pem"
+    known_hosts.write_text("isolated fixture", encoding="utf-8")
+    settings = _manager_settings(known_hosts)
+    payload = b'{"id":"reconnect-fixture"}\n'
+    clients: list[object] = []
+    sftp_closes = 0
+    ssh_closes = 0
+
+    class FakeSFTP:
+        def __init__(self, *, fail: bool) -> None:
+            self.fail = fail
+
+        def lstat(self, _path: str):
+            if self.fail:
+                raise paramiko.SSHException("isolated transport failure")
+            attrs = paramiko.SFTPAttributes()
+            attrs.st_mode = stat.S_IFREG | 0o640
+            attrs.st_size = len(payload)
+            return attrs
+
+        def open(self, _path: str, _mode: str):
+            return io.BytesIO(payload)
+
+        def close(self) -> None:
+            nonlocal sftp_closes
+            sftp_closes += 1
+
+    class FakeSSHClient:
+        def __init__(self) -> None:
+            self.index = len(clients)
+            clients.append(self)
+
+        def load_host_keys(self, _path: str) -> None:
+            return None
+
+        def set_missing_host_key_policy(self, _policy) -> None:
+            return None
+
+        def connect(self, **_kwargs) -> None:
+            return None
+
+        def open_sftp(self):
+            return FakeSFTP(fail=self.index == 0)
+
+        def close(self) -> None:
+            nonlocal ssh_closes
+            ssh_closes += 1
+
+    monkeypatch.setattr("app.integrations.wazuh.paramiko.SSHClient", FakeSSHClient)
+    source = WazuhSFTPAlertSource(settings)
+
+    with pytest.raises(WazuhSourceError, match="read-only SFTP connection failed"):
+        source.read(None, 0)
+    result = source.read(None, 0)
+    source.close()
+
+    assert result.initial_history_skipped is True
+    assert result.file_size == len(payload)
+    assert len(clients) == 2
+    assert sftp_closes == 2
+    assert ssh_closes == 2
 
 
 def test_sftp_initial_cursor_inspection_rejects_file_rotation_during_identity_read(
@@ -813,6 +889,68 @@ def test_sftp_source_reads_matching_rotated_generation_without_inventing_a_gap(
     assert result.file_size == len(rotated_payload)
     assert result.finalized is True
     assert result.gap_detected is False
+
+
+def test_sftp_source_starts_current_generation_at_zero_when_old_generation_is_missing(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import io
+    import stat
+
+    import paramiko
+
+    known_hosts = tmp_path / "known-hosts.pem"
+    known_hosts.write_text("isolated fixture", encoding="utf-8")
+    settings = _manager_settings(known_hosts)
+    current_payload = b'{"id":"current-generation-after-unavailable-rotation"}\n'
+
+    def file_attributes(size: int) -> paramiko.SFTPAttributes:
+        attrs = paramiko.SFTPAttributes()
+        attrs.st_mode = stat.S_IFREG | 0o640
+        attrs.st_size = size
+        return attrs
+
+    class FakeSFTP:
+        def lstat(self, path: str):
+            if path == settings.alerts_file:
+                return file_attributes(len(current_payload))
+            raise FileNotFoundError(path)
+
+        def listdir_attr(self, _directory: str):
+            return []
+
+        def open(self, path: str, _mode: str):
+            assert path == settings.alerts_file
+            return io.BytesIO(current_payload)
+
+        def close(self) -> None:
+            return None
+
+    class FakeSSHClient:
+        def load_host_keys(self, _path: str) -> None:
+            return None
+
+        def set_missing_host_key_policy(self, policy) -> None:
+            assert isinstance(policy, paramiko.RejectPolicy)
+
+        def connect(self, **_kwargs) -> None:
+            return None
+
+        def open_sftp(self):
+            return FakeSFTP()
+
+        def close(self) -> None:
+            return None
+
+    monkeypatch.setattr("app.integrations.wazuh.paramiko.SSHClient", FakeSSHClient)
+    result = WazuhSFTPAlertSource(settings).read("sftp-v3:unavailable-old-generation", 7_654_321)
+
+    assert result.data == current_payload
+    assert result.source_generation == _generation_from_prefix(current_payload)
+    assert result.start_offset == 0
+    assert result.file_size == len(current_payload)
+    assert result.gap_detected is True
+    assert result.finalized is False
 
 
 def test_sftp_generation_is_stable_for_appends_and_changes_after_rotation() -> None:

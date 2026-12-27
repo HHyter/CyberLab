@@ -1,6 +1,48 @@
 # Kế hoạch tích hợp live M07–M14
 
-**Trạng thái:** M07–M14 chưa nghiệm thu. Cập nhật 2026-12-25 02:29 UTC: owner-run guarded start đã bật đúng `CyberLab-Wazuh`; Manager API hoạt động, nhưng Agent 001 disconnected. Host Agent TCP/1514 ở `SYN_SENT`, guest listen queue `129/128`; root log/status cần sudo tương tác để xác định nguyên nhân trước khi sửa. Production cursor healthy/no-gap tại EOF `19,222,528`, không có byte mới. Không bật policy, không tạo event mới, không chạy VM lifecycle hoặc đánh dấu acceptance. M03–M06 accepted; M15 chưa bắt đầu.
+## Availability/resource recheck — 2026-12-25 18:04 UTC
+
+- Production/UAT UI roots and API health endpoints are HTTP 200 on loopback.
+- A finite three-sample snapshot measured 0.88/1.02/1.02 GiB available RAM, below the goal's 4 GiB guest-start gate. VMware has only the already-running Wazuh guest; VirtualBox has no running guests.
+- No VM operation was issued. Do not repeat the sample loop without an external resource-state change; Narrator speech and owner acceptance remain open.
+
+## Owner Narrator observation — 2026-12-25 18:10 UTC
+
+- Owner reports audible Narrator output and focus return to Notifications after Escape on the UAT Dashboard.
+- Exact page/button/panel/live-update words remain unverified. The lifecycle gate remains unmet at the last finite host snapshot; no VM operation was issued.
+
+## Wazuh cipher read-access check — 2026-12-25 18:12 UTC
+
+- A strict host-key-pinned, non-sudo SSH attempt to read only the `<ciphers>` element from `/var/ossec/etc/ossec.conf` returned `Permission denied` for the guest account. No config content was read or changed.
+- The effective Manager cipher remains **NOT VERIFIED**. Owner sudo is required for the read-only check; do not weaken file permissions or modify the setting.
+
+## Latest production/Wazuh state — 2026-12-25 18:00 UTC
+
+- Production DB guard: `cyberlab/public`, revision `20261221_03`, loopback and non-superuser migration role. Production UI/API root/health return HTTP 200 on loopback.
+- CA-verified Manager API: two active agents; Windows Agent 001 active at 17:59:31 UTC on 4.14.11.
+- Read-only Collector cursor: healthy/no-gap/history-skipped, pending 0, offset/EOF `8,193,660`; SFTP has no new bytes. Counts are 9,013 alerts / 1 incident / 1 notification / 0 enabled policies.
+- No new event, production write or live VM operation. The guest-start RAM gate remains unmet per the 17:56 snapshot; Narrator/lifecycle/owner acceptance remain open.
+
+## Latest host/lifecycle gate — 2026-12-25 17:56 UTC
+
+- Read-only host samples: available RAM `1.26 / 1.21 / 1.18 GiB` at 5-second intervals; CPU load `42 / 50 / 68%`; D: free `110.9 GiB`.
+- Read-only hypervisor inventory: VMware has one running VM, the already-running `CyberLab-Wazuh`; VirtualBox has none running. No guest state changed.
+- The goal requires three stable samples at least 4 GiB before any guest start. This sample set is **NOT MET**. Do not submit a start job; lifecycle UAT still needs an exact owner-selected safe VM/action.
+
+## Current pinned guest/Agent status — 2026-12-25 17:38 UTC
+
+- **PASS — read-only verification:** strict pinned SSH identifies Ubuntu Server 24.04.5 LTS amd64, 2 vCPU, 3.8 GiB RAM, 43 GiB available on `/var/ossec`; Manager active with zero restarts; alert SFTP mount is read-only. CA-configured Manager API reports Windows Agent 001 active on Wazuh 4.14.11.
+- **PASS — inbound evidence:** owner screenshot shows active default-deny UFW with the four host-only inbound allow rules. The Manager's default route is still VMware NAT and outbound is allowed, so full egress isolation is **not proven**.
+- **Current-goal gate:** before starting any guest, collect three consecutive host samples with at least 4 GiB available and require an owner-selected exact VM. The UAT Dashboard showed one reading around 2.6 GB available; this is not a qualifying three-sample result. No VM was started or lifecycle job submitted.
+- **Still open:** Narrator's actual spoken output, exact app-mediated lifecycle VM/action and owner acceptance. Existing Wazuh/FIM/Collector evidence is retained; no marker, database write, network change, Wazuh upgrade or M15 work occurred in this refresh.
+
+## Official Wazuh release and support review — 2026-12-25 17:43 UTC
+
+- Official [4.x release index](https://documentation.wazuh.com/current/release-notes/index-4x.html) lists 4.14.12 after the live 4.14.11-1. This is a one-patch lag; the 4.14.12 package was not installed. The public index gives no explicit 4.14 end-of-support date, so do not infer contractual support.
+- [Wazuh 5.0.0](https://documentation.wazuh.com/current/release-notes/release-5-0-0.html) is a major Indexer-backed architecture. It requires a new deployment/migration from 4.14; 4.14 agents retain only limited capability on 5.x. The [5.0 Manager guide](https://documentation.wazuh.com/current/installation-guide/wazuh-manager/index.html) specifies 8 GB RAM/4 cores minimum and Indexer credentials/certificates before Manager startup. Current 3.8 GiB/2-vCPU guest and approved no-Indexer topology make 5.0 infeasible here without an architectural/resource approval.
+- 4.14.12 changed the authd default to remove static-RSA key exchange; existing installations retain their `<ciphers>` value. Pinned SSH `sudo -n` was denied for the current read-only config inspection, so the live cipher is **NOT VERIFIED**. Ask the owner to run the single-line read-only check; do not change the setting until reviewed.
+
+**Trạng thái:** M07–M14 chưa nghiệm thu. Cập nhật 2026-12-25 04:25 UTC: lúc 04:20, VMware báo đúng VM `CyberLab-Wazuh` đang chạy; Codex không gửi lệnh start/stop trong lượt này. Pinned SSH xác nhận Ubuntu 24.04.5, Manager 4.14.11-1 active; guest có 3.1 GiB RAM khả dụng và 44 GiB trống trên volume `/var/ossec`. NIC NAT vẫn là default route; không thể tuyên bố egress isolation đầy đủ. Agent 001 disconnected và TCP/1514 queue vẫn đầy `129/128`. Production cursor healthy/no-gap tại EOF `19,222,528`, source không có byte mới. Hai app loopback trả 200; Collector và workers bị tắt trong các tiến trình hiện tại. Chưa tạo event mới, chạy VM lifecycle hoặc đánh dấu nghiệm thu. M03–M06 đã nghiệm thu; M15 chưa bắt đầu.
 
 ## Current live status — 2026-12-23 16:00 UTC
 
@@ -222,3 +264,25 @@ The Windows Wazuh Agent is now independently verified active on Manager 4.14.11.
 - Windows service chạy, cấu hình XML/FIM hợp lệ; TCP/1515 tới Manager kết nối được nhưng TCP/1514 không kết nối được. Agent log cho biết enrollment bị từ chối vì IP trùng và không kết nối được server.
 - SSH guest không sudo xác nhận Manager service active, process `wazuh-remoted` tồn tại, listener 1514 có mặt nhưng loopback connect probe thất bại. Không có quyền sudo để chạy status/log diagnostics hoặc sửa dịch vụ.
 - Chưa restart, chưa đổi firewall/registration/key. Đây là blocker trước khi tái xác minh Agent và một event end-to-end mới được duyệt.
+
+### Kiểm tra guarded start do owner chạy — 2026-12-25 04:14 UTC
+
+- **BLOCKED — khởi động guest:** owner chạy `logs/uat/start-wazuh-manager-vm.ps1` bằng PowerShell Administrator. Script báo `Available RAM fell below the 4 GiB guest-start gate` và dừng trước thao tác khởi động VM. Output không có từng mẫu RAM nên không suy diễn số cụ thể.
+- Không khởi động VM, đổi power state, thử SSH, thao tác Manager/Agent, ghi database/cursor/Collector/policy/source, đổi firewall hoặc network.
+- Không bắt đầu vòng đo RAM lặp lại. Trong lúc chờ, chỉ dựa vào bằng chứng UAT cô lập đã có; tiếp tục guest khi một lần guarded start sau này vượt qua gate hiện hành.
+
+### Xác minh chỉ đọc sau khi guest sẵn sàng — 2026-12-25 04:25 UTC
+
+- **PASS — guest identity/resource:** `vmrun list` hiện thấy đúng `CyberLab-Wazuh`; strict pinned SSH thành công. Guest là Ubuntu 24.04.5 LTS amd64, 2 vCPU, 3.8 GiB RAM (3.1 GiB available), root volume 54 GiB với 44 GiB available. Không gửi lệnh start/stop VM.
+- **PASS — Wazuh package/service:** `wazuh-manager` 4.14.11-1; `systemctl status` là active. Journal chỉ hiển thị lần service start, chưa xác định nguyên nhân queue.
+- **FAIL — Agent transport:** API read-only báo hai agent; `cyberlab-windows-host` vẫn disconnected, last seen `2026-12-24T15:49:46Z`. TCP/1514 listener queue vẫn `129/128`.
+- **BLOCKED — isolation:** guest có NIC NAT và host-only; default route vẫn đi qua NAT. Không thay đổi firewall hay route và không khẳng định đã cô lập egress.
+- **PASS — production cursor:** read-only preflight xác nhận `cyberlab/public`/`cyberlab_app`, 347 alerts, 0 incidents, 0 notifications, 0 policy bật; cursor ở EOF `19,222,528`, no-gap, không byte mới.
+- **PASS — app availability:** production 8000/5173 và UAT 8014/5177 trả HTTP 200. UAT startup guard xác nhận schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, runtime non-superuser; Collector/job workers tắt. Production Collector, VM job worker, inventory sync và metrics worker cũng được ép tắt trong lần khởi động.
+- Không restart Wazuh, không đổi config/firewall, không tạo event hoặc ghi production database. Event chain, Narrator, VM lifecycle qua ứng dụng và owner acceptance vẫn mở.
+
+### Owner-run sudo transport diagnosis — 2026-12-25 04:31 UTC
+
+- Manager daemon status and recent journal were read with interactive sudo. Required daemons are running and the warning/error journal is empty. Manager log shows duplicate-IP enrollment rejection for existing Agent 001 while force replacement is disabled.
+- Windows elevated diagnostics show `WazuhSvc=Running`, state disconnected, XML/scope PASS, prior key HMAC match PASS, and local duplicate-IP/TCP-1514 timeout errors. The host-only TCP/1514 kernel accept queue remains `129/128`.
+- Diagnosis is partial: the rejected repeated enrollment is established, but the remoted accept-loop cause is not. Preserve Agent 001 and its key. Do not enable force, re-enroll, restart services, change firewall/network, or create another event based on this evidence alone. The next read-only check should capture `wazuh-remoted` process/thread state, socket counts and only allowlisted `<remote>` settings; no full configuration or keys should be emitted.

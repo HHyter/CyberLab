@@ -53,6 +53,10 @@ test('shared confirmation dialog exposes its message and contains keyboard focus
   assert.match(source, /document\.addEventListener\('keydown', handleTabKey, true\)/);
   assert.match(source, /event\.shiftKey && \(active === first \|\| active === dialog\)/);
   assert.match(source, /!dialog\.contains\(active\)/);
+  assert.match(source, /previouslyFocusedRef/);
+  assert.match(source, /previouslyFocused\.focus\(\)/);
+  assert.match(source, /returnFocusTarget/);
+  assert.match(source, /return closeAndRestoreFocus/);
 });
 
 test('canceling policy deactivation or incident closure returns before the mutation request', async () => {

@@ -44,6 +44,11 @@ class CheckpointConflict(SecurityOperationError):
         super().__init__(409, "checkpoint_conflict", "Another collector advanced the source checkpoint.")
 
 
+class SourceGenerationGap(SecurityOperationError):
+    def __init__(self):
+        super().__init__(409, "source_generation_gap", "Alert ingestion is paused until the source gap is reviewed.")
+
+
 logger = logging.getLogger(__name__)
 
 
@@ -560,6 +565,77 @@ def initialize_checkpoint_skipping_existing_history(
     return True
 
 
+def rebaseline_gap_checkpoint_at_eof(
+    db: Session,
+    *,
+    manager_key: str,
+    expected_generation: str,
+    expected_offset: int,
+    source_generation: str,
+    file_size: int,
+) -> bool:
+    """Resume after an explicit source gap by skipping to a verified EOF.
+
+    Unlike initial baseline creation, this operation permits existing alerts and
+    quarantine rows and preserves them. It only updates the checkpoint after a
+    caller has verified a stable read-only source generation and EOF.
+    """
+    generation_prefix = "sftp-v3:first-line-sha256:"
+    digest = source_generation.removeprefix(generation_prefix)
+    if (
+        not manager_key
+        or expected_offset < 0
+        or file_size <= 0
+        or not source_generation.startswith(generation_prefix)
+        or len(digest) != 64
+        or any(character not in "0123456789abcdef" for character in digest)
+    ):
+        return False
+
+    try:
+        db.execute(
+            text("SELECT pg_advisory_xact_lock(hashtextextended(:manager_key, 0))"),
+            {"manager_key": manager_key},
+        )
+        checkpoint = db.scalar(
+            select(SecurityCheckpoint)
+            .where(SecurityCheckpoint.manager_key == manager_key)
+            .with_for_update()
+        )
+        if (
+            checkpoint is None
+            or checkpoint.source_generation != expected_generation
+            or checkpoint.byte_offset != expected_offset
+            or checkpoint.source_status != "gap"
+            or not checkpoint.gap_detected
+            or not checkpoint.initial_history_skipped
+            or checkpoint.discard_until_newline
+            or checkpoint.pending_line_start is not None
+            or checkpoint.pending_line_bytes != 0
+            or checkpoint.pending_line_digest is not None
+        ):
+            db.rollback()
+            return False
+
+        checkpoint.source_generation = source_generation
+        checkpoint.byte_offset = file_size
+        checkpoint.observed_file_size = file_size
+        checkpoint.source_status = "healthy"
+        checkpoint.error_code = None
+        checkpoint.gap_detected = False
+        checkpoint.initial_history_skipped = True
+        checkpoint.discard_until_newline = False
+        checkpoint.pending_line_start = None
+        checkpoint.pending_line_bytes = 0
+        checkpoint.pending_line_digest = None
+        checkpoint.updated_at = datetime.now(UTC)
+        db.commit()
+        return True
+    except Exception:
+        db.rollback()
+        raise
+
+
 def is_empty_missing_source_checkpoint(
     *,
     source_generation: str | None,
@@ -612,6 +688,8 @@ def persist_collector_batch(
         )
         if checkpoint is None or checkpoint.source_generation != expected_generation or checkpoint.byte_offset != expected_offset:
             raise CheckpointConflict()
+        if gap_detected or checkpoint.gap_detected or checkpoint.source_status == "gap":
+            raise SourceGenerationGap()
 
         new_quarantine = 0
         for item in parse_result.quarantined:
@@ -706,6 +784,36 @@ def persist_collector_batch(
                 # Durable notification rows remain recoverable via REST after a dispatch failure.
                 logger.warning("Committed notification signal could not be dispatched.")
         return {"alerts": new_alerts, "quarantined": new_quarantine, "incidents": automatic_incidents}
+    except Exception:
+        db.rollback()
+        raise
+
+
+def persist_source_generation_gap(
+    db: Session,
+    *,
+    manager_key: str,
+    expected_generation: str,
+    expected_offset: int,
+    observed_file_size: int,
+) -> None:
+    """Record a discontinuity without consuming or importing any bytes from the new source."""
+    try:
+        db.execute(
+            text("SELECT pg_advisory_xact_lock(hashtextextended(:manager_key, 0))"),
+            {"manager_key": manager_key},
+        )
+        checkpoint = db.scalar(
+            select(SecurityCheckpoint).where(SecurityCheckpoint.manager_key == manager_key).with_for_update()
+        )
+        if checkpoint is None or checkpoint.source_generation != expected_generation or checkpoint.byte_offset != expected_offset:
+            raise CheckpointConflict()
+        checkpoint.source_status = "gap"
+        checkpoint.error_code = "source_gap"
+        checkpoint.gap_detected = True
+        checkpoint.observed_file_size = observed_file_size
+        checkpoint.updated_at = datetime.now(UTC)
+        db.commit()
     except Exception:
         db.rollback()
         raise

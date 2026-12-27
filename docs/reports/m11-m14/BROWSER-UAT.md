@@ -1,8 +1,50 @@
 # Browser UAT — tiến độ và evidence
 
-**Cập nhật:** 2026-12-24 18:10 UTC
+**Cập nhật:** 2026-12-25 18:10 UTC
 
-**Trạng thái:** IN PROGRESS; chưa phải nghiệm thu owner. Existing role/dialog/CSV/simulation/keyboard/responsive and isolated login-focus evidence stays dated PASS and was not repeated. Production UI/API at `127.0.0.1:5173/8000` return HTTP 200, and production still contains the two previously verified genuine FIM alert records. The recent no-credential refresh verified only the anonymous UAT Users API denial; it did not repeat the existing role matrix. A new post-reconnect event, its event-specific production UI/CSV checks and local export-file confirmation remain open. Actual Narrator speech and app-mediated VM lifecycle remain NOT RUN.
+**Trạng thái:** IN PROGRESS; chưa phải nghiệm thu owner. Existing role/dialog/CSV/simulation/keyboard/responsive and isolated login-focus evidence stays dated PASS and was not repeated. Production event-specific browser and CSV assertions for the persisted genuine FIM alert remain PASS. UAT at `127.0.0.1:5177` remains separate `cyberlab_test` evidence. The latest read-only Dashboard view shows five VMs and five linked assets. Owner now reports Narrator spoke a label and Escape returned focus to Notifications; exact spoken strings remain NOT VERIFIED. App-mediated VM lifecycle remains NOT RUN.
+
+## Isolated Dashboard refresh — 2026-12-25 17:34 UTC
+
+- **PASS — current UAT view:** the authenticated Dashboard at `127.0.0.1:5177` exposes five discovered VMs (one running, three stopped, one suspended, none unknown/unavailable/stale) and five active assets, all linked. These records belong to `cyberlab_test`, not production.
+- **READ ONLY:** no card/action was clicked, no form was submitted, and no role, dialog, CSV, simulation, keyboard, focus or responsive assertion was repeated. The Dashboard's single host-memory reading was about 2.6 GB available; it is not three consecutive qualifying samples for the current guest-start gate.
+- **NOT RUN / OPEN:** Narrator spoken output, an exact owner-selected VM/action for app-mediated lifecycle, and owner acceptance. No lifecycle job or VM power request was sent; M07–M14 remains **NOT READY** and M15 is unopened.
+
+## Latest production event browser evidence and UAT boundary — 2026-12-25 10:32 UTC
+
+- **PASS — production event details:** authenticated Admin browser at `http://127.0.0.1:5173` showed genuine Alert `8521` (medium, rule `554`, agent `cyberlab-windows-host`, “File added to the system”), Incident `1` linked to Alert `8521`, the matching unread Medium notification, and a successful `security.incident.auto_create` audit with `alert_id=8521`.
+- **PASS — production CSV:** Reports filtered to Medium produced a local CSV of 39 data rows / 5,763 bytes with Alert `8521` exactly once. SHA-256: `816513DDAF302D4ABC10BA0D37630037B0EE1C7132129031E15CA48C7C84BCA8`. A successful `report.export` audit was also verified. The notification remained unread.
+- Read-only browser inspection confirms the isolated UAT session remains on the Dashboard at `http://127.0.0.1:5177`, with five VM rows and five linked assets. This is `cyberlab_test` evidence, not the production event view; the UAT alert/incident counts are not used as live Wazuh evidence.
+- **NOT RUN / OPEN:** actual spoken Narrator output and one explicitly selected app-mediated VM lifecycle action. No VM job/power request was sent. M07–M14 remains **NOT READY** for owner acceptance; M15 stays unopened.
+
+## Production cursor and screen-reader availability — 2026-12-25 08:01 UTC
+
+- **PASS — read-only target/source check:** production connection guard is `cyberlab/public`, `cyberlab_app`, loopback. Cursor remains `gap=true` and history-skipped; bounded read found 3 valid complete records. No event/policy/DB action was taken.
+- **NOT RUN — Narrator speech:** app/window inventory did not expose a targetable Narrator window. Actual speech remains unverified; owner listening or a compatible screen-reader/audio tool is required.
+- Existing UAT asset links and Escape/Cancel focus checks from 07:57 remain PASS; this checkpoint did not repeat those browser assertions.
+
+## Focus and VM asset recheck — 2026-12-25 07:57 UTC
+
+- **PASS — linked assets:** current UAT `/vms` shows each of five VM rows with its linked asset and an `Unlink asset` control. Existing links are in the guarded `cyberlab_test` schema; no duplicate link was created.
+- **PASS — dialog cancellation/focus:** opened the Start confirmation for `Metasploitable2-Linux`; Escape and Cancel each closed it and the accessibility state reported focus on the original Start button. `Queue Start` was not clicked; no VM job or power-state request was sent.
+- **PASS — regression:** 62/62 frontend tests, lint, typecheck and production build passed after the focus fix.
+- **PASS — liveness only:** production UI/API and isolated UAT UI/API returned HTTP 200 on loopback. This does not establish a production event path.
+- **Still open:** production FIM/incident/notification evidence and event-specific CSV, saving a production CSV locally, actual Narrator speech, app-mediated lifecycle for an owner-selected VM/action, and owner acceptance. Previously passed role, CRUD, simulation, responsive, notification and CSV assertions were not repeated.
+
+## Runtime refresh — 2026-12-25 04:25 UTC
+
+- **PASS — isolated UAT target/runtime:** guarded API start confirmed `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, Alembic `20261221_03`, and non-superuser runtime. Collector and job workers are disabled. API health, OpenAPI, and UI return HTTP 200 on loopback ports 8014/5177.
+- **PASS — production app availability:** guarded `scripts/start.ps1` database least-privilege check passed; production API/UI return HTTP 200 on loopback ports 8000/5173. Collector, VM job worker, inventory sync, and metrics worker were forced off for this process. No migration or event ingestion was run.
+- **NOT RUN — browser assertions in this refresh:** no authenticated routes or UI actions were repeated. Existing dated UAT evidence remains in effect; actual Narrator speech and app-mediated lifecycle remain open.
+
+## Current functional UAT recheck — 2026-12-25 02:51 UTC
+
+- **PASS — isolated database target:** a read-only guard verified `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, loopback database address, distinct runtime/migration roles and both roles non-superuser. Counts in this isolated schema are `users=4`, `security_alerts=2408`, `incidents=1`, `notifications=2`, and `audit_logs=85`. These are UAT records, not production evidence.
+- **PASS — current-source availability:** UAT UI `http://127.0.0.1:5177/`, API health `http://127.0.0.1:8014/api/v1/health`, and `/openapi.json` returned HTTP 200; OpenAPI exposes 78 paths. UI and API listeners are bound to `127.0.0.1`.
+- **PASS — audit detail rendering:** from the UAT Dashboard, `Open audit logs` reached the Audit page. Opening the latest `report.export` row showed `row_count=2408` and `filter_names=[]`; the expanded sanitized technical JSON contained only those two fields. The detail was collapsed after inspection. This was read-only and only in UAT.
+- **PASS — audit action filter:** filtering the Audit page by `report.export` returned 24 matching events; clearing the filter restored the 85-event list. The query did not create audit records or change application data.
+- **Verifier correction:** an initial ad hoc read-only count query assumed a table named `alerts` and received PostgreSQL `UndefinedTable`. Catalog inspection identified the actual UAT table `security_alerts`; the corrected target guard and counts passed. No application data or schema was changed.
+- **Still open:** production post-reconnect genuine Wazuh event and event-specific downstream checks, actual Narrator speech, and app-mediated VM lifecycle remain unverified. A separate 02:51 UTC read-only host/guest probe found the Manager listener queue full at `129/128` and host TCP/1514 failing; the Manager API heartbeat was not queried in that probe. No production record, policy, cursor, Manager source file, network setting or VM state was changed.
 
 ## Focus indicator correction — 2026-12-24 09:02 UTC
 
@@ -346,3 +388,49 @@ Owner-run elevated diagnostics found repeated host-only duplicate-IP enrollment 
 - **PASS — availability:** production API health at `127.0.0.1:8000`, UAT API health at `127.0.0.1:8014`, and UAT UI at `127.0.0.1:5177` each returned HTTP 200. All checked listeners are loopback-bound.
 - **PASS — anonymous authorization:** unauthenticated `GET /api/v1/users?page=1&page_size=20` on the UAT API returned HTTP 401. No cookie, credentials, database write or test fixture was sent.
 - **NOT RUN in this refresh:** authenticated role workflows and interactive assertions were not repeated; their prior dated UAT results remain PASS. HTTP 401 proves only the anonymous boundary, not each role's permissions.
+
+
+## Authenticated UAT Dashboard render — 2026-12-25 09:37 UTC
+
+- **PASS — UAT session:** owner signed into the isolated UAT page; the browser accessibility tree shows `/dashboard`, Overview, the notification control, five discovered VMs and five linked assets. API/UI are loopback on ports 8014/5177.
+- **PASS — data boundary:** read-only runtime/migration checks confirm database `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`, and non-superuser role separation. The displayed 2,408 alert / one incident summary is UAT data and is not production Wazuh evidence.
+- This records only the newly observed authenticated Dashboard render. Previously passing notification, CSV, role, dialog, keyboard and responsive assertions were not repeated. Narrator speech and app-mediated VM lifecycle remain NOT RUN.
+
+## Authenticated UAT notification center and Narrator boundary — 2026-12-25 09:49 UTC
+
+- **PASS — UAT target/session:** the owner-confirmed Admin session remained at `http://127.0.0.1:5177/dashboard`; earlier target guard identifies the isolated `cyberlab_test` schema. No production endpoint or database was used for this UI check.
+- **PASS — notification center opens and closes:** activating the accessible Notifications button exposed the notification panel, minimum-severity control, Sound checkbox, Mark all as read control, one existing UAT notification and the `Live updates connected` status. The panel was closed without marking the item read or changing notification data. This is UAT evidence only.
+- **NOT RUN — Narrator speech:** Narrator did not appear as a targetable app/window. Two launch attempts did not expose a usable window. A later global-input attempt resolved to an unrelated Chrome window and stopped before sending any keypress; no unrelated page input or mutation occurred. Accessibility-tree visibility does not prove screen-reader speech.
+- **Remaining UAT:** actual Narrator speech and app-mediated real-VM lifecycle are still NOT RUN. Existing role, CRUD, CSV, dialog, keyboard and responsive PASS evidence was not repeated in this check.
+
+## Isolated responsive and notification keyboard refresh — 2026-12-25 11:14 UTC
+
+- **PASS — target:** authenticated UAT page remained on loopback `127.0.0.1:5177`; the current guarded environment is `cyberlab_test` / schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`. No production DB target was used.
+- **PASS — 390px responsive:** at 390×844, `innerWidth` was 390 and the document/body scroll width was 375; no horizontal overflow was observed. Viewport was reset after the check.
+- **PASS — notification keyboard dismissal:** the existing Notifications panel was opened and Escape closed it; focus returned to the Notifications trigger and unread state stayed unchanged. No mark-read or other UAT mutation occurred.
+- **NOT RUN — screen reader speech:** Narrator did not expose a targetable window and the available audio capture could not record system output. AX names/focus are not a substitute for speech. Keep this assertion open for owner-run Narrator verification.
+- Existing role, CRUD, CSV and other interaction PASS results were not repeated. App-mediated live VM lifecycle remains outside browser PASS evidence.
+
+## Browser window access retry — 2026-12-25 11:35 UTC
+
+- **NOT RUN — new browser assertions:** Computer Use could enumerate one Chrome window titled `New Tab - Google Chrome`, but activation failed. A refreshed window selection and one retry failed the same way. No keys, clicks, navigation, form input or mutation were sent.
+- Earlier dated role, CRUD, CSV, notification, responsive and keyboard evidence remains valid. This failed automation attempt does not change those results and does not verify the currently reported UAT Dashboard session.
+- **OPEN:** owner-run Narrator spoken-output assertion and app-mediated real-VM lifecycle remain outstanding; lifecycle also requires the selected safe VM/action and the active host resource gate.
+
+## UAT continuation interrupted — 2026-12-25 17:49 UTC
+
+- **PASS — availability/target guard:** UAT UI/API listeners are loopback-only on ports 5177/8014 and returned HTTP 200. A separate read-only guard verified the configured `cyberlab_test` schema/revision. It does not prove that a browser session is open or that any UI assertion ran.
+- The browser automation was stopped by physical Escape before the UAT URL loaded. No UAT page was inspected, no form or control was used, and no data changed in this attempt.
+- Previously recorded PASS assertions were not repeated. Narrator speech and the real app-mediated VM lifecycle assertion remain NOT RUN; M07–M14 is not ready for owner acceptance.
+
+## UI/API availability only — 2026-12-25 18:04 UTC
+
+- Production UI/API and isolated UAT UI/API listeners remained loopback-bound; the two UI roots and two API health endpoints returned HTTP 200.
+- This was an HTTP availability check, not a browser interaction. No page, role, control, dialog, export, keyboard, responsive, or Narrator assertion was run. Existing dated Browser UAT evidence is unchanged.
+- Host RAM was 0.88/1.02/1.02 GiB available. No guest/lifecycle job was issued; the 4 GiB guest-start gate remains unmet. Narrator speech and owner acceptance remain open.
+
+## Owner-run Narrator check — 2026-12-25 18:10 UTC
+
+- **PASS — owner-reported speech/focus:** owner confirms Narrator spoke a label and Escape returned focus to the Notifications control on the UAT Dashboard.
+- **NOT VERIFIED — exact spoken content:** the actual words for the page heading, Notifications control, panel heading and live-update status have not yet been recorded. Do not infer them from the accessibility tree.
+- This was an owner observation on isolated UAT; no production data or VM lifecycle action was involved. M07–M14 remains **NOT READY** pending exact accessibility evidence, lifecycle acceptance and owner acceptance.

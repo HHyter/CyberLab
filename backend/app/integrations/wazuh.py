@@ -9,6 +9,7 @@ import os
 import re
 import ssl
 import stat
+import threading
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
@@ -314,16 +315,35 @@ class WazuhSFTPAlertSource:
         if not _valid_alert_path(settings.alerts_file):
             raise WazuhConfigurationError("The configured alerts file path is not approved.")
         self.settings = settings
+        self._lock = threading.RLock()
+        self._client: paramiko.SSHClient | None = None
+        self._sftp: paramiko.SFTPClient | None = None
 
     def read(self, source_generation: str | None, byte_offset: int) -> SourceRead:
         if byte_offset < 0:
             raise ValueError("byte_offset must be nonnegative")
+        with self._lock:
+            try:
+                return self._read_from_sftp(self._get_sftp(), source_generation, byte_offset)
+            except (OSError, paramiko.SSHException, EOFError) as exc:
+                self._discard_connection()
+                raise WazuhSourceError("Wazuh read-only SFTP connection failed.") from exc
+
+    def close(self) -> None:
+        """Close the reusable read-only SSH/SFTP session."""
+        with self._lock:
+            self._discard_connection()
+
+    def _get_sftp(self) -> paramiko.SFTPClient:
+        if self._client is not None and self._sftp is not None:
+            return self._sftp
+
         settings = self.settings
         assert settings.ssh_host and settings.ssh_username and settings.ssh_key_file and settings.ssh_known_hosts
         client = paramiko.SSHClient()
-        client.load_host_keys(str(settings.ssh_known_hosts))
-        client.set_missing_host_key_policy(paramiko.RejectPolicy())
         try:
+            client.load_host_keys(str(settings.ssh_known_hosts))
+            client.set_missing_host_key_policy(paramiko.RejectPolicy())
             client.connect(
                 hostname=settings.ssh_host,
                 port=settings.ssh_port,
@@ -336,80 +356,101 @@ class WazuhSFTPAlertSource:
                 auth_timeout=4.0,
             )
             sftp = client.open_sftp()
-            try:
-                try:
-                    current_attr = _regular_file(sftp.lstat(settings.alerts_file))
-                except FileNotFoundError:
-                    if source_generation in {None, _MISSING_ALERT_SOURCE_GENERATION}:
-                        # Wazuh may not create alerts.json until the first alert.
-                        # Keep an empty checkpoint until it exists so the first
-                        # event is not mistaken for history and silently skipped.
-                        return SourceRead(
-                            b"", _MISSING_ALERT_SOURCE_GENERATION, 0, 0,
-                            initial_history_skipped=False,
-                        )
-                    raise
-                current_generation = _file_generation(sftp, settings.alerts_file, current_attr)
-                if source_generation is None:
-                    confirmed_attr = _regular_file(sftp.lstat(settings.alerts_file))
-                    if (
-                        confirmed_attr.st_size != current_attr.st_size
-                        or (
-                            current_attr.st_mtime is not None
-                            and confirmed_attr.st_mtime is not None
-                            and confirmed_attr.st_mtime != current_attr.st_mtime
-                        )
-                        or _file_generation(sftp, settings.alerts_file, confirmed_attr) != current_generation
-                    ):
-                        raise WazuhSourceError("The Wazuh alert source changed during initial cursor inspection.")
-                    return SourceRead(
-                        b"", current_generation, confirmed_attr.st_size, confirmed_attr.st_size,
-                        initial_history_skipped=confirmed_attr.st_size > 0,
-                    )
-
-                selected_path = settings.alerts_file
-                selected_attr = current_attr
-                selected_is_rotated = False
-                gap = False
-                if source_generation == _MISSING_ALERT_SOURCE_GENERATION:
-                    # Start at byte zero when the file is first created after
-                    # the Collector recorded that the source did not exist.
-                    byte_offset = 0
-                elif source_generation == "sftp-v3:pending-first-line" and byte_offset == 0:
-                    # Likewise, an existing empty file can acquire its first
-                    # complete alert without a source gap.
-                    byte_offset = 0
-                elif source_generation != current_generation:
-                    rotated = _find_generation(sftp, settings.alerts_file, source_generation)
-                    if rotated:
-                        selected_path, selected_attr = rotated
-                        selected_is_rotated = True
-                    else:
-                        gap = True
-                        byte_offset = 0
-                if selected_attr.st_size < byte_offset:
-                    gap = True
-                    byte_offset = 0
-
-                remaining = min(MAX_ALERT_BYTES_PER_READ, max(0, selected_attr.st_size - byte_offset))
-                finalized = selected_is_rotated and byte_offset + remaining >= selected_attr.st_size
-                with sftp.open(selected_path, "rb") as remote_file:
-                    remote_file.seek(byte_offset)
-                    data = remote_file.read(remaining) if remaining else b""
-                return SourceRead(
-                    data=data,
-                    source_generation=_file_generation(sftp, selected_path, selected_attr),
-                    start_offset=byte_offset,
-                    file_size=selected_attr.st_size,
-                    gap_detected=gap,
-                    finalized=finalized,
-                )
-            finally:
-                sftp.close()
-        except (OSError, paramiko.SSHException, EOFError) as exc:
-            raise WazuhSourceError("Wazuh read-only SFTP connection failed.") from exc
-        finally:
+        except (OSError, paramiko.SSHException, EOFError):
             client.close()
+            raise
+        self._client = client
+        self._sftp = sftp
+        return sftp
+
+    def _discard_connection(self) -> None:
+        sftp, self._sftp = self._sftp, None
+        client, self._client = self._client, None
+        if sftp is not None:
+            try:
+                sftp.close()
+            except (OSError, paramiko.SSHException):
+                pass
+        if client is not None:
+            try:
+                client.close()
+            except (OSError, paramiko.SSHException):
+                pass
+
+    def _read_from_sftp(
+        self,
+        sftp: paramiko.SFTPClient,
+        source_generation: str | None,
+        byte_offset: int,
+    ) -> SourceRead:
+        settings = self.settings
+        try:
+            current_attr = _regular_file(sftp.lstat(settings.alerts_file))
+        except FileNotFoundError:
+            if source_generation in {None, _MISSING_ALERT_SOURCE_GENERATION}:
+                # Wazuh may not create alerts.json until the first alert.
+                # Keep an empty checkpoint until it exists so the first
+                # event is not mistaken for history and silently skipped.
+                return SourceRead(
+                    b"", _MISSING_ALERT_SOURCE_GENERATION, 0, 0,
+                    initial_history_skipped=False,
+                )
+            raise
+        current_generation = _file_generation(sftp, settings.alerts_file, current_attr)
+        if source_generation is None:
+            confirmed_attr = _regular_file(sftp.lstat(settings.alerts_file))
+            if (
+                confirmed_attr.st_size != current_attr.st_size
+                or (
+                    current_attr.st_mtime is not None
+                    and confirmed_attr.st_mtime is not None
+                    and confirmed_attr.st_mtime != current_attr.st_mtime
+                )
+                or _file_generation(sftp, settings.alerts_file, confirmed_attr) != current_generation
+            ):
+                raise WazuhSourceError("The Wazuh alert source changed during initial cursor inspection.")
+            return SourceRead(
+                b"", current_generation, confirmed_attr.st_size, confirmed_attr.st_size,
+                initial_history_skipped=confirmed_attr.st_size > 0,
+            )
+
+        selected_path = settings.alerts_file
+        selected_attr = current_attr
+        selected_is_rotated = False
+        gap = False
+        if source_generation == _MISSING_ALERT_SOURCE_GENERATION:
+            # Start at byte zero when the file is first created after
+            # the Collector recorded that the source did not exist.
+            byte_offset = 0
+        elif source_generation == "sftp-v3:pending-first-line" and byte_offset == 0:
+            # Likewise, an existing empty file can acquire its first
+            # complete alert without a source gap.
+            byte_offset = 0
+        elif source_generation != current_generation:
+            rotated = _find_generation(sftp, settings.alerts_file, source_generation)
+            if rotated:
+                selected_path, selected_attr = rotated
+                selected_is_rotated = True
+            else:
+                gap = True
+                byte_offset = 0
+        if selected_attr.st_size < byte_offset:
+            gap = True
+            byte_offset = 0
+
+        remaining = min(MAX_ALERT_BYTES_PER_READ, max(0, selected_attr.st_size - byte_offset))
+        finalized = selected_is_rotated and byte_offset + remaining >= selected_attr.st_size
+        with sftp.open(selected_path, "rb") as remote_file:
+            remote_file.seek(byte_offset)
+            data = remote_file.read(remaining) if remaining else b""
+        return SourceRead(
+            data=data,
+            source_generation=_file_generation(sftp, selected_path, selected_attr),
+            start_offset=byte_offset,
+            file_size=selected_attr.st_size,
+            gap_detected=gap,
+            finalized=finalized,
+        )
 
 
 def _regular_file(attributes: paramiko.SFTPAttributes) -> paramiko.SFTPAttributes:
