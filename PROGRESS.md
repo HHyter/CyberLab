@@ -1,3 +1,8 @@
+## 2026-12-28 — kiểm tra đường lab liên-hypervisor
+
+- Đã thử và rollback an toàn cấu hình NIC phụ của Kali để nối vào VMware VMnet1. VirtualBox không nhận VMnet1 là interface bridge; cấu hình sau rollback vẫn giữ NIC host-only chính và NAT cable-off như trước.
+- Kết luận: chưa có đường host-only chung đã xác minh giữa Kali và Ubuntu target. Windows desktop/guest console hiện khóa hoặc không truy cập được; chưa cài Agent, chưa thay firewall/routing và chưa chạy Simulation thật. M07–M14 vẫn chờ nghiệm thu.
+
 ## 2026-12-27 17:35 UTC — kiểm thử lifecycle thật và sửa timeout
 
 - **PASS — live Start:** từ trang Virtual machines, job thật `50a3d918` trên Ubuntu 64-bit được VMware xác nhận `stopped → running` trong 18 giây.

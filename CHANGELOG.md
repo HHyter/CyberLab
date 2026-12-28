@@ -1,3 +1,8 @@
+## 2026-12-28 — ghi nhận blocker kết nối Kali–Ubuntu
+
+- Ghi lại phép thử liên kết VirtualBox host-only sang VMware VMnet1 và kết quả không tương thích interface. Đã rollback NIC phụ Kali về NAT cable-off, xác minh trạng thái trước đó được giữ nguyên.
+- Không ghi production DB, không đổi route/firewall, không cài Wazuh Agent trên target, không chạy simulation hoặc thao tác power state VM.
+
 ## 2026-12-27 19:52 UTC — hoàn thiện kết quả thủ công của Simulation
 
 - UI cho phép ghi rõ quan sát `Detection observed` hoặc `No detection observed` với ghi chú sau khi một cảnh báo có timestamp trong phiên được liên kết thủ công.

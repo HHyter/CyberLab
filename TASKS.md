@@ -1,3 +1,9 @@
+## 2026-12-28 — xác minh liên kết host-only giữa hai hypervisor
+
+- [x] Kiểm tra read-only topology và thử đường nối VirtualBox→VMware VMnet1 trong phạm vi hẹp. VirtualBox không liệt kê VMnet1 như interface có thể bridge; thao tác không thiết lập được liên kết.
+- [x] Rollback ngay NIC phụ Kali về NAT với cable disconnected; xác minh NIC host-only chính không đổi. Không thay routing, firewall, production DB hoặc trạng thái nguồn của VM.
+- [ ] Kali→Ubuntu target vẫn BLOCKED: chưa có segment host-only chung đã xác minh và guest console đang không truy cập được. Không chạy simulation hay khẳng định connectivity.
+
 ## 2026-12-27 19:52 UTC — Simulation manual result path and lab topology
 
 - [x] Complete the Simulation UI path for explicit manual outcomes; require an in-session timestamped alert link and operator notes, and keep manual latency unknown.
