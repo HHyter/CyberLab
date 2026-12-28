@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 from ..models.inventory import Asset, VirtualMachine, VirtualMachineAsset
 from ..models.security import (
     AttackScenario,
+    Notification,
     SecurityAgent,
     SecurityAlert,
     SimulationAlert,
@@ -77,6 +78,33 @@ def alert_by_id(session: Session, alert_id: int) -> SecurityAlert | None:
 
 def alert_link(session: Session, session_id: int, alert_id: int) -> SimulationAlert | None:
     return session.get(SimulationAlert, (session_id, alert_id))
+
+
+def first_notification_at(session: Session, alert_id: int) -> datetime | None:
+    statement = (
+        select(Notification.created_at)
+        .where(Notification.alert_id == alert_id)
+        .order_by(Notification.created_at.asc(), Notification.id.asc())
+        .limit(1)
+    )
+    return session.scalar(statement)
+
+
+def notification_times_by_alert_ids(session: Session, alert_ids: list[int]) -> dict[int, datetime]:
+    """Return the first persisted notification timestamp for each requested alert."""
+    unique_ids = sorted(set(alert_ids))
+    if not unique_ids:
+        return {}
+    statement = (
+        select(Notification.alert_id, func.min(Notification.created_at))
+        .where(Notification.alert_id.in_(unique_ids))
+        .group_by(Notification.alert_id)
+    )
+    return {
+        int(alert_id): created_at
+        for alert_id, created_at in session.execute(statement)
+        if alert_id is not None and created_at is not None
+    }
 
 
 def alert_candidates(session: Session, simulation: SimulationSession, *, now: datetime) -> list[tuple[SecurityAlert, bool, bool]]:

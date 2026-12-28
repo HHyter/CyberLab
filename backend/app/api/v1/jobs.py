@@ -14,7 +14,7 @@ from ...database.engine import get_session
 from ...integrations.hypervisor_contracts import LifecycleAction
 from ...models.inventory import VMJob
 from ...repositories import inventory as repository
-from ...schemas.inventory import VMJobCreate, VMJobPage, VMJobRead
+from ...schemas.inventory import VMJobCreate, VMJobPage, VMJobRead, VMJobResolveUnconfirmed
 from ...services import jobs as service
 from ...services.inventory import InventoryConflictError, InventoryNotFoundError
 from ..v1.dependencies import AuthAPIError, AuthContext, request_id, require_csrf, require_permission
@@ -39,7 +39,10 @@ def _job_read(job: VMJob) -> VMJobRead:
     elif job.status == "succeeded":
         human_result = "The provider confirmed the requested operation completed."
     elif job.status == "failed":
-        human_result = "The provider did not confirm completion. Review the technical error and current VM observation."
+        if job.error_code == "operator_closed_unconfirmed":
+            human_result = "An operator closed this job after a fresh provider observation. Completion remains unconfirmed; no provider command was retried."
+        else:
+            human_result = "The provider did not confirm completion. Review the technical error and current VM observation."
     elif job.status == "cancelled":
         human_result = "The queued operation was cancelled before provider dispatch."
     elif job.status == "queued":
@@ -56,6 +59,7 @@ def _job_read(job: VMJob) -> VMJobRead:
         vm_name=vm.display_name or vm.name,
         vm_provider=vm.hypervisor.kind,
         vm_identifier=vm.identifier,
+        vm_provider_available=vm.hypervisor.available,
         vm_observed_status=vm.observed_status,  # type: ignore[arg-type]
         vm_stale=vm.stale,
         vm_observed_at=vm.observed_at,
@@ -148,3 +152,24 @@ def post_cancel_job(
     except SQLAlchemyError as exc:
         db.rollback()
         raise AuthAPIError(503, "jobs_unavailable", "The job could not be cancelled.") from exc
+
+
+@router.post("/{job_id}/resolve-unconfirmed", response_model=VMJobRead)
+def post_resolve_unconfirmed_job(
+    job_id: UUID,
+    payload: VMJobResolveUnconfirmed,
+    request: Request,
+    context: AuthContext = Depends(require_permission("vm:operate")),
+    _: AuthContext = Depends(require_csrf),
+    db: Session = Depends(get_session),
+) -> VMJobRead:
+    """Release an uncertain job lock without asserting that its VM action succeeded."""
+    if not payload.acknowledge_unconfirmed:
+        raise AuthAPIError(422, "acknowledgement_required", "Explicit unconfirmed-outcome acknowledgement is required.")
+    try:
+        return _job_read(service.resolve_uncertain_job(db, context.user, job_id, request_id(request)))
+    except (InventoryNotFoundError, InventoryConflictError) as exc:
+        raise _map_error(exc) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise AuthAPIError(503, "jobs_unavailable", "The job could not be resolved.") from exc

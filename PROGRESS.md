@@ -1,3 +1,32 @@
+## 2026-12-28 — kiểm tra đường lab liên-hypervisor
+
+- Đã thử và rollback an toàn cấu hình NIC phụ của Kali để nối vào VMware VMnet1. VirtualBox không nhận VMnet1 là interface bridge; cấu hình sau rollback vẫn giữ NIC host-only chính và NAT cable-off như trước.
+- Kết luận: chưa có đường host-only chung đã xác minh giữa Kali và Ubuntu target. Windows desktop/guest console hiện khóa hoặc không truy cập được; chưa cài Agent, chưa thay firewall/routing và chưa chạy Simulation thật. M07–M14 vẫn chờ nghiệm thu.
+
+## 2026-12-27 17:35 UTC — kiểm thử lifecycle thật và sửa timeout
+
+- **PASS — live Start:** từ trang Virtual machines, job thật `50a3d918` trên Ubuntu 64-bit được VMware xác nhận `stopped → running` trong 18 giây.
+- **Lỗi tìm thấy khi Restart thật:** `vmrun stop soft` được dispatch nhưng timeout bởi giới hạn mặc định 8 giây; provider refresh sau đó xác nhận VM đã stopped. Job `2e6b2691` không được báo success, được đóng unconfirmed qua endpoint mới, audit `vm.job.resolve_unconfirmed` ghi `completion_confirmed=false`. Không retry.
+- **Đã sửa mã và triển khai:** timeout 30 giây áp dụng thống nhất cho start/shutdown/suspend/resume của VMware và VirtualBox; graceful restart vẫn đòi quan sát stopped rõ ràng trước khi start. M04 adapter tests 43/43 PASS; full backend 192 passed + 13 subtests, Ruff và MyPy 119 files PASS. Controlled restart thành công; health 200 và unauthenticated `/auth/me` 401 đúng thiết kế. Browser UAT còn ở màn hình sign-in; live Restart retest chờ owner đăng nhập lại, không tự động nhập credentials.
+- **Wazuh runtime đang BLOCKED:** VMware read-only inventory có 0 VM đang chạy; Collector phát `source_error` liên tiếp. Đã thử script được duyệt để bật đúng `CyberLab-Wazuh`, nhưng nó trả `Administrator_required`; không khởi động guest hoặc thay đổi VM/network nào.
+- Các VM khác và Wazuh Manager không bị thay đổi; không chạy lệnh trong guest. Không đổi cấu hình mạng hoặc database schema.
+
+## 2026-12-27 17:10 UTC — VM job recovery được triển khai
+
+- **Đã triển khai:** job `uncertain` có thể được người có `vm:operate` đóng thành `failed/unconfirmed` sau khi provider sẵn sàng và VM có trạng thái cụ thể được refresh sau thời điểm job kết thúc. API không suy ra success, không retry, không phát lệnh hypervisor; lưu audit riêng và giải phóng unique active-job lock.
+- **UI/API:** endpoint mới yêu cầu Origin/CSRF và acknowledgement literal; UI hiện provider availability và chỉ mở nút sau quan sát mới, cụ thể, còn hạn 2 phút. Không cần schema migration.
+- **Targeted checks:** PostgreSQL test isolated 1/1 PASS; frontend suite 63/63 PASS; lint, full JSX/TypeScript typecheck và build 1,621 modules PASS.
+- **Regression:** backend 192 passed + 13 subtests; frontend 63/63; ESLint, strict typecheck, Vite build 1,621 modules, Ruff và MyPy 119 files PASS. Full run đầu tiên phát hiện bootstrap HTTP test tranh advisory lock với Collector production; test nay tắt job, inventory, Collector và metrics workers trong app probe. Full run thứ hai PASS; Collector production không bị dừng hoặc thay đổi.
+- **Live state:** production inventory có 5 VM; link thật cho Wazuh Agent 001 → Windows host asset #6 và Manager Agent 000 → CyberLab-Wazuh asset #5 đã được lưu và audit. Không có VM power action hoặc migration trong lượt này. Job uncertain cũ vẫn chưa được đóng trong production; live VM lifecycle cần owner chọn VM/action.
+
+## 2026-12-27 16:33 UTC — đo latency bằng evidence đã lưu
+
+- **PASS — Simulation latency:** correlated result dùng timestamp UTC trong DB; session-start → alert-event và alert-event → Notification row sớm nhất. API từ chối latency correlated do client tự gửi. Thiếu/naive/negative interval vẫn Unknown/null. PostgreSQL regression cô lập 1/1 và frontend Simulation regression 3/3 PASS; Ruff/Mypy PASS.
+- Nhãn giao diện chỉ ra rõ mốc đầu/cuối, không gọi timestamp tạo notification là thời điểm browser nhận thông báo.
+- **PASS — regression/runtime:** backend 191 tests + 13 subtests; frontend 62/62; lint, typecheck, 1,620-module build, Ruff và MyPy PASS. Sau controlled restart, health=`ok`, OpenAPI có suggestion/confirm routes và Vite đang phục vụ nhãn latency mới.
+- Read-only runtime config hiện thấy `CYBERLAB_JOB_WORKER_ENABLED=true`; production `vm_jobs` có `succeeded=1`, `uncertain=1`, không có `queued/running` tại snapshot này. Không có power action nào được gửi.
+- **Còn mở:** live Simulation evidence chưa ghi vào production; live VM job chưa thực hiện vì cần chọn VM/action cụ thể; Linux target có Agent và mạng lab được cô lập hoàn toàn chưa được nghiệm thu. M03–M06 ACCEPTED; M07–M14 chờ nghiệm thu; M15 chưa mở.
+
 ## 2026-12-27 16:08 UTC — hoàn thiện luồng bảo mật lõi
 
 - **PASS — production Wazuh:** Manager và Agent 001 active. Sau lần Manager khởi động làm đổi generation, cursor đã rebaseline tới EOF theo phê duyệt; không đọc lại lịch sử. `cyberlab/public` giữ nguyên 9,019 alert/2 quarantine tại thời điểm apply; Collector nhập 16 alert thật phát sinh sau EOF và hiện healthy/no-gap.
@@ -1481,3 +1510,59 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 
 - [x] Host-key-pinned non-sudo SSH read was attempted for only the Manager `<ciphers>` element; guest ACL returned `Permission denied`.
 - [ ] Cipher value remains NOT VERIFIED pending owner interactive sudo. No config or permissions were changed.
+## 2026-12-27 — Simulation workflow completion in progress
+
+- Root cause: correlated results used the first confirmed link, so insertion order could select a later alert and report the wrong detection/notification latency.
+- Implemented selection by earliest Wazuh `event_at`, earliest durable notification timestamp per linked alert, and a persisted chronological evidence timeline. Running sessions load candidate alerts and refresh every 30 seconds; confirmation remains a user action and still revalidates against time plus target-agent/asset evidence. Polling is sequential and cancelled on unmount/terminal state.
+- Added PostgreSQL and frontend regression coverage. Targeted PostgreSQL test passed on isolated `cyberlab_test`; full backend suite passed (192 tests + 13 subtests). Frontend suite 64/64, ESLint, full JSX/TypeScript typecheck and Vite production build (1,621 modules) passed. Ruff across backend `app`/`tests` and MyPy across 95 source files passed. Final staged review covered 15 intended paths; whitespace, credential, generated-artifact and secret scans passed. No production DB write, migration, Wazuh change, or VM action was performed.
+
+## 2026-12-27 18:20 UTC — live VMware lifecycle timeout fix verified
+
+- Real UI evidence: Start succeeded for the selected `Ubuntu 64-bit`; Restart dispatched graceful `vmrun stop ... soft` but exceeded the prior 30-second process timeout. A later read-only refresh confirmed the VM stopped. The job was closed as unconfirmed, no automatic retry occurred, and the VM currently has a concrete stopped observation.
+- Code gives lifecycle commands a 90-second bound (runner maximum 120 seconds) and durable jobs a 300-second lease to cover graceful stop, positive stop observation, start and verification. Regression tests and docs are updated.
+- Verification and deployment: M04 44/44, M05 4/4, full backend 194 passed + 13 subtests, Ruff and MyPy PASS; controlled backend/frontend restart passed. In the production Admin UI, Start job `aac74526` passed in 13.9s (`stopped → running`), Restart job `31f2dc49` passed in 47.6s (`running → running`), and graceful Shut down job `677a451f` passed in 41.8s (`running → stopped`). Final provider refresh confirmed the selected Ubuntu VM stopped, and the corresponding job/audit records were visible. No other VM was power-changed.
+- At 18:20 UTC, Wazuh Collector reported `source_error` while `CyberLab-Wazuh` was off; the initial helper required Administrator. This was resolved in the 18:26 UTC entry below by starting only the previously approved VM and verifying live ingestion.
+
+## 2026-12-27 18:26 UTC — real Wazuh ingest restored
+
+- Started only the previously approved exact `CyberLab-Wazuh` VM with the located VMware CLI. Read-only inventory then showed one running VM, the Wazuh Manager guest.
+- Read-only Wazuh API showed Manager 4.14.11 and Agent `001` (`cyberlab-windows-host`) active on 4.14.11. After alert `9053` was ingested, the production source checkpoint remained healthy with no gap, retained `initial_history_skipped=true`, and was at EOF (`offset=62,144`, source size `62,144`). Database guard verified `cyberlab/public`, runtime role `cyberlab_app`, loopback.
+- Created one benign marker in the approved FIM test directory and retained it. Genuine alert `9053` (rule 554, level 5, Agent 001) was ingested and visible on the production Alerts page; source status read healthy. No fixture or synthetic alert was used.
+- Two production policies remain disabled. No global incident policy or configuration was changed; this new alert was not represented as an incident/notification. Existing alert `8521` retains its prior verified downstream incident, notification, audit and CSV evidence.
+- No migration, data import, network change, Wazuh upgrade, or additional VM power change occurred. Exact Narrator speech and owner acceptance remain open.
+
+## 2026-12-27 18:31 UTC — production provider state synchronized
+
+- Admin UI `Refresh providers` passed and recorded `inventory.sync` success. A read-only production DB query confirmed five real VMs, each linked to a matching asset.
+- CyberLab now reflects `CyberLab-Wazuh` as Running from VMware's running list, with Restart/Shut down/Suspend available. Current other observations are Ubuntu, CentOS and Metasploitable2 stopped, Kali suspended. No other VM power action occurred during this refresh.
+- Read-only downstream review confirmed genuine FIM Alert `9053` has no incident and no direct notification while both policies remain disabled. Two unread incident notices in the panel predate Alert `9053`; they were left unread. Existing Alert `8521` retains prior full incident/notification/audit/CSV evidence.
+- No code/runtime/database migration was required for this sync. Exact Narrator speech and owner acceptance remain open.
+
+## 2026-12-27 18:43 UTC — Kali saved-state resume verified
+
+- Corrected the VirtualBox resume adapter: saved VMs now resume via `startvm <uuid> --type gui`; paused VMs still use `controlvm <uuid> resume`. Other states fail closed. Added both state-specific command regressions.
+- Verification: `tests/test_m04_hypervisors.py` 46/46; Ruff passed. Restarted only project-tracked Backend/Frontend and passed the startup DB guard plus loopback health/UI checks.
+- Actual production UI job `ef40994a` passed `suspended → running` in 25.9s after provider refresh; audit `vm.job.complete` succeeded. Kali remains running for owner use. The prior `incomplete_inventory` job remains a failed historical record and was not retried.
+- Network boundary remains unresolved: read-only host configs show Kali host-only + NAT and Metasploitable2 NAT + VMware private LAN Segment, with no shared isolated segment confirmed. No target start, attack, network/firewall change or route change was made. Manual simulation/alert correlation using that target is not run; do not infer results from FIM Alert `9053`.
+- Narrator exact spoken strings and M07–M14 owner acceptance remain open. M15 is not started.
+- Final regression after the code correction: full backend suite 196 passed + 13 subtests, one upstream Starlette/httpx deprecation warning; MyPy passed across 95 source files. No frontend source changed.
+## 2026-12-27 19:52 UTC — Simulation result path and current isolated lab layout
+
+- **Simulation software — PASS:** added a manager UI to record an explicit observed yes/no result with notes. Backend requires a manually linked Wazuh alert whose event timestamp falls inside the session; unknown remains the only result without timestamped evidence. Manual results cannot include latency values. No command, VM action or automatic attack was introduced.
+- **Verification — PASS:** `backend/.venv/Scripts/python.exe -B -m pytest -q tests/test_simulation_result_schema.py` — 8 passed; targeted PostgreSQL Simulation API regression — 1 passed in `cyberlab_test`; frontend test suite 65/65; ESLint; strict JSX typecheck; Vite production build (1,621 modules); Ruff and targeted MyPy. The browser form itself remains NOT RUN because the Windows desktop is locked.
+- **Current lab evidence:** VMware reports the existing Wazuh Manager guest and an Ubuntu target guest running. The target is 2 vCPU/4 GiB, uses only VMware host-only networking, and VMware Tools reports its current host-only address; host-only TCP/22 is closed. Kali is running on a separate VirtualBox host-only adapter. Windows IPv4 forwarding and both host-only interface forwarding flags are disabled, so there is no host-routed path between Kali and the target subnet. The last owner-provided Manager UFW output allowed Agent ports only from the Windows host adapter, not the target guest. No VM names/addresses, network/firewall/VM configuration or power states were published or changed this turn.
+- **Still open:** target guest console is inaccessible while Windows is locked; Linux Agent is not installed. Kali and target require an owner-approved isolated shared segment before manual source-to-target testing. Live Simulation correlation, guest acceptance and M07–M14 owner acceptance remain open; M15 is not started.
+- **Browser UAT for the new manual-result form:** NOT RUN; the Windows interactive desktop remains locked, so no real UI action was possible.
+- **Runtime sync:** project launcher restarted backend/frontend after a read-only target check confirmed production `cyberlab`, loopback, least privilege, and zero queued/running VM jobs. Existing `CYBERLAB_SECURITY_COLLECTOR_ENABLED=true` remained in effect. Post-restart read-only query found 9,067 alert rows and latest ingest `2026-12-27T19:50:26.279786+00:00`, up from the prior 9,062-row snapshot; Collector therefore imported five live source alerts during runtime recovery. No manual alert/policy/session or migration was created.
+- **Production safety:** no migration, policy change, synthetic alert or production Simulation session was created; five alert rows entered through the already enabled real Collector. No commit/push was made.
+
+## 2026-12-28 02:13 +07 — trạng thái P0 hiện tại
+
+- **VM thực tế — PASS một phần:** inventory production đã đồng bộ 5 VM/5 asset links. CyberLab UI đã hoàn tất VMware Ubuntu Start/Restart/Shut down và VirtualBox Kali Resume với provider state, job và audit. Không gửi lifecycle action mới trong lượt này.
+- **Wazuh/alert — PASS cho endpoint Windows:** Manager 4.14.11 và Agent Windows 001 đã có kết nối thật. FIM Alert `9039` đã tạo incident, notification và audit; Alert `8521` có thêm bằng chứng CSV. Alert `9053` là alert thật đã ingest/hiển thị, nhưng không có downstream incident/notification khi policy tắt.
+- **Simulation — phần software PASS, live target correlation BLOCKED:** đã có candidate suggestions dựa trên time/asset-agent evidence, xác nhận tường minh và timeline/latency từ dữ liệu lưu. Chưa có alert thật từ Ubuntu target để xác minh phiên Kali→target; không dùng `9053` để suy diễn simulation.
+- **Phòng lab:** Kali hiện duy trì NAT cable-off và chỉ dùng VBox host-only; Ubuntu target đã bỏ NAT NIC và còn VMware VMnet1. Hai hypervisor chưa có segment chung; target SSH/22 đóng và guest chưa được xác thực. Agent package `4.14.11-1` đã kiểm tra checksum/metadata nhưng chưa cài. Không đổi route/bridge/firewall trong bước này.
+- **Còn blocker chính:** cần owner mở khóa desktop và đăng nhập trực tiếp console Ubuntu target để kiểm tra OS/arch/network rồi triển khai Agent. Sau đó vẫn phải thiết kế/duyệt segment host-only chung trước khi chạy bất kỳ thao tác Kali→target nào. Không cần RAM check theo chỉ đạo owner.
+- **Regression tái sử dụng:** full regression cuối 2026-12-27: backend 196 passed + 13 subtests, frontend 64/64, M04 46/46, strict typecheck, lint, production build, Ruff và MyPy PASS. Không chạy lại vì lượt này chỉ đồng bộ bằng chứng; không có code thay đổi.
+- **Trạng thái:** M03–M06 ACCEPTED; M07–M14 chưa được nghiệm thu; M15 chưa mở.
+- **Notification contract:** incident notifications chỉ gửi bền vững tới Admin/Analyst active theo role triage; Viewer/Operator không nằm trong fan-out. Test recipient PostgreSQL hiện có đã xác nhận policy. Browser receipt của live WebSocket event vẫn chưa được khẳng định.

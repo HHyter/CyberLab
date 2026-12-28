@@ -1,8 +1,8 @@
 # Browser UAT — tiến độ và evidence
 
-**Cập nhật:** 2026-12-25 18:10 UTC
+**Cập nhật:** 2026-12-27 18:47 UTC
 
-**Trạng thái:** IN PROGRESS; chưa phải nghiệm thu owner. Existing role/dialog/CSV/simulation/keyboard/responsive and isolated login-focus evidence stays dated PASS and was not repeated. Production event-specific browser and CSV assertions for the persisted genuine FIM alert remain PASS. UAT at `127.0.0.1:5177` remains separate `cyberlab_test` evidence. The latest read-only Dashboard view shows five VMs and five linked assets. Owner now reports Narrator spoke a label and Escape returned focus to Notifications; exact spoken strings remain NOT VERIFIED. App-mediated VM lifecycle remains NOT RUN.
+**Trạng thái:** IN PROGRESS; chưa phải nghiệm thu owner. Existing role/dialog/CSV/simulation/keyboard/responsive and isolated login-focus evidence stays dated PASS and was not repeated. Production event-specific browser and CSV assertions for genuine Alert `8521` remain PASS. UAT at `127.0.0.1:5177` remains separate `cyberlab_test` evidence. Production has five VM records, all linked to assets. Ubuntu completed real Start, graceful Restart and graceful Shutdown; Kali saved-state Resume also passed through CyberLab with provider observation and audit confirmation. Wazuh Manager/Agent/Collector are active; fresh genuine Alert `9053` is visible, and the latest provider refresh shows Wazuh `Running`. Alert `9053` has no incident/direct notification because both policies are disabled; the two unread notifications observed are older than this alert. Kali and Metasploitable2 do not have a confirmed shared isolated lab segment, so manual target testing is not run. Owner-reported Narrator speech/focus remains partial evidence; exact spoken strings are NOT VERIFIED. M07–M14 still awaits owner acceptance.
 
 ## Isolated Dashboard refresh — 2026-12-25 17:34 UTC
 
@@ -433,4 +433,34 @@ Owner-run elevated diagnostics found repeated host-only duplicate-IP enrollment 
 
 - **PASS — owner-reported speech/focus:** owner confirms Narrator spoke a label and Escape returned focus to the Notifications control on the UAT Dashboard.
 - **NOT VERIFIED — exact spoken content:** the actual words for the page heading, Notifications control, panel heading and live-update status have not yet been recorded. Do not infer them from the accessibility tree.
-- This was an owner observation on isolated UAT; no production data or VM lifecycle action was involved. M07–M14 remains **NOT READY** pending exact accessibility evidence, lifecycle acceptance and owner acceptance.
+- This was an owner observation on isolated UAT; no production data or VM lifecycle action was involved. The later live VMware lifecycle pass is recorded below; M07–M14 remains **NOT READY** pending exact accessibility evidence and owner acceptance.
+
+## Live VM lifecycle verification after timeout correction — 2026-12-27 18:20 UTC
+
+- **PASS — prior Start:** production Admin UI job `24a57047` on the owner-selected VMware `Ubuntu 64-bit` verified `stopped → running` (14.7 seconds).
+- **Historical uncertain job, safely closed:** Restart job `c48f7953` exceeded the former 30-second process bound. It was not retried. A later read-only provider refresh observed stopped, and the job was closed unconfirmed.
+- **PASS — post-fix live lifecycle:** Start job `aac74526` verified `stopped → running` (13.9 seconds); graceful Restart job `31f2dc49` verified `running → running` (47.6 seconds); graceful Shut down job `677a451f` verified `running → stopped` (41.8 seconds). A final provider refresh confirmed stopped. The Admin UI showed the corresponding `vm.job.complete` and enqueue audit events. Only this selected Ubuntu VM was power-cycled.
+- **PASS — implementation regression and runtime:** lifecycle CLI bound is 90 seconds (runner ceiling 120); job lease is 300 seconds. M04 44/44, isolated PostgreSQL M05 4/4, full backend 194 passed + 13 subtests, Ruff and MyPy passed. Controlled runtime restart passed API health/UI readiness.
+- At 18:20 UTC, fresh Wazuh ingest was blocked because the Manager VM was off and the elevated helper could not run. The later start and new-event result are recorded below.
+
+## Live Wazuh reconnect and benign FIM evidence — 2026-12-27 18:26 UTC
+
+- **PASS — Manager start:** started only the previously approved, exact `CyberLab-Wazuh` VMX using the located VMware CLI. `vmrun list` moved from zero to one running VM and listed only that VM. No network, guest configuration, or database migration was changed.
+- **PASS — real Agent and collector:** read-only verified Wazuh Manager `4.14.11`, Windows Agent `001` `cyberlab-windows-host` active on `4.14.11`, and the production Collector checkpoint healthy/no-gap with history-skipped retained and source offset equal to file size. The guarded target was `cyberlab/public`, runtime `cyberlab_app`, loopback.
+- **PASS — genuine event:** created one unique benign file marker in the already approved monitored FIM test directory and retained it to avoid a delete event. Wazuh generated alert `9053` (rule `554`, level 5) from Agent `001` at `2026-12-27T18:24:44.994Z`; PostgreSQL stored it as real source data.
+- **PASS — production UI:** `/alerts` showed record `9053`, Agent `cyberlab-windows-host`, rule `554`, medium severity, source status `healthy`, and the matching latest-event time.
+- **Scoped downstream status:** read-only production check found two policies, zero enabled and zero enabled auto-incident policies. No policy was changed; the new alert was not used to create a global incident or notification. The earlier genuine event `8521` retains its separately verified Incident/Notification/Audit/CSV evidence.
+
+## Final live inventory synchronization and notification review — 2026-12-27 18:30 UTC
+
+- **PASS — five real VMs and asset links:** read-only production DB inspection confirmed five active VM rows and a matching asset link for each. One `Refresh providers` action in the authenticated Admin UI completed successfully; Audit displayed `inventory.sync` with result `Success`.
+- **PASS — Wazuh power state:** after refresh the UI changed `CyberLab-Wazuh` from stale `Unknown`/lock-marker reason to `Running` with VMware-confirmed explanation and available Restart, Shut down and Suspend actions. Current observations also showed Ubuntu, CentOS and Metasploitable2 stopped, and Kali suspended. No power action was issued for these four VMs during this refresh.
+- **PASS — notification review:** the panel showed two unread incident notifications dated before Alert `9053`; the UI state was left unread. A DB read-only check confirmed Alert `9053` has zero incident links and zero direct notifications, matching the disabled policy state.
+
+## Live Kali saved-state resume and lab topology — 2026-12-27 18:43 UTC
+
+- **PASS — saved-state resume fix:** source review found that the VirtualBox adapter used `controlvm resume` for every resume action, although a saved VirtualBox machine must be restored with `startvm`. The adapter now selects `startvm <uuid> --type gui` for `suspended`/`saved` and keeps `controlvm resume` for a `paused` machine. Regression suite: 46/46; Ruff: PASS.
+- **PASS — production UI/job/audit:** after a fresh provider refresh, one Kali Resume job `ef40994a` succeeded `suspended → running` in 25.9s. The VM Jobs page showed the provider-confirmed terminal result, and Audit Logs showed matching successful `vm.job.enqueue` and `vm.job.complete` rows. Kali is left running for owner use.
+- **Historical failure preserved:** previous job `ed617857` failed with `incomplete_inventory`; it was not retried. This was an independent pre-dispatch inventory guard result, not evidence that a VM command ran.
+- **BLOCKED — safe target testing:** read-only host VM configurations show Kali VirtualBox host-only plus NAT, but Metasploitable2 VMware NAT plus private LAN Segment. No shared isolated segment is confirmed and NAT egress is enabled. Did not start Metasploitable2, modify network/firewall/routes, or run any attack/simulation. A genuine target alert and live Simulation correlation therefore remain NOT RUN.
+- **PASS — final backend regression:** 196 passed + 13 subtests after the correction; MyPy passed on 95 backend source files. One existing Starlette/httpx deprecation warning remains. Frontend source was unchanged.

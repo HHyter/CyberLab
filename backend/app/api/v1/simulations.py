@@ -1,10 +1,14 @@
 """REST endpoints for safe, metadata-only simulation workflows."""
 
+from collections.abc import Mapping
+from datetime import datetime
+
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from ...database.engine import get_session
 from ...models.security import AttackScenario, SimulationAlert, SimulationSession
+from ...repositories import simulations as repository
 from ...schemas.simulations import (
     ScenarioCreate,
     ScenarioUpdate,
@@ -33,7 +37,11 @@ def _scenario_read(row: AttackScenario) -> SimulationScenarioRead:
     )
 
 
-def _read(row: SimulationSession) -> SimulationRead:
+def _read(
+    row: SimulationSession,
+    notification_times: Mapping[int, datetime] | None = None,
+) -> SimulationRead:
+    first_notifications = notification_times or {}
     return SimulationRead(
         id=row.id,
         scenario_id=row.scenario_id,
@@ -53,6 +61,7 @@ def _read(row: SimulationSession) -> SimulationRead:
                 rule_id=link.alert.rule_id,
                 severity=link.alert.severity,
                 event_at=link.alert.event_at,
+                notification_at=first_notifications.get(link.alert_id),
                 match_method=link.match_method,
                 match_reason=link.match_reason,
                 linked_at=link.created_at,
@@ -70,6 +79,11 @@ def _read(row: SimulationSession) -> SimulationRead:
             if row.result is not None else None
         ),
     )
+
+
+def _read_with_notifications(db: Session, row: SimulationSession) -> SimulationRead:
+    alert_ids = [link.alert_id for link in row.alerts]
+    return _read(row, repository.notification_times_by_alert_ids(db, alert_ids))
 
 
 def _suggestion_read(item: service.AlertSuggestion) -> SimulationAlertSuggestionRead:
@@ -144,7 +158,11 @@ def list_simulations(
         raise AuthAPIError(403, "forbidden", "You do not have permission to view simulations.")
     owner_id = None if "simulations:manage" in permissions else context.user.id
     rows, total = service.list_sessions(db, page=page, page_size=page_size, owner_id=owner_id)
-    return SimulationPage(items=[_read(row) for row in rows], total=total, page=page, page_size=page_size)
+    alert_ids = [link.alert_id for row in rows for link in row.alerts]
+    notification_times = repository.notification_times_by_alert_ids(db, alert_ids)
+    return SimulationPage(
+        items=[_read(row, notification_times) for row in rows], total=total, page=page, page_size=page_size
+    )
 
 
 @router.post("/simulations", response_model=SimulationRead, status_code=201)
@@ -156,7 +174,8 @@ def create_simulation(
     db: Session = Depends(get_session),
 ) -> SimulationRead:
     try:
-        return _read(service.create_session(db, context.user, payload.model_dump(), request_id_value))
+        row = service.create_session(db, context.user, payload.model_dump(), request_id_value)
+        return _read_with_notifications(db, row)
     except service.SimulationError as exc:
         raise _map_error(exc) from exc
 
@@ -172,7 +191,7 @@ def get_simulation(
         raise AuthAPIError(403, "forbidden", "You do not have permission to view simulations.")
     owner_id = None if "simulations:manage" in permissions else context.user.id
     try:
-        return _read(service.get_session(db, session_id, owner_id=owner_id))
+        return _read_with_notifications(db, service.get_session(db, session_id, owner_id=owner_id))
     except service.SimulationError as exc:
         raise _map_error(exc) from exc
 
@@ -215,6 +234,7 @@ def confirm_alert_suggestion(
             rule_id=alert.rule_id,
             severity=alert.severity,
             event_at=alert.event_at,
+            notification_at=repository.notification_times_by_alert_ids(db, [link.alert_id]).get(link.alert_id),
             match_method=link.match_method,
             match_reason=link.match_reason,
             linked_at=link.created_at,
@@ -232,7 +252,7 @@ def start_simulation(
     db: Session = Depends(get_session),
 ) -> SimulationRead:
     try:
-        return _read(service.start_session(db, context.user, session_id, request_id_value))
+        return _read_with_notifications(db, service.start_session(db, context.user, session_id, request_id_value))
     except service.SimulationError as exc:
         raise _map_error(exc) from exc
 
@@ -247,7 +267,8 @@ def finish_simulation(
     db: Session = Depends(get_session),
 ) -> SimulationRead:
     try:
-        return _read(
+        return _read_with_notifications(
+            db,
             service.finish_session(db, context.user, session_id, payload.result.model_dump(), request_id_value)
         )
     except service.SimulationError as exc:
@@ -263,7 +284,7 @@ def cancel_simulation(
     db: Session = Depends(get_session),
 ) -> SimulationRead:
     try:
-        return _read(service.cancel_session(db, context.user, session_id, request_id_value))
+        return _read_with_notifications(db, service.cancel_session(db, context.user, session_id, request_id_value))
     except service.SimulationError as exc:
         raise _map_error(exc) from exc
 
@@ -284,6 +305,7 @@ def link_simulation_alert(
         alert = link.alert
         return SimulationAlertRead(
             alert_id=link.alert_id, rule_id=alert.rule_id, severity=alert.severity, event_at=alert.event_at,
+            notification_at=repository.notification_times_by_alert_ids(db, [link.alert_id]).get(link.alert_id),
             match_method=link.match_method, match_reason=link.match_reason, linked_at=link.created_at,
         )
     except service.SimulationError as exc:

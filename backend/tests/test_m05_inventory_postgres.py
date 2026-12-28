@@ -54,7 +54,7 @@ from app.models.inventory import (
 from app.services.auth import create_first_admin
 from app.services.hypervisors import HypervisorService
 from app.services.inventory import InventoryConflictError, link_vm_asset, synchronize_inventory
-from app.services.jobs import VMJobWorker
+from app.services.jobs import DEFAULT_VM_JOB_LEASE_SECONDS, VMJobWorker
 from app.workers.inventory_reconciler import InventoryReconciler
 
 load_dotenv()
@@ -729,6 +729,18 @@ def test_m05_worker_refuses_stale_persisted_observation(m05_environment: M05Envi
     assert provider.calls == []
 
 
+def test_m05_worker_lease_covers_graceful_restart_envelope(m05_environment: M05Environment) -> None:
+    worker = VMJobWorker(
+        m05_environment.factory,
+        HypervisorService({ProviderKind.VIRTUALBOX: FakeInventoryProvider(f"m05-lease-{uuid4()}")}),
+    )
+
+    # Restart can dispatch two bounded CLI commands around a 60-second positive
+    # stopped-state wait, with additional provider discovery and verification.
+    assert worker.lease_seconds == DEFAULT_VM_JOB_LEASE_SECONDS
+    assert worker.lease_seconds >= 2 * 90 + 60 + 30
+
+
 def test_m05_worker_refuses_provider_state_change_before_dispatch(m05_environment: M05Environment) -> None:
     headers = _login(m05_environment)
     provider = FakeInventoryProvider(f"m05-state-changed-{uuid4()}")
@@ -931,6 +943,119 @@ def test_m05_dispatched_timeout_is_uncertain_and_never_replayed(m05_environment:
     assert reconciled_vm["observed_status"] == "running"
     assert reconciled_vm["stale"] is False
     assert provider.calls == [LifecycleAction.START]
+
+
+def test_m05_uncertain_job_can_be_closed_unconfirmed_after_fresh_provider_observation(
+    m05_environment: M05Environment,
+) -> None:
+    headers = _login(m05_environment)
+    provider = FakeInventoryProvider(f"m05-manual-reconcile-{uuid4()}")
+    vm_id = _discover_vm(m05_environment, headers, provider)
+    finished_at = datetime.now(UTC) - timedelta(minutes=5)
+    with m05_environment.factory.begin() as session:
+        actor = session.scalar(select(User).where(User.username == "m05admin"))
+        vm = session.get(VirtualMachine, vm_id)
+        assert actor is not None and vm is not None
+        vm.observed_status = "suspended"
+        vm.capabilities_json = ["discover", "resume"]
+        vm.observed_at = finished_at - timedelta(minutes=1)
+        vm.stale = False
+        job = VMJob(
+            vm_id=vm_id,
+            actor_id=actor.id,
+            action="start",
+            status="uncertain",
+            attempt_count=1,
+            request_id=f"worker-uncertain-{uuid4()}",
+            state_before="stopped",
+            error_code="provider_timeout",
+            result_json={"phase": "provider_command_timeout"},
+            started_at=finished_at - timedelta(seconds=10),
+            finished_at=finished_at,
+        )
+        session.add(job)
+        session.flush()
+        job_id = job.id
+
+    missing_acknowledgement = m05_environment.client.post(
+        f"/api/v1/jobs/{job_id}/resolve-unconfirmed",
+        headers=headers,
+        json={},
+    )
+    assert missing_acknowledgement.status_code == 422
+
+    blocked = m05_environment.client.post(
+        f"/api/v1/jobs/{job_id}/resolve-unconfirmed",
+        headers=headers,
+        json={"acknowledge_unconfirmed": True},
+    )
+    assert blocked.status_code == 409
+    assert "concrete provider observation" in blocked.json()["message"].lower()
+    assert m05_environment.client.get(f"/api/v1/jobs/{job_id}").json()["status"] == "uncertain"
+    assert provider.calls == []
+
+    with m05_environment.factory.begin() as session:
+        vm = session.get(VirtualMachine, vm_id)
+        assert vm is not None and vm.hypervisor_id is not None
+        vm.observed_at = datetime.now(UTC)
+        provider_record = session.get(Hypervisor, vm.hypervisor_id)
+        assert provider_record is not None
+        provider_record.available = False
+    unavailable = m05_environment.client.post(
+        f"/api/v1/jobs/{job_id}/resolve-unconfirmed",
+        headers=headers,
+        json={"acknowledge_unconfirmed": True},
+    )
+    assert unavailable.status_code == 409
+    assert m05_environment.client.get(f"/api/v1/jobs/{job_id}").json()["status"] == "uncertain"
+
+    with m05_environment.factory.begin() as session:
+        vm = session.get(VirtualMachine, vm_id)
+        assert vm is not None and vm.hypervisor_id is not None
+        vm.observed_at = datetime.now(UTC)
+        provider_record = session.get(Hypervisor, vm.hypervisor_id)
+        assert provider_record is not None
+        provider_record.available = True
+    closed = m05_environment.client.post(
+        f"/api/v1/jobs/{job_id}/resolve-unconfirmed",
+        headers=headers,
+        json={"acknowledge_unconfirmed": True},
+    )
+    assert closed.status_code == 200, closed.text
+    body = closed.json()
+    assert body["status"] == "failed"
+    assert body["error_code"] == "operator_closed_unconfirmed"
+    assert body["state_after"] is None
+    assert body["attempt_count"] == 1
+    assert body["result"]["phase"] == "provider_command_timeout"
+    assert body["result"]["operator_resolution"]["completion_confirmed"] is False
+    assert body["result"]["operator_resolution"]["observed_status"] == "suspended"
+    assert "completion remains unconfirmed" in body["human_result"].lower()
+    assert provider.calls == []
+
+    queued = m05_environment.client.post(
+        f"/api/v1/jobs/vms/{vm_id}", headers=headers, json={"action": "resume"}
+    )
+    assert queued.status_code == 202, queued.text
+    cancelled = m05_environment.client.post(
+        f"/api/v1/jobs/{queued.json()['id']}/cancel", headers=headers, json={}
+    )
+    assert cancelled.status_code == 200, cancelled.text
+    assert cancelled.json()["status"] == "cancelled"
+    assert provider.calls == []
+
+    with m05_environment.factory() as session:
+        audit = session.scalar(
+            select(AuditLog).where(
+                AuditLog.action == "vm.job.resolve_unconfirmed",
+                AuditLog.entity_id == str(job_id),
+            )
+        )
+        assert audit is not None
+        assert audit.result == "unconfirmed"
+        audit_details = audit.details_json
+        assert isinstance(audit_details, dict)
+        assert audit_details["completion_confirmed"] is False
 
 
 def test_m05_pre_dispatch_inventory_timeout_sends_no_lifecycle_command(m05_environment: M05Environment) -> None:

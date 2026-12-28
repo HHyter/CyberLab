@@ -15,6 +15,7 @@ import pytest
 
 from app.integrations.command_runner import (
     GUI_START_TIMEOUT_SECONDS,
+    LIFECYCLE_ACTION_TIMEOUT_SECONDS,
     MAX_TIMEOUT_SECONDS,
     CommandRunner,
     ResolvedExecutable,
@@ -654,9 +655,19 @@ def test_vmware_and_virtualbox_build_fixed_lifecycle_arguments(tmp_path: Path, m
             )
         )
         assert dispatch_events[-2:] == ["authorization", "runner"]
+        vbox_action_observation = vbox_observation
+        if action is LifecycleAction.RESUME:
+            vbox_action_observation = Observation(
+                vbox_observation.identity,
+                vbox_observation.name,
+                VMState.PAUSED,
+                "paused",
+                vbox_observation.observed_at,
+                vbox_observation.target_ref,
+            )
         asyncio.run(
             vbox_adapter.execute(
-                vbox_observation,
+                vbox_action_observation,
                 action,
                 before_dispatch=lambda: dispatch_events.append("authorization"),
             )
@@ -679,6 +690,70 @@ def test_vmware_and_virtualbox_build_fixed_lifecycle_arguments(tmp_path: Path, m
     ) in runner.calls
     assert ("virtualbox", "controlvm", "01234567-89ab-cdef-0123-456789abcdef", "savestate") in runner.calls
     assert ("virtualbox", "controlvm", "01234567-89ab-cdef-0123-456789abcdef", "resume") in runner.calls
+    vmware_lifecycle_commands = (
+        ("vmware", "-T", "ws", "stop", str(vmx), "soft"),
+        ("vmware", "-T", "ws", "suspend", str(vmx), "soft"),
+    )
+    vbox_lifecycle_commands = (
+        ("virtualbox", "controlvm", "01234567-89ab-cdef-0123-456789abcdef", "acpipowerbutton"),
+        ("virtualbox", "controlvm", "01234567-89ab-cdef-0123-456789abcdef", "savestate"),
+        ("virtualbox", "controlvm", "01234567-89ab-cdef-0123-456789abcdef", "resume"),
+    )
+    for command in vmware_lifecycle_commands + vbox_lifecycle_commands:
+        command_index = runner.calls.index(command)
+        assert runner.timeouts[command_index] == LIFECYCLE_ACTION_TIMEOUT_SECONDS
+
+
+def test_virtualbox_resume_of_saved_vm_uses_startvm(tmp_path: Path) -> None:
+    exe = tmp_path / "VBoxManage.exe"
+    exe.touch()
+    vm_uuid = "01234567-89ab-cdef-0123-456789abcdef"
+    runner = FakeRunner({
+        ("virtualbox", "--version"): (0, "7.2.0r170000", "", False),
+        ("virtualbox", "startvm", vm_uuid, "--type", "gui"): (0, "", "", False),
+    })
+    adapter = VirtualBoxAdapter(
+        ProviderRegistry(runner, ExecutableResolver({"CYBERLAB_VBOXMANAGE": str(exe)})), runner
+    )
+    saved_vm = Observation(
+        VMIdentity(ProviderKind.VIRTUALBOX, vm_uuid),
+        "Saved Kali",
+        VMState.SUSPENDED,
+        "saved",
+        datetime.now(UTC),
+        vm_uuid,
+    )
+
+    asyncio.run(adapter.execute(saved_vm, LifecycleAction.RESUME))
+
+    assert ("virtualbox", "startvm", vm_uuid, "--type", "gui") in runner.calls
+    assert ("virtualbox", "controlvm", vm_uuid, "resume") not in runner.calls
+
+
+def test_virtualbox_resume_of_paused_vm_uses_controlvm_resume(tmp_path: Path) -> None:
+    exe = tmp_path / "VBoxManage.exe"
+    exe.touch()
+    vm_uuid = "01234567-89ab-cdef-0123-456789abcdef"
+    runner = FakeRunner({
+        ("virtualbox", "--version"): (0, "7.2.0r170000", "", False),
+        ("virtualbox", "controlvm", vm_uuid, "resume"): (0, "", "", False),
+    })
+    adapter = VirtualBoxAdapter(
+        ProviderRegistry(runner, ExecutableResolver({"CYBERLAB_VBOXMANAGE": str(exe)})), runner
+    )
+    paused_vm = Observation(
+        VMIdentity(ProviderKind.VIRTUALBOX, vm_uuid),
+        "Paused Kali",
+        VMState.PAUSED,
+        "paused",
+        datetime.now(UTC),
+        vm_uuid,
+    )
+
+    asyncio.run(adapter.execute(paused_vm, LifecycleAction.RESUME))
+
+    assert ("virtualbox", "controlvm", vm_uuid, "resume") in runner.calls
+    assert ("virtualbox", "startvm", vm_uuid, "--type", "gui") not in runner.calls
 
 
 def test_service_serializes_valid_action_and_rejects_duplicate_transition() -> None:
@@ -809,6 +884,12 @@ def test_command_runner_accepts_only_bounded_per_command_timeout(tmp_path: Path)
             ["startvm", "01234567-89ab-cdef-0123-456789abcdef", "--type", "gui"],
             timeout_seconds=MAX_TIMEOUT_SECONDS + 1,
         )
+
+
+def test_lifecycle_timeout_is_bounded_but_allows_graceful_vm_shutdown() -> None:
+    assert MAX_TIMEOUT_SECONDS == 120.0
+    assert LIFECYCLE_ACTION_TIMEOUT_SECONDS == 90.0
+    assert GUI_START_TIMEOUT_SECONDS == LIFECYCLE_ACTION_TIMEOUT_SECONDS
 
 
 def test_command_runner_honors_per_command_timeout_override(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

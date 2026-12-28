@@ -77,6 +77,7 @@ from app.services.security import (
     sync_agents,
     transition_incident,
 )
+from app.services.simulations import _elapsed_milliseconds
 from app.tools.wazuh_cursor import _read_stable_eof, acquire_collector_lock, release_collector_lock
 from app.workers.security_collector import ADVISORY_LOCK_KEY, SecurityCollectorWorker, UnresolvedSourceGap
 
@@ -2667,6 +2668,11 @@ def test_simulation_metadata_api_lifecycle_evidence_and_role_scope(m07_environme
     suggestions_url = f"/api/v1/simulations/{simulation_id}/alert-suggestions"
     assert m07_environment.client.get(suggestions_url, headers=admin_headers).json() == []
     with m07_environment.factory.begin() as session:
+        started_session = session.get(SimulationSession, simulation_id)
+        assert started_session is not None and started_session.started_at is not None
+        event_at = datetime.now(UTC) - timedelta(seconds=3)
+        started_session.started_at = event_at - timedelta(seconds=10)
+        earlier_event_at = event_at - timedelta(seconds=4)
         target_agent = session.scalar(select(SecurityAgent).where(SecurityAgent.name == f"target-agent-{suffix}"))
         assert target_agent is not None
         alert = SecurityAlert(
@@ -2675,14 +2681,47 @@ def test_simulation_metadata_api_lifecycle_evidence_and_role_scope(m07_environme
             description="Isolated fixture evidence", raw_json={"fixture": True}, raw_sha256="c" * 64,
             source_generation="fixture", source_offset_start=0, source_offset_end=1,
             agent_id=target_agent.id, agent_external_id=target_agent.external_id, agent_name=target_agent.name,
-            event_at=datetime.now(UTC),
+            event_at=event_at,
+            ingested_at=event_at + timedelta(seconds=1),
         )
-        session.add(alert)
+        earlier_alert = SecurityAlert(
+            manager_key=f"simulation-fixture-{suffix}", external_id=f"earlier-alert-{suffix}",
+            rule_id="isolated-earlier-fixture-rule", rule_level=5, severity="medium",
+            description="Earlier isolated fixture evidence", raw_json={"fixture": True}, raw_sha256="d" * 64,
+            source_generation="fixture", source_offset_start=2, source_offset_end=3,
+            agent_id=target_agent.id, agent_external_id=target_agent.external_id, agent_name=target_agent.name,
+            event_at=earlier_event_at,
+            ingested_at=earlier_event_at + timedelta(seconds=1),
+        )
+        session.add_all([alert, earlier_alert])
         session.flush()
         alert_id = alert.id
+        earlier_alert_id = earlier_alert.id
+        admin_id = session.scalar(select(User.id).where(User.username == m07_environment.admin_username))
+        assert admin_id is not None
+        session.add_all([
+            Notification(
+                user_id=admin_id,
+                alert_id=alert_id,
+                incident_id=None,
+                kind="incident.created",
+                event_key=f"simulation-alert-later-{suffix}",
+                payload_json={"alert_id": alert_id},
+                created_at=event_at + timedelta(seconds=2),
+            ),
+            Notification(
+                user_id=admin_id,
+                alert_id=earlier_alert_id,
+                incident_id=None,
+                kind="incident.created",
+                event_key=f"simulation-alert-earlier-{suffix}",
+                payload_json={"alert_id": earlier_alert_id},
+                created_at=earlier_event_at + timedelta(seconds=1),
+            ),
+        ])
     suggestions = m07_environment.client.get(suggestions_url, headers=admin_headers)
     assert suggestions.status_code == 200
-    assert len(suggestions.json()) == 1
+    assert len(suggestions.json()) == 2
     assert suggestions.json()[0]["alert_id"] == alert_id
     assert "target_agent_asset" in suggestions.json()[0]["match_signals"]
     assert m07_environment.client.post(
@@ -2695,6 +2734,12 @@ def test_simulation_metadata_api_lifecycle_evidence_and_role_scope(m07_environme
             "evidence_source": "correlated_alert", "detected": True,
         }},
     ).status_code == 409
+    assert m07_environment.client.post(
+        f"/api/v1/simulations/{simulation_id}/finish", headers=admin_headers,
+        json={"result": {
+            "evidence_source": "correlated_alert", "detected": True, "detection_latency_ms": 0,
+        }},
+    ).status_code == 422
     confirmed = m07_environment.client.post(
         f"/api/v1/simulations/{simulation_id}/alerts/confirm",
         headers=admin_headers,
@@ -2702,12 +2747,23 @@ def test_simulation_metadata_api_lifecycle_evidence_and_role_scope(m07_environme
     )
     assert confirmed.status_code == 201, confirmed.text
     assert confirmed.json()["match_method"] == "confirmed_source"
+    assert datetime.fromisoformat(confirmed.json()["notification_at"].replace("Z", "+00:00")) == event_at + timedelta(seconds=2)
+    confirmed_earlier = m07_environment.client.post(
+        f"/api/v1/simulations/{simulation_id}/alerts/confirm",
+        headers=admin_headers,
+        json={"alert_id": earlier_alert_id},
+    )
+    assert confirmed_earlier.status_code == 201, confirmed_earlier.text
+    assert datetime.fromisoformat(confirmed_earlier.json()["notification_at"].replace("Z", "+00:00")) == earlier_event_at + timedelta(seconds=1)
     finished = m07_environment.client.post(
         f"/api/v1/simulations/{simulation_id}/finish", headers=admin_headers,
         json={"result": {"evidence_source": "correlated_alert", "detected": True}},
     )
     assert finished.status_code == 200 and finished.json()["status"] == "completed"
-    assert finished.json()["result"]["detection_latency_ms"] is None
+    assert finished.json()["result"]["detection_latency_ms"] == 6_000
+    assert finished.json()["result"]["notification_latency_ms"] == 1_000
+    timeline_alerts = {item["alert_id"]: item for item in finished.json()["alerts"]}
+    assert datetime.fromisoformat(timeline_alerts[earlier_alert_id]["notification_at"].replace("Z", "+00:00")) == earlier_event_at + timedelta(seconds=1)
     assert m07_environment.client.post(f"/api/v1/simulations/{simulation_id}/finish", headers=admin_headers, json={}).status_code == 409
     assert m07_environment.client.post(
         f"/api/v1/simulations/{simulation_id}/alerts", headers=admin_headers,
@@ -2735,6 +2791,65 @@ def test_simulation_metadata_api_lifecycle_evidence_and_role_scope(m07_environme
     assert m07_environment.client.post(
         f"/api/v1/simulations/{manual_session_id}/cancel", headers=admin_headers
     ).status_code == 200
+
+    observed_session = m07_environment.client.post(
+        "/api/v1/simulations", headers=admin_headers,
+        json={"scenario_id": scenario_id, "source_vm_id": source_id, "target_vm_id": target_id},
+    )
+    assert observed_session.status_code == 201
+    observed_session_id = observed_session.json()["id"]
+    assert m07_environment.client.post(
+        f"/api/v1/simulations/{observed_session_id}/start", headers=admin_headers
+    ).status_code == 200
+    missing_manual_notes = m07_environment.client.post(
+        f"/api/v1/simulations/{observed_session_id}/finish", headers=admin_headers,
+        json={"result": {"evidence_source": "manual", "detected": True}},
+    )
+    assert missing_manual_notes.status_code == 422
+    no_timestamped_evidence = m07_environment.client.post(
+        f"/api/v1/simulations/{observed_session_id}/finish", headers=admin_headers,
+        json={
+            "result": {
+                "evidence_source": "manual",
+                "detected": True,
+                "notes": "Operator observed the alert in the monitored target console.",
+            }
+        },
+    )
+    assert no_timestamped_evidence.status_code == 409
+    assert no_timestamped_evidence.json()["code"] == "timestamped_manual_evidence_required"
+    with m07_environment.factory.begin() as session:
+        observed = session.get(SimulationSession, observed_session_id)
+        assert observed is not None
+        observed.started_at = event_at - timedelta(seconds=1)
+    manual_evidence_link = m07_environment.client.post(
+        f"/api/v1/simulations/{observed_session_id}/alerts", headers=admin_headers,
+        json={
+            "alert_id": alert_id,
+            "match_method": "manual",
+            "match_reason": "Operator reviewed the event timestamp and session window.",
+        },
+    )
+    assert manual_evidence_link.status_code == 201
+    manually_finished = m07_environment.client.post(
+        f"/api/v1/simulations/{observed_session_id}/finish", headers=admin_headers,
+        json={
+            "result": {
+                "evidence_source": "manual",
+                "detected": True,
+                "notes": "Operator observed the alert in the monitored target console.",
+            }
+        },
+    )
+    assert manually_finished.status_code == 200
+    assert manually_finished.json()["status"] == "completed"
+    assert manually_finished.json()["result"] == {
+        "detected": True,
+        "detection_latency_ms": None,
+        "notification_latency_ms": None,
+        "evidence_source": "manual",
+        "notes": "Operator observed the alert in the monitored target console.",
+    }
 
     planned = m07_environment.client.post(
         "/api/v1/simulations", headers=admin_headers,
@@ -2775,7 +2890,7 @@ def test_simulation_metadata_api_lifecycle_evidence_and_role_scope(m07_environme
         assert verified_source is not None and verified_target is not None
         assert verified_source.observed_status == verified_target.observed_status == "stopped"
         assert session.scalar(select(func.count()).select_from(VMJob).where(VMJob.vm_id.in_([source_id, target_id]))) == 0
-        assert session.scalar(select(func.count()).select_from(SimulationAlert).where(SimulationAlert.session_id == simulation_id)) == 1
+        assert session.scalar(select(func.count()).select_from(SimulationAlert).where(SimulationAlert.session_id == simulation_id)) == 2
         assert session.scalar(
             select(func.count()).select_from(AuditLog).where(
                 AuditLog.action == "simulation.alert.confirm",
@@ -2783,7 +2898,16 @@ def test_simulation_metadata_api_lifecycle_evidence_and_role_scope(m07_environme
                 AuditLog.entity_id == str(simulation_id),
                 AuditLog.result == "success",
             )
-        ) == 1
+        ) == 2
+
+
+def test_simulation_latency_requires_valid_monotonic_utc_timestamps() -> None:
+    start = datetime(2026, 12, 27, 16, 0, tzinfo=UTC)
+    assert _elapsed_milliseconds(start + timedelta(seconds=1, milliseconds=234, microseconds=567), start) == 1234
+    assert _elapsed_milliseconds(None, start) is None
+    assert _elapsed_milliseconds(start, None) is None
+    assert _elapsed_milliseconds(datetime(2026, 12, 27, 16, 0), start) is None
+    assert _elapsed_milliseconds(start, start + timedelta(microseconds=1)) is None
 
 
 def test_simulation_partial_unique_index_serializes_concurrent_target_start(m07_environment: M07Environment) -> None:

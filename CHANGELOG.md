@@ -1,3 +1,32 @@
+## 2026-12-28 — ghi nhận blocker kết nối Kali–Ubuntu
+
+- Ghi lại phép thử liên kết VirtualBox host-only sang VMware VMnet1 và kết quả không tương thích interface. Đã rollback NIC phụ Kali về NAT cable-off, xác minh trạng thái trước đó được giữ nguyên.
+- Không ghi production DB, không đổi route/firewall, không cài Wazuh Agent trên target, không chạy simulation hoặc thao tác power state VM.
+
+## 2026-12-27 19:52 UTC — hoàn thiện kết quả thủ công của Simulation
+
+- UI cho phép ghi rõ quan sát `Detection observed` hoặc `No detection observed` với ghi chú sau khi một cảnh báo có timestamp trong phiên được liên kết thủ công.
+- API từ chối manual result thiếu ghi chú, thiếu timestamped alert link hoặc tự khai báo latency. Kết quả vẫn `Unknown` khi thiếu timestamp; latency chỉ tính ở luồng correlated alert đã xác nhận.
+- Verification: schema 8/8, PostgreSQL Simulation API 1/1 trên `cyberlab_test`, frontend 65/65, lint, typecheck, build, Ruff và MyPy PASS. Không migration hoặc manual record production; project runtime restart giữ Collector đang bật và tiếp nhận thêm 5 alert thật từ nguồn đã cấu hình.
+
+## 2026-12-27 17:35 UTC — xử lý timeout lifecycle từ bằng chứng VMware
+
+- Live Start trên Ubuntu 64-bit qua UI xác nhận `stopped → running` trong 18 giây. Live Restart đầu tiên phát hiện lỗi: timeout 8 giây làm job `uncertain` dù VMware sau đó xác nhận guest đã dừng. Job được ghi rõ unconfirmed qua audit; không retry.
+- Root cause là timeout mặc định 8 giây chỉ được override cho Start, không áp dụng cho graceful shutdown/suspend/resume. Mọi provider lifecycle CLI call hiện dùng timeout tối đa 30 giây; vẫn giữ xác minh provider và không replay sau timeout.
+- Regression adapter M04 43/43 PASS; full backend PASS với 192 passed và 13 subtests; Ruff, MyPy PASS. Runtime đã được restart có kiểm soát; health 200, unauthenticated session probe 401 như kỳ vọng. Read-only `vmrun list` hiện báo 0 VMware VM đang chạy và Collector ghi `source_error`; thao tác start đúng `CyberLab-Wazuh` bị script chặn vì shell hiện tại không có quyền Administrator. Live Restart retest qua UI và Collector retest chờ khôi phục guest/owner login.
+
+## 2026-12-27 17:10 UTC — khôi phục khóa lifecycle job không xác định
+
+- Thêm `POST /api/v1/jobs/{job_id}/resolve-unconfirmed` để người vận hành đóng job ambiguous sau khi review một provider observation mới và cụ thể. Trạng thái kết thúc là `failed`, giữ phase gốc và ghi audit `completion_confirmed=false`; không retry hoặc gửi hypervisor command.
+- Jobs UI chỉ hiển thị hành động khi quyền, provider availability và observation freshness đạt; confirmation mô tả rõ hậu quả và lỗi giải thích khi còn thiếu điều kiện.
+- Isolated PostgreSQL regression 1/1, frontend 63/63, ESLint, strict typecheck, Vite production build 1,621 modules, Ruff và MyPy 119 files PASS. Backend full suite 192 passed + 13 subtests; bootstrap health test đã được cô lập khỏi workers nền sau khi lần chạy đầu phát hiện tranh advisory lock với Collector runtime. Collector production không bị dừng hoặc sửa.
+
+## 2026-12-27 16:33 UTC — Simulation latency dựa trên event đã lưu
+
+- Simulation `correlated_alert` tự tính detection latency từ session start đến Wazuh event time; notification latency từ event time đến notification row đầu tiên liên kết alert.
+- API không nhận số đo correlated do client gửi; interval thiếu, không timezone hoặc âm hiển thị Unknown. UI mô tả rõ các mốc và không gọi notification row là browser receipt.
+- PostgreSQL API regression chạy trên `cyberlab_test`; backend full suite 191 tests + 13 subtests, frontend 62/62, lint/typecheck/build, Ruff và MyPy đều PASS. Runtime loopback được restart để phục vụ source mới. Không ghi production DB hoặc chạy VM lifecycle trong lượt này.
+
 ## 2026-12-27 16:08 UTC — core Wazuh pipeline và Simulation evidence
 
 - Recovered the approved Wazuh source generation safely: read-only preflight and guarded `--apply` rebaseline to verified EOF; retained all 9,019 existing alerts and 2 quarantine rows. Collector imported only 16 post-baseline genuine alerts and reached healthy/no-gap EOF.
@@ -1084,3 +1113,40 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 ## 2026-12-25 18:12 UTC — Wazuh cipher access check
 
 - Pinned non-sudo guest read of the Manager `<ciphers>` setting was denied by file ACL; no Wazuh file or permission was changed. Interactive sudo remains necessary to verify the value.
+## 2026-12-27 — Simulation evidence chronology
+
+- Correlated Simulation results now use the earliest confirmed Wazuh event, regardless of confirmation order.
+- Simulation API responses expose each linked alert's first persisted notification timestamp. The UI renders the stored session/alert/notification/link timeline and polls suggestions for running sessions every 30 seconds while keeping explicit confirmation; polling is cancelled on unmount/terminal state.
+- Added regressions for reverse link order, per-alert notification timing, timeline ordering, and manual evidence without a source timestamp.
+- Verification: isolated PostgreSQL Simulation integration 1/1 and full backend suite 192 passed + 13 subtests; frontend suite 64/64; ESLint, strict full frontend typecheck, production build (1,621 modules), Ruff across backend `app`/`tests`, and MyPy across 95 source files all PASS. One upstream Starlette/httpx deprecation warning remains. Final staged review covered 15 intended paths; whitespace, credential, generated-artifact and secret scans passed.
+
+## 2026-12-27 — VMware graceful restart reliability
+
+- Increased the bounded hypervisor lifecycle command timeout to 90 seconds (runner ceiling 120 seconds) after an owner-approved real VMware graceful shutdown needed longer than the previous 30-second bound. Increased the VM job lease to 300 seconds to cover the two-command graceful restart envelope and state verification.
+- Added regression guards for timeout and lease bounds. M04 44/44, focused PostgreSQL M05 4/4, full backend 194 + 13 subtests, Ruff and MyPy passed. Controlled backend/frontend restart passed health/UI readiness. Live Admin UI verification then passed Start (`aac74526`, 13.9s), graceful Restart (`31f2dc49`, 47.6s), and graceful Shut down (`677a451f`, 41.8s), with provider state and audit records verified. Only the selected Ubuntu VM was affected. The prior uncertain job was not replayed.
+- At 18:20 UTC, Wazuh ingest was blocked because the Manager VM was off and its SFTP source timed out. This was resolved by starting only the previously approved VM; details and fresh evidence follow below.
+
+## 2026-12-27 18:26 UTC — production Wazuh ingest restored
+
+- Started only the previously approved `CyberLab-Wazuh` guest with the verified VMware CLI/VMX. Manager 4.14.11 and Windows Agent 001 are active; the host-initiated read-only Collector is healthy at EOF with no gap.
+- One benign, genuine FIM marker produced production Alert `9053` (rule 554, level 5), confirmed in PostgreSQL and the production Alerts page. The marker remains in the approved test directory to avoid a delete alert.
+- Policies remain disabled; no automatic incident or notification was created for this new event. Existing event `8521` retains its prior end-to-end incident/notification/audit/CSV PASS evidence. No migration, network change, Wazuh upgrade, or other VM operation occurred.
+
+## 2026-12-27 18:31 UTC — provider and alert views aligned
+
+- Production Admin `Refresh providers` now persists the exact VMware running-list observation for `CyberLab-Wazuh`; its UI state is `Running` and lifecycle actions are available. `inventory.sync` audit is successful.
+- Confirmed all five production VM records remain linked to assets. No additional VM power operation was performed.
+- Alert `9053` remains a genuine medium FIM alert with no incident/notification while policies are disabled. Two unread notification items predate it and were left unread; the earlier Alert `8521` downstream chain remains the full incident/notification/CSV example.
+
+## 2026-12-27 18:43 UTC — VirtualBox saved-state resume fixed and verified
+
+- VirtualBox distinguishes paused VMs from VMs restored from a saved state. The adapter now uses `controlvm <uuid> resume` only for `paused`, and `startvm <uuid> --type gui` for a `saved` VM; the existing transition guard still prevents resume from other states.
+- Added regressions for both command paths. The M04 hypervisor suite passed 46/46 and Ruff passed. Restarted only project-tracked production Backend/Frontend processes; `scripts/start.ps1` passed the guarded production database check and loopback UI/API readiness.
+- In the Admin UI, the previously failed incomplete-inventory attempt remained recorded and was not replayed. After a fresh provider refresh, one new Resume job `ef40994a` succeeded `suspended → running` in 25.9 seconds. The provider observation and `vm.job.complete` audit both confirm Running. Kali remains running for the owner’s manual lab work; no other VM was changed.
+- Read-only VM configuration shows Kali has VirtualBox host-only plus NAT, while Metasploitable2 has VMware NAT plus a private LAN Segment. These VMs do not share a confirmed isolated segment, and NAT egress is enabled. No target VM, attack, route, firewall, or network setting was changed.
+- Final backend regression after this correction: 196 tests and 13 subtests passed; MyPy passed across 95 source files. One existing Starlette/httpx deprecation warning remains.
+## 2026-12-28 — đồng bộ trạng thái P0 M00–M14
+
+- Cập nhật lại bằng chứng live hiện hành: 5 VM/5 asset links, lifecycle VM qua UI đã được xác minh trên VMware và VirtualBox; Wazuh Windows Agent/FIM pipeline đã có alert thật với downstream evidence đã phân loại theo từng alert.
+- Ghi rõ blocker lab còn lại: Ubuntu target chưa có Agent, Kali và target nằm trên hai host-only segment khác nhau; không có thử nghiệm Kali→target hoặc claim simulation live. Không thay source, production DB, firewall, Wazuh config hay VM power state trong lần cập nhật này.
+- Chốt contract notification incident theo role hiện hữu: chỉ Admin/Analyst đang active, tôn trọng ngưỡng severity từng người; không phát tán cho Operator/Viewer. Test PostgreSQL recipient hiện có chứng minh tập nhận này.

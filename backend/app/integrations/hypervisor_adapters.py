@@ -14,7 +14,7 @@ from uuid import UUID
 
 from starlette.concurrency import run_in_threadpool
 
-from .command_runner import GUI_START_TIMEOUT_SECONDS, CommandRunner, ResolvedExecutable, Runner
+from .command_runner import LIFECYCLE_ACTION_TIMEOUT_SECONDS, CommandRunner, ResolvedExecutable, Runner
 from .hypervisor_contracts import (
     HypervisorError,
     LifecycleAction,
@@ -177,7 +177,7 @@ class VMwareAdapter(LocalHypervisorAdapter):
             raise HypervisorError("unsupported_action")
         if before_dispatch is not None:
             before_dispatch()
-        timeout_options = {"timeout_seconds": GUI_START_TIMEOUT_SECONDS} if action is LifecycleAction.START else {}
+        timeout_options = {"timeout_seconds": LIFECYCLE_ACTION_TIMEOUT_SECONDS}
         result = await run_in_threadpool(self.runner.run, executable, command, **timeout_options)
         if result.returncode != 0 or result.truncated:
             raise HypervisorError("provider_action_failed")
@@ -405,12 +405,19 @@ class VirtualBoxAdapter(LocalHypervisorAdapter):
         elif action is LifecycleAction.SUSPEND:
             args = ["controlvm", vm_uuid, "savestate"]
         elif action is LifecycleAction.RESUME:
-            args = ["controlvm", vm_uuid, "resume"]
+            if observation.state is VMState.SUSPENDED:
+                # A saved VirtualBox machine is restored with startvm. The
+                # controlvm resume command only applies to a paused, running VM.
+                args = ["startvm", vm_uuid, "--type", "gui"]
+            elif observation.state is VMState.PAUSED:
+                args = ["controlvm", vm_uuid, "resume"]
+            else:
+                raise HypervisorError("invalid_transition")
         else:
             raise HypervisorError("unsupported_action")
         if before_dispatch is not None:
             before_dispatch()
-        timeout_options = {"timeout_seconds": GUI_START_TIMEOUT_SECONDS} if action is LifecycleAction.START else {}
+        timeout_options = {"timeout_seconds": LIFECYCLE_ACTION_TIMEOUT_SECONDS}
         result = await run_in_threadpool(self.runner.run, executable, args, **timeout_options)
         if result.returncode != 0 or result.truncated:
             raise HypervisorError("provider_action_failed")

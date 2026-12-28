@@ -1,5 +1,18 @@
 # M11–M14 test and verification results
 
+## Simulation latency correction — 2026-12-27 16:33 UTC
+
+| Case | Command / evidence | Actual result | Status |
+|---|---|---|---|
+| SIM-LATENCY-01 | `pytest -q tests/test_m07_security_postgres.py::test_simulation_metadata_api_lifecycle_evidence_and_role_scope tests/test_m07_security_postgres.py::test_simulation_latency_requires_valid_monotonic_utc_timestamps` | Persisted session start, Wazuh event and Notification timestamps yielded 10,000 ms detection and 2,000 ms notification-record latency. Client-supplied correlated `detection_latency_ms=0` returned 422. Missing, naive and negative intervals returned null. Test database only. | PASS (2 tests) |
+| SIM-LATENCY-02 | `node --test src/features/reports/reportsSimulation.test.js` | UI exposes both measurement boundaries in clear text and keeps unknown-value rendering; no VM/command path. | PASS (3 tests) |
+| SIM-LATENCY-LINT | Ruff on changed backend files; MyPy on Simulation service/repository/schema | No findings. | PASS |
+| VM-QUEUE-READ-01 | Read-only runtime config and `SELECT status,count(*) FROM vm_jobs GROUP BY status` | Target `cyberlab/public`, role `cyberlab_app`; config flag `CYBERLAB_JOB_WORKER_ENABLED=true`; counts `succeeded=1`, `uncertain=1`, no queued/running rows. No job/action submitted. | PASS — read-only snapshot |
+| CORE-REGRESSION-02 | Backend `python -m pytest -q`; frontend `npm.cmd test`, `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build`; backend Ruff and MyPy | Backend 191 passed, 13 subtests, one upstream Starlette/httpx deprecation warning; frontend 62/62; lint/typecheck pass; 1,620 modules built; Ruff pass; MyPy 76 files pass. | PASS |
+| RUNTIME-SOURCE-02 | Controlled restart via tracked `scripts/stop.ps1` and `scripts/start.ps1`; read-only health/OpenAPI/Vite source requests | Only tracked backend/frontend stopped and started. Health `ok`; exact `{session_id}` suggestion/confirm routes exist; Vite serves both new labels. No production DB write or VM command. | PASS |
+
+`notification_latency_ms` ends at durable notification row creation and is not browser-delivery time. No production Simulation row/event link was created in this verification. Real VM lifecycle remains unperformed pending an owner-selected VM/action.
+
 ## Core integration update — 2026-12-27 16:08 UTC
 
 | Case | Command / evidence | Actual result | Status |

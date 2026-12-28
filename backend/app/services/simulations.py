@@ -31,6 +31,29 @@ class AlertSuggestion:
     reason: str
 
 
+def _elapsed_milliseconds(later: datetime | None, earlier: datetime | None) -> int | None:
+    if (
+        later is None
+        or earlier is None
+        or later.tzinfo is None
+        or earlier.tzinfo is None
+        or later.utcoffset() is None
+        or earlier.utcoffset() is None
+    ):
+        return None
+    delta = later - earlier
+    if delta.total_seconds() < 0:
+        return None
+    return delta.days * 86_400_000 + delta.seconds * 1_000 + delta.microseconds // 1_000
+
+
+def _confirmed_alert_order(item: SimulationAlert) -> tuple[datetime, int]:
+    event_at = item.alert.event_at
+    if event_at is None:
+        raise ValueError("Confirmed simulation evidence must have a source event timestamp.")
+    return event_at, item.alert.id
+
+
 def list_scenarios(db: Session, *, include_disabled: bool) -> list[AttackScenario]:
     return repository.scenarios(db, include_disabled=include_disabled)
 
@@ -225,14 +248,30 @@ def finish_session(
     if simulation.status != "running":
         raise SimulationError(409, "invalid_transition", "Only a running simulation can be completed.")
     result_values = values or {"detected": None, "detection_latency_ms": None, "notification_latency_ms": None, "evidence_source": "unknown", "notes": None}
+    if result_values.get("evidence_source") == "manual":
+        now = datetime.now(UTC)
+        start = simulation.started_at
+        has_timestamped_manual_evidence = start is not None and any(
+            item.match_method == "manual"
+            and item.alert.event_at is not None
+            and start <= item.alert.event_at <= now
+            for item in simulation.alerts
+        )
+        if not has_timestamped_manual_evidence:
+            raise SimulationError(
+                409,
+                "timestamped_manual_evidence_required",
+                "Manually link an alert with a known event time inside this session, or finish with an unknown result.",
+            )
     if result_values.get("evidence_source") == "correlated_alert":
-        confirmed_alert = next(
-            (
-                item
-                for item in simulation.alerts
-                if item.match_method == "confirmed_source" and item.alert.event_at is not None
-            ),
-            None,
+        confirmed_alerts = [
+            item for item in simulation.alerts
+            if item.match_method == "confirmed_source" and item.alert.event_at is not None
+        ]
+        confirmed_alert = min(
+            confirmed_alerts,
+            key=_confirmed_alert_order,
+            default=None,
         )
         if confirmed_alert is None:
             raise SimulationError(
@@ -240,6 +279,11 @@ def finish_session(
                 "confirmed_alert_required",
                 "Confirm a time and asset matched alert before recording correlated detection evidence.",
             )
+        result_values = dict(result_values)
+        event_at = confirmed_alert.alert.event_at
+        result_values["detection_latency_ms"] = _elapsed_milliseconds(event_at, simulation.started_at)
+        notification_at = repository.first_notification_at(db, confirmed_alert.alert_id)
+        result_values["notification_latency_ms"] = _elapsed_milliseconds(notification_at, event_at)
     result = SimulationResult(session_id=simulation.id, **result_values)
     simulation.result = result
     now = datetime.now(UTC)

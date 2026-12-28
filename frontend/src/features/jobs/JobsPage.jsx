@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../services/api.js';
 import { errorMessage, isAbortError } from '../../utils/errors.js';
 import { confirmThenRun, runSingleFlight } from '../../utils/actions.js';
+import { canCloseUnconfirmedJob } from '../../utils/jobs.js';
 import { startJobsPolling } from '../../utils/jobsPolling.js';
 import './jobs.css';
 /** @typedef {import('../../types').VMJobRecord} VMJobRecord */
@@ -12,6 +13,7 @@ const STATUSES = ['queued', 'running', 'succeeded', 'failed', 'cancelled', 'unce
 
 /** @param {VMJobRecord} job */
 function displayError(job) {
+  if (job.error_code === 'operator_closed_unconfirmed') return 'The operator recorded a fresh VM observation; the original command outcome remains unknown.';
   if (job.error_code === 'authorization_revoked') return 'The actor no longer has permission.';
   if (job.error_code === 'state_verification_pending') return 'The provider accepted the action, but completion could not be verified.';
   if (job.status === 'uncertain' && job.error_code === 'provider_timeout' && !job.result?.phase) return 'The timeout phase was not recorded, so its cause cannot be determined.';
@@ -102,6 +104,33 @@ export default function JobsPage({ permissions, navigate }) {
     });
   }
 
+  /** @param {VMJobRecord} job */
+  async function closeUnconfirmed(job) {
+    if (!canOperate || !canCloseUnconfirmedJob(job)) return;
+    await runSingleFlight(inFlightRef.current, `job-close-unconfirmed:${job.id}`, async () => {
+      await confirmThenRun(
+        `Close VM job ${job.id.slice(0, 8)} as unconfirmed? First review the fresh provider state for ${job.vm_name}. This records that completion could not be proven, sends no VM command and never retries the original action.`,
+        async () => {
+          setBusy(`resolve:${job.id}`);
+          setError('');
+          setNotice('');
+          try {
+            await api(`/api/v1/jobs/${job.id}/resolve-unconfirmed`, {
+              method: 'POST',
+              body: JSON.stringify({ acknowledge_unconfirmed: true }),
+            });
+            setNotice(`Job ${job.id.slice(0, 8)} was closed as unconfirmed. No VM command was sent; review the current provider state before queuing another operation.`);
+            await load();
+          } catch (reason) {
+            setError(errorMessage(reason, 'The uncertain job could not be closed. Refresh provider observations and review the current state.'));
+          } finally {
+            setBusy('');
+          }
+        },
+      );
+    });
+  }
+
   const pageCount = Math.max(1, Math.ceil(total / 25));
 
   return (
@@ -115,8 +144,15 @@ export default function JobsPage({ permissions, navigate }) {
         {loading && !jobs.length ? <div className="slice-state" role="status">Loading job history…</div> : jobs.length === 0 ? <div className="slice-state">No jobs have been submitted.</div> : <div className="slice-table-wrap"><table className="slice-table"><thead><tr><th>Job</th><th>VM</th><th>Action</th><th>Status</th><th>State</th><th>Result</th><th>Created</th><th>Control</th></tr></thead><tbody>{jobs.map((job) => <tr key={job.id}>
           <td><code>{job.id.slice(0, 8)}</code><small className="slice-subline">Attempt {job.attempt_count} · request {job.request_id.slice(0, 8)}</small></td>
           <td><button className="slice-link" onClick={() => navigate(`/vms/${job.vm_id}`)}>{job.vm_name}</button><small className="slice-subline">{job.vm_provider} · ID {job.vm_id}</small><small className="slice-subline"><code>{job.vm_identifier}</code></small></td><td>{job.action.replaceAll('_', ' ')}</td><td><span className={`slice-status ${job.status === 'succeeded' ? 'is-active' : 'is-disabled'}`}>{job.status}</span></td>
-          <td>{job.state_before || '—'} → {job.state_after || '—'}<small className="slice-subline">Current observation: {job.vm_observed_status}{job.vm_stale ? ' · stale' : ''} · {job.vm_observed_at ? new Date(job.vm_observed_at).toLocaleString() : 'never'}</small></td><td>{job.human_result}<small className="slice-subline">{displayError(job)}</small>{job.status === 'uncertain' && <small className="slice-subline">Safe recovery: refresh provider observations to compare the current state. This does not change job outcome or retry it.</small>}</td><td>{new Date(job.created_at).toLocaleString()}<small className="slice-subline">Started {job.started_at ? new Date(job.started_at).toLocaleString() : 'not started'}</small><small className="slice-subline">Finished {job.finished_at ? new Date(job.finished_at).toLocaleString() : 'not finished'}</small>{job.duration_ms != null && <small className="slice-subline">Duration {(job.duration_ms / 1000).toFixed(1)} seconds</small>}</td>
-          <td>{canOperate && job.status === 'queued' ? <button className="slice-link danger" disabled={busy === job.id} onClick={() => cancel(job)}>{busy === job.id ? 'Cancelling…' : 'Cancel'}</button> : job.status === 'uncertain' && canSync ? <button className="slice-link" disabled={busy.startsWith('reconcile:')} onClick={() => refreshUncertainObservation(job)}>{busy === `reconcile:${job.id}` ? 'Refreshing…' : 'Refresh observations'}</button> : job.status === 'uncertain' ? <span className="slice-muted" title="This action requires inventory:sync permission.">Requires inventory sync</span> : <span className="slice-muted">—</span>}</td>
+          <td>{job.state_before || '—'} → {job.state_after || '—'}<small className="slice-subline">Current observation: {job.vm_observed_status}{job.vm_stale ? ' · stale' : ''} · {job.vm_observed_at ? new Date(job.vm_observed_at).toLocaleString() : 'never'}</small></td><td>{job.human_result}<small className="slice-subline">{displayError(job)}</small>{job.status === 'uncertain' && <small className="slice-subline">Refresh provider observations first. An operator can then close this job as unconfirmed after reviewing the current VM state; this never marks it successful or retries it.</small>}</td><td>{new Date(job.created_at).toLocaleString()}<small className="slice-subline">Started {job.started_at ? new Date(job.started_at).toLocaleString() : 'not started'}</small><small className="slice-subline">Finished {job.finished_at ? new Date(job.finished_at).toLocaleString() : 'not finished'}</small>{job.duration_ms != null && <small className="slice-subline">Duration {(job.duration_ms / 1000).toFixed(1)} seconds</small>}</td>
+          <td><div className="slice-row-actions">
+            {canOperate && job.status === 'queued' && <button className="slice-link danger" disabled={busy === job.id} onClick={() => cancel(job)}>{busy === job.id ? 'Cancelling…' : 'Cancel'}</button>}
+            {job.status === 'uncertain' && canSync && <button className="slice-link" disabled={busy.startsWith('reconcile:')} onClick={() => refreshUncertainObservation(job)}>{busy === `reconcile:${job.id}` ? 'Refreshing…' : 'Refresh observations'}</button>}
+            {job.status === 'uncertain' && canOperate && canCloseUnconfirmedJob(job) && <button className="slice-link danger" disabled={busy.startsWith('resolve:')} onClick={() => void closeUnconfirmed(job)}>{busy === `resolve:${job.id}` ? 'Closing…' : 'Close as unconfirmed'}</button>}
+            {job.status === 'uncertain' && canOperate && !canCloseUnconfirmedJob(job) && <span className="slice-muted">{!job.vm_provider_available ? 'Provider unavailable; refresh after it reconnects.' : job.vm_stale || !job.vm_observed_at ? 'Refresh provider observations first.' : job.vm_observed_status === 'unknown' ? 'Provider state is unknown; cannot reconcile safely.' : 'A fresh concrete observation after this job is required.'}</span>}
+            {job.status === 'uncertain' && !canSync && !canOperate && <span className="slice-muted">Requires VM operation permission</span>}
+            {job.status !== 'uncertain' && job.status !== 'queued' && <span className="slice-muted">—</span>}
+          </div></td>
         </tr>)}</tbody></table></div>}
         <div className="slice-pagination"><span>{total} records</span><div><button className="slice-button" disabled={page <= 1 || loading} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</button><span>Page {page} of {pageCount}</span><button className="slice-button" disabled={page >= pageCount || loading} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>Next</button></div></div>
       </section>

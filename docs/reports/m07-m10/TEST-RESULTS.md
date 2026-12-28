@@ -15,11 +15,17 @@
 
 ## Tổng hợp
 
-- 35 ticket files; 159 assertion rows: **143 PASS, 0 FAIL, 16 BLOCKED, 0 NOT RUN**. One additional assertion, M07-003-T01, is BLOCKED because actual Manager-only footprint has not been measured; all-in-one documentation is not a substitute. Other BLOCKED items are live/source/owner prerequisites, not fixture results presented as real evidence.
-- Backend: latest full suite at 22:39 UTC: **144 passed, 1 warning, 13 subtests passed**; exit code 0.
-- Frontend: latest isolated clean run: `npm ci` added 180 packages from the checked-in lockfile; strict `tsc --noEmit`, ESLint, 38 Node tests and Vite production build all exit 0. `tsconfig.json` enables `allowJs`, `checkJs`, `strict` and includes all application `src/**/*.js` and `src/**/*.jsx` files (test files excluded). Build transformed 1,612 modules. No workspace lockfile or active `node_modules` was changed.
+- 35 ticket files; 154 assertion rows: **152 PASS, 0 FAIL, 2 BLOCKED, 0 NOT RUN** after current-source Agent status and genuine Agent 001 FIM evidence closed M08-004-T04, M08-006-T01/T03 and M08-007-T02, and the narrow incident-recipient contract closed M10-007-T03. The remaining rows are the safe Kali/target path (M08-001-T01) and authenticated Agents-page verification (M08-007-T03). No live event is attributed to Kali.
+- Backend: latest full suite on 2026-12-27: **196 passed + 13 subtests**, one upstream Starlette/httpx deprecation warning; exit code 0.
+- Frontend: latest full run on 2026-12-27: **64/64**; ESLint, full JSX/TypeScript typecheck and Vite production build (1,621 modules) passed. Latest M04 hypervisor suite was 46/46, Ruff and MyPy passed. No tests were rerun for the 2026-12-28 documentation-only status sync.
 - PostgreSQL integration tests chỉ dùng `cyberlab_test` với schema riêng. TV-47 là migration production riêng, sau backup đã xác minh; 16 bảng cũ giữ nguyên row counts và 10 bảng M07–M10 mới vẫn rỗng.
-- Wazuh Manager/agent chưa có; không tạo alert giả. Không có VM lifecycle action trong lần xác minh cuối; Kali giữ saved state.
+- Live evidence: Wazuh Manager 4.14.11 and Windows Agent 001 are active. Genuine FIM alert 9039 has production incident/notification/audit evidence; alert 8521 has CSV evidence; alert 9053 was ingested and displayed without downstream effects while policies were disabled. Ubuntu target Agent is not installed and the Kali-to-target path is unverified.
+
+## P0 lab continuation — 2026-12-28
+
+- Kali's VirtualBox NAT link is persistently disabled; its existing host-only adapter remains. The Ubuntu target VM has its NAT adapter disabled and its existing VMware VMnet1 adapter remains. The two hypervisor host-only segments are different, and no route/bridge was added.
+- The target guest's SSH port 22 was observed closed. Its OS/architecture/routes/listeners have not been confirmed by an authenticated guest session. The Wazuh Agent 4.14.11-1 amd64 package is checksum-verified and staged outside the repository; it has not been installed.
+- No production DB, Manager config, firewall, route or VM power state was changed in this continuation. The exact next prerequisite is an unlocked Windows desktop and owner login at the Ubuntu target console; after that, verify guest facts, install/enroll the pinned Agent, and use only the isolated lab path. Do not claim Kali-to-target simulation until a shared safe segment is proven.
 
 ## Lệnh đã chạy và kết quả
 

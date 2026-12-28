@@ -145,6 +145,7 @@ export interface VMJobRecord {
   vm_name: string;
   vm_provider: string;
   vm_identifier: string;
+  vm_provider_available: boolean;
   vm_observed_status: VMStatus;
   vm_stale: boolean;
   vm_observed_at: string | null;

@@ -312,12 +312,21 @@ class VMJobCreate(BaseModel):
     action: VMAction
 
 
+class VMJobResolveUnconfirmed(BaseModel):
+    """Explicit acknowledgement that an ambiguous provider result stays unknown."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    acknowledge_unconfirmed: Literal[True]
+
+
 class VMJobRead(BaseModel):
     id: UUID
     vm_id: int
     vm_name: str
     vm_provider: str
     vm_identifier: str
+    vm_provider_available: bool
     vm_observed_status: VMStatus
     vm_stale: bool
     vm_observed_at: datetime | None
