@@ -4,8 +4,9 @@
 
 - Browser Admin production đã xác minh số category Dashboard và điều hướng category bằng dữ liệu thật; Alert 9081 là FIM rule 554 thật và xuất hiện trong CSV lọc 42 dòng có audit. Provider refresh đã xác minh 5 VM/5 asset links, không đổi power state.
 - Alert 9081 không liên kết incident/notification. Alert 8521 vẫn là full downstream chain thật đã xác minh riêng.
-- Collector được pause bằng helper có guard. Manager API do owner bật báo 4.14.11 và Agent 001 active, nhưng SFTP hiện trả missing-source sentinel cho `alerts.json`. Cursor degraded/no-gap; không `--apply`, bật Collector, policy hay event mới.
-- **Khuyến nghị hiện tại: NOT READY để nghiệm thu M07–M14.** Chờ lệnh sudo chỉ đọc kiểm tra nguồn file guest; chỉ resume sau khi EOF/cursor guards đạt. Kết nối lab cô lập xuyên hypervisor và Simulation evidence còn mở. M03–M06 vẫn accepted; M15 chưa mở.
+- Collector được pause bằng helper có guard. Manager API báo 4.14.11 và Agent 001 active. Guest root xác nhận `alerts.json` 104.202 byte; SFTP bind target hiện chưa mounted và không có file. Cursor `degraded/source_unavailable`, no-gap; chưa `--apply`, bật Collector, policy hay event mới.
+- Đợt chẩn đoán mới xác nhận Manager có `alerts.json` 104.202 byte ở source root, trong khi SFTP bind target hiện không có mount/file. Tool có thêm recovery mode guarded cho `degraded/source_unavailable`; toàn bộ PostgreSQL M07 security suite 49/49 PASS, Ruff/MyPy PASS, nhưng live preflight/apply chưa chạy.
+- **Khuyến nghị hiện tại: NOT READY để nghiệm thu M07–M14.** Cần bật lại bind mount `ro`, xác minh SFTP target rồi chạy cursor read-only preflight; chỉ apply/restart Collector nếu guard đạt. Kết nối lab cô lập xuyên hypervisor và Simulation evidence còn mở. M03–M06 vẫn accepted; M15 chưa mở.
 
 ## Đính chính phân loại Wazuh — 2027-01-02
 

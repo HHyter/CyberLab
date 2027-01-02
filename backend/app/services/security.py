@@ -6,7 +6,7 @@ import logging
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -614,6 +614,102 @@ def rebaseline_gap_checkpoint_at_eof(
             or checkpoint.pending_line_bytes != 0
             or checkpoint.pending_line_digest is not None
         ):
+            db.rollback()
+            return False
+
+        checkpoint.source_generation = source_generation
+        checkpoint.byte_offset = file_size
+        checkpoint.observed_file_size = file_size
+        checkpoint.source_status = "healthy"
+        checkpoint.error_code = None
+        checkpoint.gap_detected = False
+        checkpoint.initial_history_skipped = True
+        checkpoint.discard_until_newline = False
+        checkpoint.pending_line_start = None
+        checkpoint.pending_line_bytes = 0
+        checkpoint.pending_line_digest = None
+        checkpoint.updated_at = datetime.now(UTC)
+        db.commit()
+        return True
+    except Exception:
+        db.rollback()
+        raise
+
+
+def rebaseline_unavailable_checkpoint_at_eof(
+    db: Session,
+    *,
+    manager_key: str,
+    expected_generation: str,
+    expected_offset: int,
+    expected_observed_file_size: int,
+    expected_alert_count: int,
+    expected_quarantine_count: int,
+    source_generation: str,
+    file_size: int,
+) -> bool:
+    """Skip an unavailable source's unseen history without changing stored rows.
+
+    This is an explicit operational recovery for a non-gap ``source_unavailable``
+    checkpoint. The caller must hold the collector advisory lock and provide two
+    matching metadata-only EOF observations from the pinned SFTP source.
+    Existing alerts and quarantine rows are preserved and their expected counts
+    are rechecked in the same transaction before the checkpoint is advanced.
+    """
+    generation_prefix = "sftp-v3:first-line-sha256:"
+    digest = source_generation.removeprefix(generation_prefix)
+    if (
+        not manager_key
+        or not expected_generation
+        or expected_offset < 0
+        or expected_observed_file_size < expected_offset
+        or expected_alert_count < 0
+        or expected_quarantine_count < 0
+        or file_size <= 0
+        or not source_generation.startswith(generation_prefix)
+        or len(digest) != 64
+        or any(character not in "0123456789abcdef" for character in digest)
+    ):
+        return False
+
+    try:
+        db.execute(
+            text("SELECT pg_advisory_xact_lock(hashtextextended(:manager_key, 0))"),
+            {"manager_key": manager_key},
+        )
+        checkpoint = db.scalar(
+            select(SecurityCheckpoint)
+            .where(SecurityCheckpoint.manager_key == manager_key)
+            .with_for_update()
+        )
+        if (
+            checkpoint is None
+            or checkpoint.source_generation != expected_generation
+            or checkpoint.byte_offset != expected_offset
+            or checkpoint.observed_file_size != expected_observed_file_size
+            or checkpoint.source_status != "degraded"
+            or checkpoint.error_code != "source_unavailable"
+            or checkpoint.gap_detected
+            or not checkpoint.initial_history_skipped
+            or checkpoint.discard_until_newline
+            or checkpoint.pending_line_start is not None
+            or checkpoint.pending_line_bytes != 0
+            or checkpoint.pending_line_digest is not None
+        ):
+            db.rollback()
+            return False
+
+        alert_count = db.scalar(
+            select(func.count())
+            .select_from(SecurityAlert)
+            .where(SecurityAlert.manager_key == manager_key)
+        )
+        quarantine_count = db.scalar(
+            select(func.count())
+            .select_from(SecurityQuarantine)
+            .where(SecurityQuarantine.manager_key == manager_key)
+        )
+        if alert_count != expected_alert_count or quarantine_count != expected_quarantine_count:
             db.rollback()
             return False
 

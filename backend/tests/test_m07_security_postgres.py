@@ -74,6 +74,7 @@ from app.services.security import (
     persist_collector_batch,
     persist_initial_checkpoint,
     rebaseline_gap_checkpoint_at_eof,
+    rebaseline_unavailable_checkpoint_at_eof,
     sync_agents,
     transition_incident,
 )
@@ -1360,6 +1361,191 @@ def test_operator_gap_rebaseline_rejects_stale_or_partial_checkpoint(m07_environ
         assert checkpoint.byte_offset == 1234
         assert checkpoint.gap_detected is True
         assert checkpoint.pending_line_bytes == 34
+
+
+def test_operator_unavailable_rebaseline_preserves_alerts_and_quarantine(
+    m07_environment: M07Environment,
+) -> None:
+    manager_key = f"unavailable-rebaseline-{uuid4().hex[:8]}"
+    previous_generation = "sftp-v3:first-line-sha256:" + "a" * 64
+    current_generation = "sftp-v3:first-line-sha256:" + "b" * 64
+    raw = _alert_line("preserve-before-source-outage", level=5)
+
+    with m07_environment.factory() as session:
+        assert persist_initial_checkpoint(session, manager_key, previous_generation, 0, 0, False)
+        result = persist_collector_batch(
+            session,
+            manager_key=manager_key,
+            expected_generation=previous_generation,
+            expected_offset=0,
+            source_generation=previous_generation,
+            file_size=len(raw),
+            parse_result=parse_json_lines(raw, start_offset=0),
+            gap_detected=False,
+        )
+        assert result["alerts"] == 1
+        checkpoint = session.get(SecurityCheckpoint, manager_key)
+        assert checkpoint is not None
+        expected_offset = checkpoint.byte_offset
+        expected_observed_size = checkpoint.observed_file_size
+        assert expected_observed_size is not None
+        checkpoint.source_status = "degraded"
+        checkpoint.error_code = "source_unavailable"
+        checkpoint.gap_detected = False
+        checkpoint.initial_history_skipped = True
+        session.add(
+            SecurityQuarantine(
+                manager_key=manager_key,
+                source_generation=previous_generation,
+                offset_start=len(raw),
+                offset_end=len(raw) + 3,
+                digest_sha256="c" * 64,
+                reason="invalid_json",
+            )
+        )
+        session.commit()
+
+    new_eof = 9_000_000
+    with m07_environment.factory() as session:
+        assert rebaseline_unavailable_checkpoint_at_eof(
+            session,
+            manager_key=manager_key,
+            expected_generation=previous_generation,
+            expected_offset=expected_offset,
+            expected_observed_file_size=expected_observed_size,
+            expected_alert_count=1,
+            expected_quarantine_count=1,
+            source_generation=current_generation,
+            file_size=new_eof,
+        )
+
+    with m07_environment.factory() as session:
+        checkpoint = session.get(SecurityCheckpoint, manager_key)
+        assert checkpoint is not None
+        assert checkpoint.source_generation == current_generation
+        assert checkpoint.byte_offset == new_eof
+        assert checkpoint.observed_file_size == new_eof
+        assert checkpoint.source_status == "healthy"
+        assert checkpoint.error_code is None
+        assert checkpoint.gap_detected is False
+        assert checkpoint.initial_history_skipped is True
+        assert session.scalar(
+            select(func.count()).select_from(SecurityAlert).where(SecurityAlert.manager_key == manager_key)
+        ) == 1
+        quarantine = session.scalar(
+            select(SecurityQuarantine).where(SecurityQuarantine.manager_key == manager_key)
+        )
+        assert quarantine is not None
+        assert quarantine.digest_sha256 == "c" * 64
+
+
+def test_operator_unavailable_rebaseline_rejects_changed_counts_or_checkpoint(
+    m07_environment: M07Environment,
+) -> None:
+    manager_key = f"unavailable-rebaseline-guard-{uuid4().hex[:8]}"
+    generation = "sftp-v3:first-line-sha256:" + "d" * 64
+    with m07_environment.factory() as session:
+        session.add(
+            SecurityCheckpoint(
+                manager_key=manager_key,
+                source_generation=generation,
+                byte_offset=1234,
+                observed_file_size=1234,
+                source_status="degraded",
+                error_code="source_unavailable",
+                gap_detected=False,
+                initial_history_skipped=True,
+            )
+        )
+        session.commit()
+
+    with m07_environment.factory() as session:
+        assert not rebaseline_unavailable_checkpoint_at_eof(
+            session,
+            manager_key=manager_key,
+            expected_generation=generation,
+            expected_offset=1234,
+            expected_observed_file_size=1234,
+            expected_alert_count=1,
+            expected_quarantine_count=0,
+            source_generation="sftp-v3:first-line-sha256:" + "e" * 64,
+            file_size=9000,
+        )
+
+    with m07_environment.factory() as session:
+        assert not rebaseline_unavailable_checkpoint_at_eof(
+            session,
+            manager_key=manager_key,
+            expected_generation=generation,
+            expected_offset=1233,
+            expected_observed_file_size=1234,
+            expected_alert_count=0,
+            expected_quarantine_count=0,
+            source_generation="sftp-v3:first-line-sha256:" + "e" * 64,
+            file_size=9000,
+        )
+        checkpoint = session.get(SecurityCheckpoint, manager_key)
+        assert checkpoint is not None
+        assert checkpoint.source_generation == generation
+        assert checkpoint.byte_offset == 1234
+        assert checkpoint.source_status == "degraded"
+
+
+@pytest.mark.parametrize(
+    ("status", "error_code", "gap", "pending_start", "pending_bytes", "pending_digest"),
+    [
+        ("healthy", None, False, None, 0, None),
+        ("gap", "source_gap", True, None, 0, None),
+        ("degraded", "source_unavailable", False, 1200, 34, "f" * 64),
+    ],
+)
+def test_operator_unavailable_rebaseline_rejects_unsupported_or_partial_state(
+    m07_environment: M07Environment,
+    status: str,
+    error_code: str | None,
+    gap: bool,
+    pending_start: int | None,
+    pending_bytes: int,
+    pending_digest: str | None,
+) -> None:
+    manager_key = f"unavailable-state-guard-{uuid4().hex[:8]}"
+    generation = "sftp-v3:first-line-sha256:" + "f" * 64
+    with m07_environment.factory() as session:
+        session.add(
+            SecurityCheckpoint(
+                manager_key=manager_key,
+                source_generation=generation,
+                byte_offset=1234,
+                observed_file_size=1234,
+                source_status=status,
+                error_code=error_code,
+                gap_detected=gap,
+                initial_history_skipped=True,
+                pending_line_start=pending_start,
+                pending_line_bytes=pending_bytes,
+                pending_line_digest=pending_digest,
+            )
+        )
+        session.commit()
+
+    with m07_environment.factory() as session:
+        assert not rebaseline_unavailable_checkpoint_at_eof(
+            session,
+            manager_key=manager_key,
+            expected_generation=generation,
+            expected_offset=1234,
+            expected_observed_file_size=1234,
+            expected_alert_count=0,
+            expected_quarantine_count=0,
+            source_generation="sftp-v3:first-line-sha256:" + "a" * 64,
+            file_size=9000,
+        )
+        checkpoint = session.get(SecurityCheckpoint, manager_key)
+        assert checkpoint is not None
+        assert checkpoint.source_generation == generation
+        assert checkpoint.byte_offset == 1234
+        assert checkpoint.source_status == status
+        assert checkpoint.error_code == error_code
 
 
 def test_operator_gap_rebaseline_requires_two_stable_metadata_only_reads() -> None:

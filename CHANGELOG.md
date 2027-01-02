@@ -2,6 +2,11 @@
 
 - Browser UAT production xác nhận phân nhóm Dashboard và deep link Alerts trên dữ liệu thật; Alert 9081 xuất hiện trong CSV 42 dòng với rule 554 và `security_event`; audit xuất báo cáo thành công. Làm mới provider qua UI xác nhận đủ 5 VM và trạng thái hiện tại. Collector đang tạm dừng; SFTP chưa thấy `alerts.json`, nên chưa áp dụng cursor hoặc tạo event mới.
 
+## 2027-01-02 — phục hồi cursor sau source outage có guard
+
+- Thêm `--rebaseline-after-source-unavailable` cho đúng checkpoint `degraded/source_unavailable`, không gap và không partial line. Preflight yêu cầu database production đúng target, lock Collector, hai metadata EOF ổn định; apply kiểm tra lại checkpoint và số lượng alert/quarantine trước khi chỉ cập nhật cursor.
+- Toàn bộ `test_m07_security_postgres.py`: 49/49 PASS trên `cyberlab_test`; Ruff và targeted MyPy PASS. Xác minh alert/quarantine được giữ nguyên và unsupported/partial state hoặc count lệch bị từ chối. Chưa chạy live preflight hoặc apply vì bind mount hiện không gắn và SFTP target chưa thấy file.
+
 ## 2027-01-02 — tách category trên Dashboard và điều hướng sang Alerts
 
 - Dashboard API bổ sung counts `security_event`, `system_status`, `unclassified`; UI giải thích severity/day totals vẫn gồm mọi Wazuh event và mở đúng bộ lọc Alerts theo category. Deep link `event_category` được khôi phục vào bộ lọc khi mở trang.

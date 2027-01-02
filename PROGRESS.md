@@ -3,7 +3,9 @@
 - **PASS — live Dashboard/deep link:** production Admin Dashboard trả 9.083 `security_event`, 4 `system_status`, 0 `unclassified` (9.087 Wazuh records tổng); nguồn đang degraded. Nút “View Security events” mở `/alerts?event_category=security_event` và bộ lọc được khôi phục.
 - **PASS — Alert/CSV/Audit:** Alert 9081 là rule 554, severity medium, category `security_event`, mô tả “File added to the system.” CSV lọc security-event + medium tải 42 dòng và có Alert 9081; PostgreSQL ghi `report.export` thành công, 42 dòng. Alert 9081 hiện chưa có incident/notification links; không gán downstream chain cho event này.
 - **PASS — inventory live:** `Refresh providers` hoàn tất qua CyberLab UI; 5 VM, 1 running (`CyberLab-Wazuh`), 4 stopped; VMware và VirtualBox đều available; 5 asset links. Không đổi power state trong refresh.
-- **BLOCKED — Wazuh source/cursor:** Collector đã pause an toàn, guest được owner bật, Manager API 4.14.11 và Windows Agent active. SFTP không thấy `alerts.json` (missing-source sentinel, size 0); checkpoint hiện `degraded`, `gap=false`. `wazuh_cursor --rebaseline-after-gap` bị guard chặn; không `--apply`, không bật Collector, không tạo thêm event/policy. Chờ output lệnh guest chỉ đọc để xác định file/mount.
+- **BLOCKED — Wazuh source/cursor:** Collector đã pause an toàn, Manager API 4.14.11 và Windows Agent active. Snapshot guest mới xác nhận source `alerts.json` 104.202 byte, nhưng bind target không mounted và SFTP target không có file. Checkpoint `degraded/source_unavailable`, offset/observed 72.459, gap false, không partial; không `--apply`, không bật Collector, không tạo event/policy.
+- **PASS — recovery implementation:** thêm rebaseline an toàn cho `degraded/source_unavailable`, có giữ số alert/quarantine, two-read EOF stability và advisory lock. Toàn bộ PostgreSQL M07 security regression 49/49 PASS trên `cyberlab_test`; Ruff/MyPy PASS; production chưa apply.
+- **Bước kế tiếp — live mount:** bật lại mount `ro` đã được owner duyệt, xác nhận target metadata rồi chạy mode `--rebaseline-after-source-unavailable` read-only.
 
 ## 2027-01-02 — Dashboard category breakdown và deep links
 

@@ -1482,6 +1482,8 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [x] Làm mới VMware/VirtualBox inventory trong CyberLab UI: 5 bản ghi, 1 running, 4 stopped; 5 asset links. Không thao tác power VM.
 - [ ] Alert 9081 chưa liên kết incident/notification. Bằng chứng full chain của Alert 8521 là riêng biệt, không gộp hai alert.
 - [ ] Collector production vẫn paused vì SFTP của guest báo thiếu `alerts.json`; chưa chạy cursor `--apply` hoặc tạo event mới.
+- [x] Thêm guarded cursor rebaseline cho checkpoint `degraded/source_unavailable`, giữ nguyên alerts/quarantine; toàn bộ PostgreSQL M07 security regression 49/49 PASS trên `cyberlab_test`, Ruff/MyPy PASS.
+- [ ] Chạy live preflight mode `--rebaseline-after-source-unavailable` sau khi bind mount `ro` hoạt động và SFTP metadata thấy đúng file; chỉ `--apply` khi tất cả guard pass.
 
 ## 2027-01-02 — Dashboard Wazuh category breakdown
 

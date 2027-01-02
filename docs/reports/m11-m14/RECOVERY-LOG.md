@@ -179,3 +179,10 @@ No real alert/incident was created, no SQLite file was imported, no VM power sta
 - **Inventory:** UI production refresh xong với 5 VM/5 asset links, 1 running (`CyberLab-Wazuh`) và 4 stopped; không gửi lifecycle command.
 - **Wazuh:** Collector pause qua script có DB guard. Owner bật đúng VM Wazuh; API báo Manager 4.14.11 và Agent active. SFTP metadata chỉ đọc trả missing `alerts.json` sentinel, size 0. Checkpoint production degraded, `gap=false`, nên guard gap-specific `wazuh_cursor --rebaseline-after-gap` từ chối. Không apply cursor, policy, event hoặc bật Collector.
 - **Bước kế tiếp:** dùng lệnh sudo chỉ đọc owner đã nhận để xem file nguồn Manager và target bind trong chroot. Chỉ chọn cursor path sau khi xác minh file/source generation và DB state. Collector vẫn paused.
+
+## R14-56 — thêm recovery path cho checkpoint source unavailable
+
+- **Root cause:** cursor CLI chỉ cho baseline khi checkpoint rỗng hoặc rebaseline sau `gap`; production checkpoint thực tế có alerts/quarantine, `degraded/source_unavailable`, `gap=false`, không pending record. Vì vậy mode gap từ chối đúng state và không thể dùng baseline empty-state.
+- **Fix:** thêm `--rebaseline-after-source-unavailable` với DB target guard, exact checkpoint/error guard, lock Collector, hai metadata-only EOF đọc ổn định và apply-time row-count recheck. Chỉ cập nhật checkpoint; không xóa/ghi lại alert hay quarantine.
+- **Verification:** toàn bộ `test_m07_security_postgres.py` đạt 49/49 trên `cyberlab_test`, gồm giữ alert/quarantine, từ chối unsupported/partial state, changed counts/stale checkpoint và regression collector/gap hiện hữu; Ruff và targeted MyPy PASS. Lượt suite đầu phát hiện assertion gap hiện hữu bị đặt nhầm trong test mới; assertion đã chuyển về đúng test và rerun full suite đạt. Không production write.
+- **Live blocker:** guest root cho thấy `alerts.json` 104.202 byte, nhưng target SFTP không mounted/file chưa hiện. Cần owner bật lại read-only mount đã duyệt; sau đó chạy read-only preflight trước khi cân nhắc `--apply`.
