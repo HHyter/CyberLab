@@ -163,7 +163,11 @@ def security_alert_category_expression():
 def alert_by_id(session: Session, alert_id: int, *, for_update: bool = False) -> SecurityAlert | None:
     statement = select(SecurityAlert).where(SecurityAlert.id == alert_id)
     if for_update:
-        statement = statement.with_for_update()
+        # SecurityAlert.agent is an eager-loaded nullable relationship, which
+        # renders as a LEFT OUTER JOIN in PostgreSQL. Lock only the alert row;
+        # an unqualified FOR UPDATE also targets the nullable joined side and
+        # PostgreSQL rejects the statement.
+        statement = statement.with_for_update(of=SecurityAlert)
     return session.scalar(statement)
 
 

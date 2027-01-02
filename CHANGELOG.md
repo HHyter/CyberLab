@@ -1207,3 +1207,10 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 - One benign Windows FIM marker produced live Alert 9095. The approved temporary level-5 policy generated linked Incident #3 and its Admin notification; the policy was disabled immediately afterward.
 - Verified production Dashboard, incident link, auto-create audit and filtered CSV exports. Alerts CSV contains Alert 9095 in 43 rows and omits raw JSON; the incidents CSV contains Incident #3. Collector remains enabled. No database migration, historical import, alert-source edit/delete, network change or extra VM action.
 - M07–M14 remains NOT READY for owner acceptance because Kali-to-target isolation/real Simulation evidence and exact Narrator speech evidence are still open.
+
+## 2027-01-03 01:09 +07 — fix alert triage and notification refresh
+
+- PostgreSQL alert triage now locks only the alert row, avoiding `FOR UPDATE` against the nullable eager-loaded Agent join. Added a PostgreSQL regression for successful triage, duplicate conflict and audit.
+- Notification refresh now queues a follow-up reconciliation when a WebSocket event arrives during an in-flight REST load. The panel explains that standalone alerts do not create notifications without an incident.
+- Verification: backend PostgreSQL integration 50/50, frontend 71/71, Ruff, MyPy, ESLint, typecheck and production build PASS.
+- Production backend restart remains pending because automatic command review blocked the restart command before execution. No production alert, policy, incident or notification was changed.

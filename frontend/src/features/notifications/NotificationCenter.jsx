@@ -3,6 +3,7 @@ import { Bell, CheckCheck, Volume2, VolumeX, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../services/api.js';
 import { createNotificationConnection } from './notificationConnection.js';
+import { createSerializedRefresh } from './serializedRefresh.js';
 
 /** @typedef {{id:number,kind:string,severity:string,message:string,incident_id:number|null,alert_id:number|null,created_at:string,read_at:string|null}} NotificationRecord */
 /** @typedef {{items:NotificationRecord[],total:number,unread_count:number,page:number,page_size:number}} NotificationPage */
@@ -20,45 +21,42 @@ export default function NotificationCenter({ userId, navigate }) {
   const [toast, setToast] = useState(/** @type {{id:string,message:string,incident_id:number|null,alert_id:number|null}|null} */ (null));
   const buttonRef = useRef(/** @type {HTMLButtonElement|null} */ (null));
   const panelRef = useRef(/** @type {HTMLElement|null} */ (null));
-  const loadRef = useRef(/** @type {Promise<void>|null} */ (null));
+  const refreshRef = useRef(/** @type {{run:()=>Promise<void>,stop:()=>void}|null} */ (null));
   const audioRef = useRef(/** @type {AudioContext|null} */ (null));
   const soundEnabledRef = useRef(preferences.sound_enabled);
 
   useEffect(() => { soundEnabledRef.current = preferences.sound_enabled; }, [preferences.sound_enabled]);
 
   const load = useCallback(/** @param {AbortSignal} [signal] */ async (signal) => {
-    if (loadRef.current) return loadRef.current;
-    const pending = (async () => {
-      try {
-        const [page, prefs] = await Promise.all([
-          api('/api/v1/notifications?page=1&page_size=12', { signal }),
-          api('/api/v1/notification-preferences', { signal }),
-        ]);
-        if (signal?.aborted) return;
-        const data = /** @type {NotificationPage} */ (page);
-        setItems(data.items);
-        setUnread(data.unread_count);
-        setPreferences(/** @type {{min_severity:string,sound_enabled:boolean}} */ (prefs));
-        setError('');
-      } catch (reason) {
-        if (!signal?.aborted) setError(reason instanceof Error ? reason.message : 'Notifications could not be loaded.');
-      } finally {
-        if (!signal?.aborted) setLoading(false);
-      }
-    })();
-    loadRef.current = pending;
-    try { await pending; } finally { if (loadRef.current === pending) loadRef.current = null; }
+    try {
+      const [page, prefs] = await Promise.all([
+        api('/api/v1/notifications?page=1&page_size=12', { signal }),
+        api('/api/v1/notification-preferences', { signal }),
+      ]);
+      if (signal?.aborted) return;
+      const data = /** @type {NotificationPage} */ (page);
+      setItems(data.items);
+      setUnread(data.unread_count);
+      setPreferences(/** @type {{min_severity:string,sound_enabled:boolean}} */ (prefs));
+      setError('');
+    } catch (reason) {
+      if (!signal?.aborted) setError(reason instanceof Error ? reason.message : 'Notifications could not be loaded.');
+    } finally {
+      if (!signal?.aborted) setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
     const controller = new AbortController();
-    void load(controller.signal);
+    const refresh = createSerializedRefresh(() => load(controller.signal));
+    refreshRef.current = refresh;
+    void refresh.run();
     const disconnect = createNotificationConnection({
       onState: setStatus,
-      onReconnect: () => { void load(controller.signal); },
+      onReconnect: () => { void refresh.run(); },
       onEvent: (event) => {
         setToast({ id: event.id, message: event.data.message, incident_id: event.data.incident_id, alert_id: event.data.alert_id });
-        void load(controller.signal);
+        void refresh.run();
         if (soundEnabledRef.current && audioRef.current) {
           try {
             const oscillator = audioRef.current.createOscillator();
@@ -73,7 +71,12 @@ export default function NotificationCenter({ userId, navigate }) {
         }
       },
     });
-    return () => { controller.abort(); disconnect(); };
+    return () => {
+      controller.abort();
+      refresh.stop();
+      if (refreshRef.current === refresh) refreshRef.current = null;
+      disconnect();
+    };
     // The component is keyed by the authenticated user, so session changes recreate the socket.
   }, [userId, load]);
 
@@ -97,7 +100,8 @@ export default function NotificationCenter({ userId, navigate }) {
     setBusy((current) => new Set(current).add(id));
     try {
       await api(`/api/v1/notifications/${id}/read`, { method: 'POST' });
-      await load();
+      if (refreshRef.current) await refreshRef.current.run();
+      else await load();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Notification could not be marked read.');
     } finally {
@@ -108,7 +112,11 @@ export default function NotificationCenter({ userId, navigate }) {
   async function markAllRead() {
     if (busy.has(0)) return;
     setBusy((current) => new Set(current).add(0));
-    try { await api('/api/v1/notifications/read-all', { method: 'POST' }); await load(); }
+    try {
+      await api('/api/v1/notifications/read-all', { method: 'POST' });
+      if (refreshRef.current) await refreshRef.current.run();
+      else await load();
+    }
     catch (reason) { setError(reason instanceof Error ? reason.message : 'Notifications could not be marked read.'); }
     finally { setBusy((current) => { const next = new Set(current); next.delete(0); return next; }); }
   }
@@ -138,7 +146,7 @@ export default function NotificationCenter({ userId, navigate }) {
         <Bell size={17} aria-hidden="true" />{unread > 0 && <span className="notification-count" aria-hidden="true">{unread > 99 ? '99+' : unread}</span>}
       </button>
       {open && <section ref={panelRef} id="notification-panel" className="notification-panel" role="dialog" aria-label="Notifications">
-        <div className="notification-panel-heading"><div><h2>Notifications</h2><p aria-live="polite">{status === 'connected' ? 'Live updates connected' : status === 'reconnecting' ? 'Reconnecting; history remains available' : 'Live updates offline'}</p></div><button className="notification-close" type="button" aria-label="Close notifications" onClick={() => { setOpen(false); buttonRef.current?.focus(); }}><X size={16} aria-hidden="true" /></button></div>
+        <div className="notification-panel-heading"><div><h2>Notifications</h2><p aria-live="polite">{status === 'connected' ? 'Live updates connected' : status === 'reconnecting' ? 'Reconnecting; history remains available' : 'Live updates offline'}</p><p className="notification-help">New notifications appear when an incident is created. Alerts without an incident do not appear here.</p></div><button className="notification-close" type="button" aria-label="Close notifications" onClick={() => { setOpen(false); buttonRef.current?.focus(); }}><X size={16} aria-hidden="true" /></button></div>
         <div className="notification-toolbar"><label>Minimum severity<select value={preferences.min_severity} onChange={(event) => void updatePreference('min_severity', event.target.value)}><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="critical">Critical</option></select></label><label className="notification-sound"><input type="checkbox" checked={preferences.sound_enabled} onChange={(event) => void updatePreference('sound_enabled', event.target.checked)} />{preferences.sound_enabled ? <Volume2 size={14} aria-hidden="true" /> : <VolumeX size={14} aria-hidden="true" />}Sound</label></div>
         {unread > 0 && <button className="notification-read-all" type="button" disabled={busy.has(0)} onClick={() => void markAllRead()}><CheckCheck size={14} aria-hidden="true" />Mark all as read</button>}
         {error && <p className="notification-error" role="alert">{error}</p>}

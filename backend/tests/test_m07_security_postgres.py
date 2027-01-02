@@ -1926,6 +1926,62 @@ def test_security_alert_filters_match_allowlisted_fields_and_reject_invalid_rang
         assert response.status_code == 422, (query, response.text)
 
 
+def test_security_alert_triage_locks_nullable_join_only_and_writes_audit(
+    m07_environment: M07Environment,
+) -> None:
+    headers = _login(m07_environment, m07_environment.admin_username)
+    suffix = uuid4().hex
+    with m07_environment.factory.begin() as session:
+        alert = SecurityAlert(
+            manager_key="triage-regression",
+            external_id=f"triage-{suffix}",
+            agent_id=None,
+            agent_external_id=None,
+            agent_name=None,
+            rule_id="554",
+            rule_level=5,
+            severity="medium",
+            description="Isolated PostgreSQL triage regression record",
+            raw_json={"rule": {"id": "554", "level": 5, "groups": ["syscheck"]}},
+            raw_sha256="d" * 64,
+            source_generation="triage-regression-generation",
+            source_offset_start=0,
+            source_offset_end=1,
+        )
+        session.add(alert)
+        session.flush()
+        alert_id = alert.id
+
+    response = m07_environment.client.post(
+        f"/api/v1/security/alerts/{alert_id}/triage",
+        headers=headers,
+        json={"status": "acknowledged"},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["triage_status"] == "acknowledged"
+
+    duplicate = m07_environment.client.post(
+        f"/api/v1/security/alerts/{alert_id}/triage",
+        headers=headers,
+        json={"status": "false_positive"},
+    )
+    assert duplicate.status_code == 409, duplicate.text
+    assert duplicate.json()["code"] == "already_triaged"
+
+    with m07_environment.factory() as session:
+        stored = session.get(SecurityAlert, alert_id)
+        assert stored is not None and stored.triage_status == "acknowledged"
+        audit = session.scalar(
+            select(AuditLog).where(
+                AuditLog.action == "security.alert.triage",
+                AuditLog.entity_type == "security_alert",
+                AuditLog.entity_id == str(alert_id),
+                AuditLog.result == "success",
+            )
+        )
+        assert audit is not None
+
+
 def test_agent_asset_and_incident_api_workflow_has_rbac_audit_and_validation(m07_environment: M07Environment) -> None:
     m07_environment.client.cookies.clear()
     assert m07_environment.client.get("/api/v1/incidents").status_code == 401

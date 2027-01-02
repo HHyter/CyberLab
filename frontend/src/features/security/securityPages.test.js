@@ -144,6 +144,7 @@ test('notification links preserve exact incident and alert IDs and the app retai
   assert.match(notification, /navigate\(`\/alerts\?alert_id=\$\{item\.alert_id\}`\)/);
   assert.match(notification, /View incident #\{toast\.incident_id\}/);
   assert.match(notification, /View alert #\{toast\.alert_id\}/);
+  assert.match(notification, /Alerts without an incident do not appear here/);
   assert.match(app, /candidate\.search/);
   assert.match(incidents, /query\.set\('incident_id', String\(incidentFilterId\)\)/);
   assert.match(incidents, /api\(`\/api\/v1\/incidents\/\$\{incidentFilterId\}`/);

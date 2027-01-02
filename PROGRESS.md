@@ -1627,3 +1627,11 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - **PASS:** Filtered production alerts CSV gồm 43 dòng, có Alert 9095 và không có raw JSON. Incident CSV gồm 3 incident rows. Cả hai export có `report.export` success audit.
 - **PASS:** Temporary threshold-5 policy đã tắt lại sau một event; Collector vẫn chạy. Không migration, import history, sửa/xóa alert source hoặc thao tác VM/network.
 - **OPEN:** Kali-to-target isolated path và genuine Simulation correlation chưa chạy; exact Narrator speech và owner acceptance chưa chốt. M07–M14 vẫn **NOT READY FOR ACCEPTANCE**; M03–M06 **ACCEPTED**; M15 unopened. Evidence: `docs/reports/m11-m14/E-PROD-FIM-CHAIN-2027-01-02.md`.
+
+## 2027-01-03 01:09 +07 — sửa triage PostgreSQL và làm mới notifications
+
+- **Root cause:** PostgreSQL log ghi `FOR UPDATE cannot be applied to the nullable side of an outer join`; `SecurityAlert.agent` dùng eager LEFT JOIN và repository khóa cả join thay vì chỉ khóa hàng alert.
+- **Sửa source:** truy vấn dùng `FOR UPDATE OF security_alerts`, giữ nguyên column-only runtime grant và raw-alert immutability. Test PostgreSQL xác nhận triage, duplicate conflict, audit và quyền RBAC.
+- **Notification:** thêm serialized refresh để event/reconnect khi request đang bay không bị bỏ; copy UI nêu rõ alert chưa thành incident không tạo notification. Production read-only kiểm tra thấy alert gần nhất chưa có incident link hay notification, nên không có notification mới theo policy hiện tại.
+- **PASS:** backend `test_m07_security_postgres.py` 50/50; frontend 71/71; Ruff, MyPy, ESLint, TypeScript typecheck và Vite build PASS.
+- **BLOCKED:** production backend restart bị automatic command review chặn trước khi thực thi; không process hay dữ liệu nào đổi. Live triage sau deploy chưa được xác minh. Xem `docs/reports/m11-m14/RECOVERY-LOG.md`.

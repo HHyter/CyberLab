@@ -1502,3 +1502,11 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [x] One approved genuine benign FIM marker produced Alert **9095** (Windows Agent `cyberlab-windows-host`, rule `554`, level 5). Production Dashboard, Alert detail, Incident **#3**, notification panel, audit, and filtered CSV were verified. Alerts CSV had 43 rows, contained Alert 9095 and had no raw JSON column.
 - [x] Temporary one-shot global rule-level-5 auto-incident policy was disabled immediately after the event. Collector remains enabled. No migration, historical import, source-file edit/deletion, network change, or additional VM action.
 - [ ] Kali-to-target isolation and genuine Simulation correlation remain NOT RUN/BLOCKED; exact Narrator speech text and owner acceptance remain open. M07–M14 is NOT READY; M03–M06 are ACCEPTED; M15 has not started. See `docs/reports/m11-m14/E-PROD-FIM-CHAIN-2027-01-02.md`.
+
+## 2027-01-03 01:09 +07 — alert triage và notification refresh
+
+- [x] Sửa PostgreSQL triage lock để chỉ khóa `security_alerts`, không khóa nullable Agent outer join.
+- [x] Thêm test triage success, duplicate conflict và audit trên schema tạm của `cyberlab_test`.
+- [x] Sửa notification refresh để một WebSocket invalidation đến trong lúc REST đang tải sẽ gây thêm một lần reconcile; panel giải thích alert chưa thành incident không tạo notification.
+- [x] Backend PostgreSQL integration 50/50; frontend 71/71; Ruff, MyPy, ESLint, typecheck và build PASS.
+- [ ] Chưa restart production backend: lệnh restart bị automatic command review chặn trước khi chạy. Production triage chưa được retest sau bản sửa; không thay đổi alert, policy, incident hay notification thật.

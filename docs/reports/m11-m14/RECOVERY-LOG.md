@@ -194,3 +194,12 @@ No real alert/incident was created, no SQLite file was imported, no VM power sta
 - **Collector:** enabled through the existing guarded helper; target `cyberlab/public`, loopback runtime, API health `ok`, flag `true`. Dashboard later showed a healthy checkpoint.
 - **Genuine chain:** one approved benign Windows marker produced Alert 9095 (rule 554/level 5). The short-lived owner-approved policy created Incident #3 and an Admin notification; policy was disabled immediately after. Alert/incident CSVs and audit were verified in the production browser.
 - **Remaining:** this does not establish Kali-to-target isolation or Simulation correlation. No migration, Manager upgrade, real network change or VM power-state change occurred. Full evidence is in `E-PROD-FIM-CHAIN-2027-01-02.md`.
+
+## R14-58 — PostgreSQL alert triage 503 and notification refresh
+
+- **Observed:** production Alerts page returned `Database service is unavailable` after triage attempts, while health, alert list and alert detail returned 200. PostgreSQL log identified `FOR UPDATE cannot be applied to the nullable side of an outer join`.
+- **Root cause/fix:** `SecurityAlert.agent` is eager-loaded through a nullable LEFT JOIN. `alert_by_id(..., for_update=True)` previously emitted an unqualified `FOR UPDATE`. It now uses `with_for_update(of=SecurityAlert)`, matching the existing agent-lock pattern and retaining least-privilege column grants.
+- **Regression:** new test on an isolated schema in `cyberlab_test` verifies success, duplicate conflict, persisted triage status and audit. Entire `test_m07_security_postgres.py`: 50 passed. Frontend refresh race test verifies a WebSocket invalidation during an in-flight fetch triggers a second REST reconciliation; frontend suite 71/71.
+- **Notification finding:** live socket UI reported connected. The most recent standalone alert had no incident link and no notification row; per the current product contract, notifications are created for incidents, not every alert. No policy or live notification was created. Panel copy now explains this behavior.
+- **Verification:** Ruff and MyPy passed; frontend ESLint, TypeScript typecheck and Vite build passed. No schema or database grant changes.
+- **Live deployment status:** the direct backend restart command was blocked by automatic command review before execution; no process was stopped or started. Production triage after deployment remains **NOT RUN**. Use the existing `scripts/stop.ps1` followed by `scripts/start.ps1`; that controlled app restart leaves PostgreSQL/VMs untouched.

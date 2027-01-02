@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createNotificationConnection, parseNotificationEvent } from './notificationConnection.js';
+import { createSerializedRefresh } from './serializedRefresh.js';
 
 class FakeSocket {
   readyState = 0;
@@ -85,4 +86,27 @@ test('connection backoff stays bounded and cleanup prevents future reconnect', (
   stop();
   timerCallback?.();
   assert.equal(sockets.length, 1);
+});
+
+test('refresh requested during an in-flight notification load runs once more', async () => {
+  let resolveFirst;
+  let calls = 0;
+  const refresh = createSerializedRefresh(() => {
+    calls += 1;
+    if (calls === 1) return new Promise((resolve) => { resolveFirst = resolve; });
+    return Promise.resolve();
+  });
+
+  const initial = refresh.run();
+  const invalidation = refresh.run();
+  assert.equal(calls, 1);
+  resolveFirst();
+  await Promise.all([initial, invalidation]);
+  assert.equal(calls, 2);
+
+  await refresh.run();
+  assert.equal(calls, 3);
+  refresh.stop();
+  await refresh.run();
+  assert.equal(calls, 3);
 });

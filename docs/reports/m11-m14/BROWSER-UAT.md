@@ -482,3 +482,10 @@ Owner-run elevated diagnostics found repeated host-only duplicate-IP enrollment 
 - **PASS — CSV:** Security Alerts CSV filtered to Security event + medium downloaded with 43 rows, includes 9095, and has no raw JSON column. Incidents CSV has three rows including Incident #3; the export does not include the alert link field.
 - **Containment:** the approved threshold-5 policy was disabled after the one event. No triage, incident workflow edit, notification read, source edit, migration, network/VM change or Wazuh upgrade was performed.
 - Overall M07–M14 remains **NOT READY** for acceptance; Kali-to-target simulation and owner acceptance remain open. Detailed evidence is `E-PROD-FIM-CHAIN-2027-01-02.md`.
+
+## Alert triage and notification update — 2027-01-03 01:09 +07
+
+- **FAIL observed before fix:** an Admin triage request returned 503. PostgreSQL logs identified the nullable joined-table `FOR UPDATE` error. The repository query is fixed and its PostgreSQL API regression passes, but the running production backend has not been restarted because automatic command review blocked the restart before it executed.
+- **NOT RUN — live triage after deployment:** no triage status was selected or written by the agent. After restart, an Admin can retry the intended action on the same open alert and confirm a success response plus `security.alert.triage` audit.
+- **Notification finding:** current socket state said “Live updates connected.” The recent alert has no linked incident and no notification row; the approved notification contract generates notifications for incidents, so no new item is expected for that alert. The UI now states this explicitly and serialized refresh prevents a concurrent realtime invalidation from being lost behind an in-flight REST read.
+- **PASS — isolated regression:** backend 50/50 PostgreSQL cases and frontend 71/71, including the new race test. No production data was changed by verification.

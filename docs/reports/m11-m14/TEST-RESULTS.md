@@ -405,3 +405,13 @@ This does not replace or invalidate earlier browser evidence. No fresh browser r
 | WZ-FIM-DOWNSTREAM-02 | UI Admin live và PostgreSQL linkage check chỉ đọc | Nếu tạo policy tạm, giới hạn vào Agent 001/rule 554 và một cửa sổ FIM đã duyệt; xác minh Dashboard/Notification/Incident/Audit/CSV | Admin đã xem Alert 9081 và CSV 42 dòng cùng export audit. Alert 9081 không có incident link, auto-incident hay notification liên quan. Không tạo policy/incident mới. Full chain Alert 8521 là riêng. | NOT RUN — guard EOF source chặn trước event mới/downstream workflow |
 
 Bằng chứng ở đầu file cập nhật trạng thái production ngày 2027-01-02 và supersede các ghi chú cũ về source/phiên đăng nhập. Mục này không đánh dấu toàn bộ M07–M14 đã được owner nghiệm thu; tương quan mục tiêu qua hypervisor và các gate Browser/acceptance còn mở.
+
+## PostgreSQL alert triage and notification refresh regression — 2027-01-03 01:09 +07
+
+| Case | Command / evidence | Expected | Actual | Status |
+|---|---|---|---|---|
+| BUG-TRIAGE-LOCK-01 | `backend/.venv/Scripts/python.exe -B -m pytest tests/test_m07_security_postgres.py -q --tb=short` | Admin triage updates only the triage column, logs one audit, duplicate transition conflicts, runtime grant remains least privilege | 50 passed on disposable schema in `cyberlab_test`; one existing Starlette/httpx deprecation warning. Production data was not used for the test. | PASS |
+| NOTIFICATION-REFRESH-RACE-01 | `npm.cmd test --prefix frontend` | A live invalidation during a pending REST read causes a follow-up reconciliation; cleanup prevents further refresh | 71/71 tests passed, including the new serialized-refresh race regression. | PASS |
+| STATIC-BUILD-01 | `ruff check app/repositories/security.py tests/test_m07_security_postgres.py`; `mypy app`; `npm.cmd run lint --prefix frontend`; `npm.cmd run typecheck --prefix frontend`; `npm.cmd run build --prefix frontend` | Checks pass without schema/API contract weakening | All passed; Vite transformed 1,623 modules. | PASS |
+| LIVE-TRIAGE-POSTFIX-01 | Production alert triage in browser | Valid user-selected triage returns 200 and writes audit | Source fix is ready, but a direct backend restart command was blocked by automatic command review before execution. No process or data changed; no action status was inferred from the earlier failed click. | BLOCKED — restart required |
+| LIVE-NOTIFICATION-9141 | Read-only production DB and current panel | New incident notification appears only when an incident is created | Current alert had no incident link or direct notification; socket status was connected. Existing contract does not emit a notification for a standalone alert. No incident or notification was created. | PASS — behavior matches contract |
