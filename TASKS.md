@@ -1484,6 +1484,7 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [ ] Collector production vẫn paused vì SFTP của guest báo thiếu `alerts.json`; chưa chạy cursor `--apply` hoặc tạo event mới.
 - [x] Thêm guarded cursor rebaseline cho checkpoint `degraded/source_unavailable`, giữ nguyên alerts/quarantine; toàn bộ PostgreSQL M07 security regression 49/49 PASS trên `cyberlab_test`, Ruff/MyPy PASS.
 - [ ] Chạy live preflight mode `--rebaseline-after-source-unavailable` sau khi bind mount `ro` hoạt động và SFTP metadata thấy đúng file; chỉ `--apply` khi tất cả guard pass.
+- [x] Cập nhật kịch bản demo theo dữ liệu production hiện tại, phân biệt Alert 9081 với chain lịch sử và ghi rõ gate Wazuh/Simulation còn mở.
 
 ## 2027-01-02 — Dashboard Wazuh category breakdown
 

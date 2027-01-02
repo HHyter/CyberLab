@@ -5,6 +5,7 @@
 - **PASS — inventory live:** `Refresh providers` hoàn tất qua CyberLab UI; 5 VM, 1 running (`CyberLab-Wazuh`), 4 stopped; VMware và VirtualBox đều available; 5 asset links. Không đổi power state trong refresh.
 - **BLOCKED — Wazuh source/cursor:** Collector đã pause an toàn, Manager API 4.14.11 và Windows Agent active. Snapshot guest mới xác nhận source `alerts.json` 104.202 byte, nhưng bind target không mounted và SFTP target không có file. Checkpoint `degraded/source_unavailable`, offset/observed 72.459, gap false, không partial; không `--apply`, không bật Collector, không tạo event/policy.
 - **PASS — recovery implementation:** thêm rebaseline an toàn cho `degraded/source_unavailable`, có giữ số alert/quarantine, two-read EOF stability và advisory lock. Toàn bộ PostgreSQL M07 security regression 49/49 PASS trên `cyberlab_test`; Ruff/MyPy PASS; production chưa apply.
+- **PASS — demo handover:** cập nhật `docs/reports/m11-m14/DEMO-SCRIPT.md` theo Dashboard, Alert 9081/CSV/audit, inventory và giới hạn Wazuh/Simulation live hiện tại.
 - **Bước kế tiếp — live mount:** bật lại mount `ro` đã được owner duyệt, xác nhận target metadata rồi chạy mode `--rebaseline-after-source-unavailable` read-only.
 
 ## 2027-01-02 — Dashboard category breakdown và deep links

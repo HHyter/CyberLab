@@ -1,39 +1,44 @@
-# Demo script — CyberLab M11–M14 software review
+# Kịch bản demo CyberLab Manager M00–M14
 
-## Purpose and safety
+## Phạm vi và trạng thái dữ liệu
 
-Demonstrate the implemented local software and distinguish it from live Wazuh evidence. The local UI uses the owner's `cyberlab` database. Do not create a notification, alert, incident, simulation session, VM job, asset, policy or report export during this walkthrough; several of those actions write application or audit data. Do not start or stop a real VM.
+Runbook này tách rõ bằng chứng live hiện có với các bước chưa thể demo end-to-end. Không tạo alert giả, không chép fixture vào production, không chạy attack tool và không đổi network/VM state trong walkthrough mặc định.
 
-## Before the demo
+Snapshot production browser gần nhất (2027-01-02 04:49 UTC): PostgreSQL `cyberlab/public`, revision `20261221_03`; Dashboard 9.083 `security_event`, 4 `system_status`, 0 `unclassified`. Alert 9081 là Wazuh rule 554, level 5, FIM “File added to the system.” CSV lọc có 42 dòng, chứa alert 9081 và audit `report.export` thành công. Alert 9081 chưa có incident/notification liên kết.
 
-1. Confirm PostgreSQL 18 is running on loopback and `cyberlab` is at Alembic revision `20261219_02`.
-2. Start the local app with `powershell -ExecutionPolicy Bypass -File .\scripts\start.ps1` if it is stopped.
-3. Open `http://127.0.0.1:5173`. Sign in locally; never place credentials in slides, screenshots, logs or chat.
-4. Keep `http://127.0.0.1:8000/docs` and `http://127.0.0.1:8000/api/v1/health` available for API/readiness reference.
+Inventory provider refresh khi đó thấy 5 VM, một đang chạy (`CyberLab-Wazuh`), bốn stopped; cả VMware và VirtualBox đều available và có 5 asset links. Refresh không gửi lifecycle command.
 
-## Walkthrough
+## Mở ứng dụng
 
-1. **Dashboard:** explain that values come from the PostgreSQL-backed API. Empty security counts mean no live alerts were ingested; Unknown/stale values stay Unknown.
-2. **Security pages:** show Agents, Alerts, Incidents, Policies and Audit navigation. The alert detail view uses the safe allowlisted endpoint; incident history shows actor and UTC time, and linked alerts navigate to the exact alert filter. Audit supports actor/action/result/time filters. Explain role checks are enforced by the server. Current production security-event tables remain empty; do not imply Wazuh is connected.
-3. **Notifications:** show the center/preferences only if an existing account has rows. The application currently has no production notification rows. Describe the bounded authenticated WebSocket and REST reconciliation, and state that the measured 10-event latency is an isolated fixture result, not a Wazuh SLA.
-4. **Simulations:** show the fixed “Manual evidence review” catalog entry. A simulation session is only an operator-recorded metadata workflow; it does not execute commands, attack a guest or change VM state. Do not create a session in `cyberlab` during this demo.
-5. **Reports:** explain allowed CSV types, server-side role checks, formula escaping and 5,000-row cap. Do not trigger an export in the live DB because successful exports append an audit row.
-6. **Virtual machines:** show read-only inventory and observed state. Do not click Start/Stop/Resume/Suspend. No VMware or VirtualBox VM was running at the latest read-only host check.
-7. **API and quality evidence:** show health and route availability. Cite the backend/frontend commands and results in `TEST-RESULTS.md`; all fixture workflows run against `cyberlab_test` disposable schemas.
-8. **Limitations:** Wazuh service/source, guest OS/network verification, genuine alert-to-toast, browser accessibility and owner end-to-end acceptance remain pending. No M07–M10 or M11–M14 owner acceptance is inferred.
+- UI: `http://127.0.0.1:5173`
+- Health API: `http://127.0.0.1:8000/api/v1/health`
+- Swagger: `http://127.0.0.1:8000/docs`
+- Đăng nhập bằng tài khoản Admin hiện có; không ghi mật khẩu vào screenshot, log hoặc tài liệu.
+- Database production đã ở revision `20261221_03`; demo này không chạy migration.
 
-No authenticated browser screenshot was captured in the current session because the approved window-control operation failed before viewing the page. Do not insert simulated or reconstructed screenshots; capture sanitized screenshots only during owner-operated browser review.
+## Walkthrough live an toàn
 
-## Optional isolated fixture demonstration
+1. **Dashboard:** mở Dashboard và xem category breakdown. Snapshot gần nhất: 9.083 security events, 4 system-status events, 0 unclassified. Trạng thái Wazuh source đang degraded vì Collector bị pause trong lúc giữ cursor an toàn.
+2. **VM inventory:** mở Virtual machines, bấm `Refresh providers` nếu cần cập nhật observation. Kỳ vọng VMware/VirtualBox trả inventory và trạng thái; refresh chỉ đọc/truy vấn provider, không đổi power state. Snapshot gần nhất là 5 VM, một running và bốn stopped.
+3. **Agent và Alert:** mở Agents, chọn Windows Agent đang active, sau đó Alerts và mở alert 9081. Xác nhận rule 554, medium/level 5, category `security_event` và description “File added to the system.” Không suy luận alert này đã tạo incident.
+4. **CSV/Audit:** trên Reports chọn Security alerts, lọc category `security_event` và severity `medium`, rồi tải CSV. Thao tác export tạo audit row `report.export`; lần kiểm tra live gần nhất tải 42 dòng, trong đó có alert 9081.
+5. **Audit:** mở Audit logs và lọc `report.export`; lần gần nhất PostgreSQL ghi success với `row_count=42`.
+6. **Notifications:** có thể xem notification center hiện tại. Badge unread không tự chứng minh một notification thuộc alert 9081; kiểm tra quan hệ alert/incident cụ thể trước khi khẳng định.
+7. **Incidents:** alert 9081 hiện chưa liên kết incident/notification. Không bật policy global theo rule level trong demo mặc định; policy như vậy có thể ảnh hưởng nhiều alert mới.
+8. **Simulation:** giới thiệu luồng metadata thủ công, evidence suggestions và xác nhận liên kết. Workflow này không chạy lệnh hoặc tấn công VM. Chưa có live scenario được xác minh xuyên qua Kali và target vì lab network giữa hai hypervisor chưa chứng minh dùng chung một segment cô lập.
 
-For an engineering review, run from `backend`:
+## Gate còn mở trước demo detection-to-incident hoàn chỉnh
 
-```powershell
-.\.venv\Scripts\python.exe -m pytest tests\test_m07_security_postgres.py::test_notification_fixture_commit_to_websocket_latency_sample -s -q
-```
+- Manager source có `alerts.json`, nhưng snapshot guest mới nhất cho thấy bind mount SFTP chưa hoạt động; SFTP target không thấy file. Production cursor ở `degraded/source_unavailable`, không gap và không partial record.
+- Collector đang paused. Cursor recovery mode mới đã có regression PASS; live read-only preflight chưa đạt vì target file chưa hiện. Chỉ sau khi owner bật lại mount `ro`, xác nhận SFTP metadata và preflight báo READY mới cân nhắc `--apply` trong phạm vi đã duyệt.
+- Sau đó mới tạo đúng một FIM marker lành tính và kiểm tra event thật qua Dashboard, Notification, Incident, Audit và CSV. Alert 9081 là evidence thật đã tồn tại, nhưng chưa có incident/notification chain.
+- Real VM lifecycle cần chọn đúng VM an toàn và xác nhận hành động trước khi power state thay đổi. Không dùng VM vulnerable cho thử nghiệm tự động.
 
-This creates and removes a random test schema under `cyberlab_test`. The printed timing explicitly says `source=fixture; not-live-Wazuh`. Never run the fixture against `DATABASE_URL` or copy its rows into `cyberlab`.
+## Regression đã chạy
 
-## Closeout
+- Từ thư mục `backend`: `.\.venv\Scripts\python.exe -m pytest -q tests\test_m07_security_postgres.py`: 49 passed trên `cyberlab_test`; một cảnh báo deprecation Starlette/httpx. Test không chạy trên `cyberlab`.
+- Ruff check, cursor-file format check và targeted MyPy đều PASS. Đây là regression evidence, không thay thế live acceptance.
 
-Stop only the tracked local CyberLab services with `powershell -ExecutionPolicy Bypass -File .\scripts\stop.ps1` when they are no longer needed. Record owner feedback separately; do not mark a milestone accepted based on this demo script.
+## Kết thúc
+
+Không dừng process của owner. Chỉ dùng `scripts\stop.ps1` khi chủ động kết thúc các service CyberLab do dự án quản lý và đã kiểm tra PID ownership. M07–M14 vẫn **NOT READY** cho nghiệm thu cuối; M03–M06 đã accepted; không mở M15.

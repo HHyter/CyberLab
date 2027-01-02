@@ -6,6 +6,7 @@
 
 - Thêm `--rebaseline-after-source-unavailable` cho đúng checkpoint `degraded/source_unavailable`, không gap và không partial line. Preflight yêu cầu database production đúng target, lock Collector, hai metadata EOF ổn định; apply kiểm tra lại checkpoint và số lượng alert/quarantine trước khi chỉ cập nhật cursor.
 - Toàn bộ `test_m07_security_postgres.py`: 49/49 PASS trên `cyberlab_test`; Ruff và targeted MyPy PASS. Xác minh alert/quarantine được giữ nguyên và unsupported/partial state hoặc count lệch bị từ chối. Chưa chạy live preflight hoặc apply vì bind mount hiện không gắn và SFTP target chưa thấy file.
+- Làm mới `DEMO-SCRIPT.md` với dữ liệu production/browser gần nhất và các gate còn mở; không tuyên bố Alert 9081 đã có incident/notification chain.
 
 ## 2027-01-02 — tách category trên Dashboard và điều hướng sang Alerts
 
