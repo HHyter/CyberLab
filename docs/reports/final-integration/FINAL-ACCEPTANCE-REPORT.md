@@ -980,3 +980,11 @@ ssh.exe -i $key -o IdentitiesOnly=yes -o "UserKnownHostsFile=$knownHosts" -o Hos
 ```
 
 - After that output, verify the SFTP file and rerun read-only cursor preflight. Apply only if every previously approved cursor guard passes; then restore the Collector and perform the single benign FIM event chain. M07–M14 remains **NOT READY**; M15 is not started.
+
+## Final software regression — 2027-01-02 05:26 UTC
+
+- Backend full suite from `backend`: `.venv\Scripts\python.exe -B -m pytest -q --tb=short` — **PASS**, 212 passed, 0 failed, 13 subtests passed in 78.96 seconds. One existing Starlette/httpx TestClient deprecation warning remains. The PostgreSQL integration tests require `TEST_DATABASE_URL` and `TEST_MIGRATION_DATABASE_URL` to identify `cyberlab_test` and distinct roles; production `cyberlab` is rejected by the test guards.
+- Backend quality: `.venv\Scripts\ruff.exe check app tests` — **PASS**; `.venv\Scripts\mypy.exe app` — **PASS**, 96 source files.
+- Frontend from repository root: `npm.cmd test --prefix frontend` — **PASS**, 70/70; `npm.cmd run lint --prefix frontend` — **PASS**; `npm.cmd run typecheck --prefix frontend` — **PASS**; `npm.cmd run build --prefix frontend` — **PASS**, Vite 6.4.6 transformed 1,622 modules.
+- The run produced no tracked-file changes; generated frontend build/dependency and test caches remain Git-ignored.
+- **Live result unchanged:** owner output confirms the Manager source file exists but the SFTP bind target is currently unmounted. A non-interactive start attempt stopped at `sudo: a password is required`; no guest state changed. Cursor preflight/apply and downstream live verification remain pending the owner-run approved mount activation. M07–M14 is still **NOT READY**; M03–M06 remain accepted; M15 has not started.

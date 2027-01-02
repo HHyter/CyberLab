@@ -1194,3 +1194,9 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 - Bật lại Collector có DB target guard. Health `ok`; cursor healthy/no-gap ở EOF. Production alert count đạt 9.087 sau khi nhập dữ liệu thật mới.
 - Marker lành tính duy nhất tạo alert FIM thật `9081` từ Windows Agent `001`, rule `554`, level 5. Policy level-5 tự động tạo incident đã được owner phê duyệt trước nhưng chưa bật vì production browser chưa có session Admin; do vậy chưa có incident/notification mới cho `9081`. Dashboard/CSV production click-through chưa xác minh; evidence cũ của alert `8521` vẫn riêng.
 - Không migrate DB, không xóa/sửa `alerts.json`, không thay Wazuh/network/VM, không tạo fixture. M07–M14 vẫn chờ nghiệm thu; M15 chưa mở.
+
+## 2027-01-02 05:26 UTC — final regression evidence
+
+- Backend full PostgreSQL suite: 212 passed and 13 subtests passed; Ruff and MyPy (96 source files) passed.
+- Frontend: 70/70 tests, ESLint, whole-project TypeScript check and production build (1,622 modules) passed.
+- No source/runtime changes were made by the regression. Wazuh source visibility remains blocked because the approved SFTP bind mount needs interactive Ubuntu sudo; no cursor or production event mutation was attempted.

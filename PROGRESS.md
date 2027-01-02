@@ -1611,3 +1611,11 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - [x] Manager `4.14.11` và Agent Windows `001` active. Tạo đúng một marker lành tính trong FIM directory đã duyệt; alert thật `9081` (Agent `cyberlab-windows-host`, rule `554`, level 5) khớp filename trong source JSON. Cursor tiếp tục healthy/no-gap và đạt EOF; tổng hiện tại 9.087.
 - [ ] **NOT RUN — downstream mới:** policy tạm `min_rule_level=5`, `enabled=true`, `auto_incident=true` đã được owner phê duyệt trước, nhưng chưa kích hoạt vì production browser chưa có session Admin. Khi bật, policy áp dụng mọi alert mới level 5+ trong thời gian ngắn của một event window; sau đó phải disable ngay. Alert `9081` chưa có Incident/Notification tự động. Owner cần đăng nhập Admin để hoàn tất Dashboard/CSV và chuỗi incident/audit; evidence cũ cho alert `8521` vẫn là luồng riêng.
 - [ ] Kali→Ubuntu target, live Simulation correlation và owner acceptance M07–M14 còn mở. M03–M06 vẫn ACCEPTED; M15 chưa bắt đầu.
+
+## 2027-01-02 05:26 UTC — final software regression
+
+- **PASS — backend full suite:** `backend\.venv\Scripts\python.exe -B -m pytest -q --tb=short` — 212 passed, 0 failed, 13 subtests passed; one existing Starlette/httpx deprecation warning. Integration-test source guards require both test URLs to target `cyberlab_test` with separate runtime/migration roles.
+- **PASS — backend quality:** Ruff `check app tests`; MyPy `app` (96 source files).
+- **PASS — frontend:** Node test runner 70/70, ESLint, `tsc --noEmit`, and Vite production build (1,622 modules).
+- **Unchanged live blocker:** the latest owner output shows Manager `alerts.json` present but the SFTP target unmounted. A non-interactive attempt to start the already-approved read-only mount returned `sudo: a password is required` before any state change. Cursor preflight/apply, Collector restart, policy, and production data remain untouched in this continuation.
+- M07–M14 remains NOT READY pending restored SFTP visibility, downstream live event chain, Kali-to-target isolation/correlation, and owner acceptance. M03–M06 remain ACCEPTED; M15 remains unopened.
