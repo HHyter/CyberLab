@@ -284,7 +284,7 @@ function PageContent({ page, routePath, user, permissions, navigate, locationSea
     case 'jobs': return <JobsPage permissions={permissions} navigate={navigate} />;
     case 'resources': return <ResourcesPage navigate={navigate} />;
     case 'security-agents': return <SecurityAgentsPage canManage={permissions.includes('agents:manage')} />;
-    case 'alerts': return <AlertsPage canTriage={permissions.includes('alerts:triage')} canReadAudit={permissions.includes('audit:read')} />;
+    case 'alerts': return <AlertsPage canTriage={permissions.includes('alerts:triage')} canReadAudit={permissions.includes('audit:read')} canManageIncidents={permissions.includes('incidents:manage')} />;
     case 'incidents': return <IncidentsPage canManage={permissions.includes('incidents:manage')} canReadAudit={permissions.includes('audit:read')} locationSearch={locationSearch} />;
     case 'policies': return <PoliciesPage />;
     case 'simulations': return <SimulationsPage canManage={permissions.includes('simulations:manage')} />;

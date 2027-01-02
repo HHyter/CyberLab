@@ -1571,3 +1571,8 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - Đã triển khai lọc audit chính xác theo `entity_type` và `entity_id` xuyên API/repository/UI; Audit Logs nhận deep link từ Alert/Incident và link ngược về Alert/Incident với ID hợp lệ. Link từ chi tiết Alert/Incident chỉ hiển thị khi permission `audit:read` có mặt.
 - Không đổi schema, migration hoặc dữ liệu thật. PostgreSQL integration test trên `cyberlab_test` 1/1, frontend security tests 20/20, ESLint/typecheck/Ruff PASS.
 - Runtime project được start có kiểm soát trên loopback; OpenAPI và source UI runtime xác nhận code mới đã được nạp. Authenticated browser click-through còn NOT RUN vì chưa có phiên đăng nhập được xác minh.
+## 2027-01-02 02:48 UTC — nối Alert → Incident → Audit
+
+- Từ Alert detail, user có quyền `incidents:manage` mở form tạo incident có sẵn Alert ID. Form gọi API create thật; backend lưu liên kết trong cùng transaction và audit `security.incident.create`. Người không có quyền không thấy action; API tiếp tục enforce RBAC.
+- Verification: PostgreSQL test cô lập 1/1 trên `cyberlab_test`, xác minh `alert_ids` và audit; frontend 67/67; ESLint, strict typecheck, Vite build PASS (1,622 modules). Không sửa database thật hoặc chạy migration.
+- Browser UAT authenticated cho link mới **NOT RUN** trong lượt này. Cross-hypervisor target path còn **BLOCKED**; không đổi mạng/VM và không đánh dấu M07–M14 accepted.

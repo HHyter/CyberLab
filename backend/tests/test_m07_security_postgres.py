@@ -1847,6 +1847,29 @@ def test_agent_asset_and_incident_api_workflow_has_rbac_audit_and_validation(m07
         session.flush()
         alert_id = alert.id
 
+    incident_from_alert = m07_environment.client.post(
+        "/api/v1/incidents",
+        headers=admin_headers,
+        json={"title": f"Incident created from alert {suffix}", "priority": "high", "alert_id": alert_id},
+    )
+    assert incident_from_alert.status_code == 201, incident_from_alert.text
+    incident_from_alert_id = incident_from_alert.json()["id"]
+    incident_from_alert_detail = m07_environment.client.get(
+        f"/api/v1/incidents/{incident_from_alert_id}", headers=admin_headers
+    )
+    assert incident_from_alert_detail.status_code == 200, incident_from_alert_detail.text
+    assert incident_from_alert_detail.json()["alert_ids"] == [alert_id]
+    with m07_environment.factory() as session:
+        creation_audit = session.scalar(
+            select(AuditLog).where(
+                AuditLog.action == "security.incident.create",
+                AuditLog.entity_type == "incident",
+                AuditLog.entity_id == str(incident_from_alert_id),
+                AuditLog.result == "success",
+            )
+        )
+        assert creation_audit is not None
+
     unlinked = m07_environment.client.patch(
         f"/api/v1/security/agents/{agent_id}/asset",
         headers=admin_headers,

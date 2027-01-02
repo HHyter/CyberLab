@@ -25,7 +25,7 @@ Base path là `/api/v1`; dùng JSON và UTC ISO8601. Public `GET /health` chỉ 
 | /security/alerts,/security/alerts/{id} | GET | read |
 | /security/alerts/{id} | PATCH | analyst triage only |
   | /incidents | GET | Optional exact filter `incident_id` (positive signed 32-bit integer); `incidents:manage` receives the full incident page; `security:summary:read` receives only id, title, priority, status and timestamps |
-| /incidents | POST | `incidents:manage` |
+| /incidents | POST | `incidents:manage`; `{title,description?,priority?,alert_id?}` creates an incident and may link one existing alert atomically. `alert_id` must be a positive ID; unknown alerts return 404. |
 | /incidents/{id} | GET PATCH | `incidents:manage`; GET returns full detail, PATCH updates allowlisted metadata |
 | /incidents/{id}/alerts,/comments,/transition | POST | analyst |
 | /incidents/{id}/history | GET | read |

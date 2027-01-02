@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../services/api.js';
 import { errorMessage, isAbortError } from '../../utils/errors.js';
-import { parseIncidentId } from './incidentFilters.js';
+import { parseAlertId, parseIncidentId } from './incidentFilters.js';
 
 /** @typedef {{id:number,title:string,description:string|null,priority:string,status:string,assignee_id:number|null,assignee_name:string|null,creator_id:number|null,auto_alert_id:number|null,trigger_policy_id:number|null,resolution:string|null,resolved_at:string|null,closed_at:string|null,version:number,created_at:string,updated_at:string}} IncidentRecord */
 /** @typedef {{items:IncidentRecord[],total:number,page:number,page_size:number}} IncidentPage */
@@ -20,6 +20,7 @@ function displayUtcTime(value) {
 
 function IncidentsPage({ canManage = false, canReadAudit = false, locationSearch = window.location.search }) {
   const incidentFilter = parseIncidentId(new URLSearchParams(locationSearch).get('incident_id'));
+  const alertFilter = parseAlertId(new URLSearchParams(locationSearch).get('alert_id'));
   const incidentFilterId = incidentFilter.kind === 'valid' ? incidentFilter.id : null;
   const [incidents, setIncidents] = useState(/** @type {IncidentRow[]} */ ([]));
   const [assignees, setAssignees] = useState(/** @type {Assignee[]} */ ([]));
@@ -27,6 +28,7 @@ function IncidentsPage({ canManage = false, canReadAudit = false, locationSearch
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [priority, setPriority] = useState('unknown');
+  const [createAlertId, setCreateAlertId] = useState(alertFilter.kind === 'valid' ? String(alertFilter.id) : '');
   const [editTitle, setEditTitle] = useState('');
   const [editDescription, setEditDescription] = useState('');
   const [editPriority, setEditPriority] = useState('unknown');
@@ -131,15 +133,27 @@ function IncidentsPage({ canManage = false, canReadAudit = false, locationSearch
   async function create(event) {
     event.preventDefault();
     if (!title.trim()) return;
+    const normalizedAlertId = createAlertId.trim();
+    const parsedAlertId = parseAlertId(normalizedAlertId);
+    if (normalizedAlertId && parsedAlertId.kind !== 'valid') {
+      setError('Alert ID phải là số nguyên dương hợp lệ.');
+      return;
+    }
     setBusy('create');
     setError('');
     try {
       const created = /** @type {IncidentRecord} */ (await api('/api/v1/incidents', {
         method: 'POST',
-        body: JSON.stringify({ title: title.trim(), description: description.trim() || null, priority }),
+        body: JSON.stringify({
+          title: title.trim(),
+          description: description.trim() || null,
+          priority,
+          ...(parsedAlertId.kind === 'valid' ? { alert_id: parsedAlertId.id } : {}),
+        }),
       }));
       setTitle('');
       setDescription('');
+      setCreateAlertId('');
       await load();
       await selectIncident(created.id);
     } catch (cause) {
@@ -244,6 +258,7 @@ function IncidentsPage({ canManage = false, canReadAudit = false, locationSearch
       <form className="slice-form" onSubmit={(event) => void create(event)}>
         <label>Tiêu đề<input required maxLength={255} value={title} onChange={(event) => setTitle(event.target.value)} /></label>
         <label>Ưu tiên<select value={priority} onChange={(event) => setPriority(event.target.value)}><option value="unknown">Unknown</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="critical">Critical</option></select></label>
+        <label>Alert ID liên quan (không bắt buộc)<input inputMode="numeric" maxLength={10} value={createAlertId} onChange={(event) => setCreateAlertId(event.target.value)} /></label>
         <label>Mô tả<textarea maxLength={8000} value={description} onChange={(event) => setDescription(event.target.value)} rows={3} /></label>
         <button className="slice-primary" disabled={busy === 'create'}>{busy === 'create' ? 'Đang tạo…' : 'Tạo incident'}</button>
       </form>

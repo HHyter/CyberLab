@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { isValidAgentId, isValidPositiveId } from '../alerts/alertFilters.js';
 import { auditEntityDestination, parseAuditEntityFilter } from '../audit/auditFilters.js';
-import { parseIncidentId } from './incidentFilters.js';
+import { parseAlertId, parseIncidentId } from './incidentFilters.js';
 
 const pages = [
   ['Security agents', new URL('./SecurityAgentsPage.jsx', import.meta.url), 'agent từ PostgreSQL'],
@@ -129,6 +129,24 @@ test('incident notification filter accepts only positive bounded 32-bit IDs', ()
   for (const value of ['', '0', '-1', '1.5', 'abc', '2147483648', '01']) {
     assert.deepEqual(parseIncidentId(value), { kind: 'invalid' });
   }
+});
+
+test('alert-linked incident creation accepts only a bounded positive alert ID and uses the create API contract', async () => {
+  assert.deepEqual(parseAlertId(null), { kind: 'none' });
+  assert.deepEqual(parseAlertId('42'), { kind: 'valid', id: 42 });
+  for (const value of ['', '0', '-1', '1.5', 'x', '2147483648']) {
+    if (value === '') continue;
+    assert.deepEqual(parseAlertId(value), { kind: 'invalid' });
+  }
+  const alerts = await readFile(new URL('../alerts/AlertsPage.jsx', import.meta.url), 'utf8');
+  const incidents = await readFile(new URL('./IncidentsPage.jsx', import.meta.url), 'utf8');
+  const app = await readFile(new URL('../../App.jsx', import.meta.url), 'utf8');
+  assert.match(alerts, /canManageIncidents && selectedAlert/);
+  assert.match(alerts, /href=\{`\/incidents\?alert_id=\$\{selectedAlert\.id\}`\}/);
+  assert.match(app, /canManageIncidents=\{permissions\.includes\('incidents:manage'\)\}/);
+  assert.match(incidents, /parseAlertId\(new URLSearchParams\(locationSearch\)\.get\('alert_id'\)\)/);
+  assert.match(incidents, /alert_id: parsedAlertId\.id/);
+  assert.match(incidents, /Alert ID liên quan \(không bắt buộc\)/);
 });
 
 test('alerts preserve source freshness, provenance and ingest timestamps', async () => {

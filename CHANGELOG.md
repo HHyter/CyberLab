@@ -1154,3 +1154,7 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 
 - Audit API hỗ trợ exact entity ID; UI lọc entity bảo mật từ URL, liên kết audit rows trở lại Alert/Incident và cho phép mở lịch sử audit từ hai trang khi user có permission.
 - Kiểm thử PostgreSQL cô lập và frontend mục tiêu PASS; runtime loopback đã đồng bộ. Không cần migration.
+## 2027-01-02 — tạo incident trực tiếp từ alert
+
+- Alert detail cho phép user có `incidents:manage` mở form incident đã điền Alert ID; API create lưu alert association và audit trong cùng giao dịch. Form kiểm tra ID trước khi gửi.
+- Regression: PostgreSQL cô lập 1/1, frontend 67/67, lint/typecheck/build PASS. Không migration hoặc ghi production DB; authenticated browser UAT còn NOT RUN.
