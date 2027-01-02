@@ -1566,3 +1566,8 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - **Regression tái sử dụng:** full regression cuối 2026-12-27: backend 196 passed + 13 subtests, frontend 64/64, M04 46/46, strict typecheck, lint, production build, Ruff và MyPy PASS. Không chạy lại vì lượt này chỉ đồng bộ bằng chứng; không có code thay đổi.
 - **Trạng thái:** M03–M06 ACCEPTED; M07–M14 chưa được nghiệm thu; M15 chưa mở.
 - **Notification contract:** incident notifications chỉ gửi bền vững tới Admin/Analyst active theo role triage; Viewer/Operator không nằm trong fan-out. Test recipient PostgreSQL hiện có đã xác nhận policy. Browser receipt của live WebSocket event vẫn chưa được khẳng định.
+## 2026-12-28 — hoàn thiện điều hướng Alert–Incident–Audit
+
+- Đã triển khai lọc audit chính xác theo `entity_type` và `entity_id` xuyên API/repository/UI; Audit Logs nhận deep link từ Alert/Incident và link ngược về Alert/Incident với ID hợp lệ. Link từ chi tiết Alert/Incident chỉ hiển thị khi permission `audit:read` có mặt.
+- Không đổi schema, migration hoặc dữ liệu thật. PostgreSQL integration test trên `cyberlab_test` 1/1, frontend security tests 20/20, ESLint/typecheck/Ruff PASS.
+- Runtime project được start có kiểm soát trên loopback; OpenAPI và source UI runtime xác nhận code mới đã được nạp. Authenticated browser click-through còn NOT RUN vì chưa có phiên đăng nhập được xác minh.

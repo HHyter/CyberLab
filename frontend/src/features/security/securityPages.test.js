@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { isValidAgentId, isValidPositiveId } from '../alerts/alertFilters.js';
+import { auditEntityDestination, parseAuditEntityFilter } from '../audit/auditFilters.js';
 import { parseIncidentId } from './incidentFilters.js';
 
 const pages = [
@@ -32,7 +33,7 @@ test('viewer incident page uses summary-only API access and hides analyst workfl
   const page = await readFile(new URL('./IncidentsPage.jsx', import.meta.url), 'utf8');
   const app = await readFile(new URL('../../App.jsx', import.meta.url), 'utf8');
   assert.match(app, /id: 'incidents',[^\n]*permission: 'security:summary:read'/);
-  assert.match(app, /<IncidentsPage canManage=\{permissions\.includes\('incidents:manage'\)\} locationSearch=\{locationSearch\} \/>/);
+  assert.match(app, /<IncidentsPage canManage=\{permissions\.includes\('incidents:manage'\)\} canReadAudit=\{permissions\.includes\('audit:read'\)\} locationSearch=\{locationSearch\} \/>/);
   assert.match(page, /const \[pageData, assigneeData\] = canManage/);
   assert.match(page, /\{canManage && <section className="slice-panel">/);
   assert.match(page, /\{canManage && <section className="slice-panel"><div className="slice-panel-heading"><div><h2>Chi tiết/);
@@ -137,9 +138,9 @@ test('alerts preserve source freshness, provenance and ingest timestamps', async
   assert.match(source, /alert\.ingested_at/);
 });
 
-test('audit page sends actor, action, result and UTC time filters to the API', async () => {
+test('audit page sends entity ID with its other exact filters and supports security entity types', async () => {
   const source = await readFile(new URL('../audit/AuditLogsPage.jsx', import.meta.url), 'utf8');
-  for (const parameter of ['actor_id', 'action', 'entity_type', 'result', 'from', 'to']) {
+  for (const parameter of ['actor_id', 'action', 'entity_type', 'entity_id', 'result', 'from', 'to']) {
     assert.ok(source.includes(`query.set('${parameter}'`), `missing ${parameter} audit filter mapping`);
   }
   assert.match(source, /Actor user ID/);
@@ -147,8 +148,19 @@ test('audit page sends actor, action, result and UTC time filters to the API', a
   assert.match(source, /toISOString\(\)/);
   assert.match(source, /fromDate > toDate/);
   assert.match(source, /2147483647/);
-  for (const entity of ['network', 'network_interface', 'ip_address']) assert.ok(source.includes(`'${entity}'`));
+  for (const entity of ['network', 'network_interface', 'ip_address', 'security_alert', 'incident', 'notification']) assert.ok(source.includes(`'${entity}'`));
   for (const action of ['networks.create', 'interfaces.create', 'ip_addresses.create']) assert.ok(source.includes(`'${action}'`));
+});
+
+test('audit filters load from deep links and only navigate to bounded security entity IDs', () => {
+  assert.deepEqual(parseAuditEntityFilter('?entity_type=security_alert&entity_id=42'), { entityType: 'security_alert', entityId: '42' });
+  assert.deepEqual(parseAuditEntityFilter(`?entity_type=${'x'.repeat(81)}&entity_id=${'y'.repeat(129)}`), { entityType: '', entityId: '' });
+  assert.equal(auditEntityDestination('security_alert', '42'), '/alerts?alert_id=42');
+  assert.equal(auditEntityDestination('incident', '73'), '/incidents?incident_id=73');
+  for (const value of [null, '', '0', '-1', '1.5', '2/../users', '2147483648']) {
+    assert.equal(auditEntityDestination('incident', value), null);
+  }
+  assert.equal(auditEntityDestination('user', '42'), null);
 });
 
 test('alert detail drawer uses an authorized safe API response and accessible dialog', async () => {
@@ -160,6 +172,8 @@ test('alert detail drawer uses an authorized safe API response and accessible di
   assert.match(source, /role="status">Loading alert details/);
   assert.match(source, /raw source payload is not exposed/);
   assert.doesNotMatch(source, /raw_json|raw_sha256/);
+  assert.match(source, /canReadAudit && selectedAlert/);
+  assert.match(source, /entity_type=security_alert&entity_id=\$\{selectedAlert\.id\}/);
 });
 
 test('incident timeline names the actor and linked alerts navigate to an exact alert filter', async () => {
@@ -169,6 +183,7 @@ test('incident timeline names the actor and linked alerts navigate to an exact a
   assert.match(source, /timeZone: 'UTC', timeZoneName: 'short'/);
   assert.match(source, /displayUtcTime\(entry\.created_at\)/);
   assert.match(source, /href=\{`\/alerts\?alert_id=\$\{id\}`\}/);
+  assert.match(source, /canReadAudit && <p><a className="slice-link" href=\{`\/audit\?entity_type=incident&entity_id=\$\{detail\.id\}`\}/);
   assert.match(alerts, /query\.set\('alert_id', filters\.alertId\)/);
   assert.match(alerts, /new URLSearchParams\(window\.location\.search\)/);
 });

@@ -116,6 +116,7 @@ def audit_logs(
     actor_id: int | None = None,
     action: str | None = None,
     entity_type: str | None = None,
+    entity_id: str | None = None,
     result: str | None = None,
     from_at: datetime | None = None,
     to_at: datetime | None = None,
@@ -129,6 +130,8 @@ def audit_logs(
         filters.append(AuditLog.action == action)
     if entity_type:
         filters.append(AuditLog.entity_type == entity_type)
+    if entity_id:
+        filters.append(AuditLog.entity_id == entity_id)
     if result:
         filters.append(AuditLog.result == result)
     if from_at is not None:

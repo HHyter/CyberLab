@@ -310,6 +310,15 @@ def test_auth_user_crud_roles_rbac_csrf_and_audit(postgres_client):
     assert filtered.status_code == 200
     assert any(item["id"] == sample["id"] for item in filtered.json()["items"])
     assert all(item["actor_id"] == admin_id for item in filtered.json()["items"])
+    entity_sample = next(entry for entry in logged if entry["action"] == "users.create" and entry["entity_id"])
+    entity_filtered = client.get(
+        "/api/v1/audit-logs",
+        params={"entity_type": entity_sample["entity_type"], "entity_id": entity_sample["entity_id"], "page_size": 100},
+    )
+    assert entity_filtered.status_code == 200
+    assert any(item["id"] == entity_sample["id"] for item in entity_filtered.json()["items"])
+    assert all(item["entity_id"] == entity_sample["entity_id"] for item in entity_filtered.json()["items"])
+    assert client.get("/api/v1/audit-logs", params={"entity_id": "x" * 129}).status_code == 422
     assert client.get("/api/v1/audit-logs?actor_id=0").status_code == 422
     naive_time = sample_time.replace(tzinfo=None).isoformat()
     assert client.get("/api/v1/audit-logs", params={"from": naive_time}).json()["code"] == "invalid_time_filter"

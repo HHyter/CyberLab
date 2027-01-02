@@ -18,7 +18,7 @@ function displayUtcTime(value) {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString(undefined, { timeZone: 'UTC', timeZoneName: 'short' });
 }
 
-function IncidentsPage({ canManage = false, locationSearch = window.location.search }) {
+function IncidentsPage({ canManage = false, canReadAudit = false, locationSearch = window.location.search }) {
   const incidentFilter = parseIncidentId(new URLSearchParams(locationSearch).get('incident_id'));
   const incidentFilterId = incidentFilter.kind === 'valid' ? incidentFilter.id : null;
   const [incidents, setIncidents] = useState(/** @type {IncidentRow[]} */ ([]));
@@ -261,6 +261,7 @@ function IncidentsPage({ canManage = false, locationSearch = window.location.sea
             <button className="slice-button" disabled={Boolean(busy) || !editTitle.trim()}>{busy === 'metadata' ? 'Đang lưu…' : 'Lưu chi tiết'}</button>
           </form>
           <dl className="slice-definition"><div><dt>Trạng thái</dt><dd>{detail.status}</dd></div><div><dt>Người giao</dt><dd>{detail.assignee_name || 'Chưa giao'}</dd></div><div><dt>Alert liên kết</dt><dd>{detail.alert_ids.length ? detail.alert_ids.map((id) => <a key={id} href={`/alerts?alert_id=${id}`}>Alert #{id}</a>) : 'Không có'}</dd></div><div><dt>Mô tả</dt><dd>{detail.description || 'Không có mô tả'}</dd></div></dl>
+          {canReadAudit && <p><a className="slice-link" href={`/audit?entity_type=incident&entity_id=${detail.id}`}>View related audit events</a></p>}
           <label className="slice-inline-field">Giao cho<select value={detail.assignee_id ?? ''} disabled={busy === 'assignment'} onChange={(event) => void assign(event)}><option value="">Chưa giao</option>{assignees.map((person) => <option key={person.id} value={person.id}>{person.display_name} ({person.role})</option>)}</select></label>
           {detail.status === 'open' && <button className="slice-button" disabled={Boolean(busy)} onClick={() => void transition(detail, 'investigating')}>Bắt đầu điều tra</button>}
           {detail.status === 'investigating' && <><label className="slice-inline-field">Kết quả xử lý<textarea maxLength={2000} value={resolution} onChange={(event) => setResolution(event.target.value)} rows={2} /></label><button className="slice-button" disabled={Boolean(busy)} onClick={() => void transition(detail, 'resolved')}>Resolve</button></>}

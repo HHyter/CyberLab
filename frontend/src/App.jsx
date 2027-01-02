@@ -268,7 +268,7 @@ function PageContent({ page, routePath, user, permissions, navigate, locationSea
     case 'users': return <UsersPage currentUser={user} />;
     case 'roles': return <RolesPage canManage={permissions.includes('roles:manage')} />;
     case 'profile': return <ProfilePage user={user} permissions={permissions} onPasswordChanged={onPasswordChanged} />;
-    case 'audit': return <AuditLogsPage />;
+    case 'audit': return <AuditLogsPage locationSearch={locationSearch} />;
     case 'vms': {
       const vmDetail = routePath.match(/^\/vms\/([1-9]\d*)$/);
       return vmDetail
@@ -284,8 +284,8 @@ function PageContent({ page, routePath, user, permissions, navigate, locationSea
     case 'jobs': return <JobsPage permissions={permissions} navigate={navigate} />;
     case 'resources': return <ResourcesPage navigate={navigate} />;
     case 'security-agents': return <SecurityAgentsPage canManage={permissions.includes('agents:manage')} />;
-    case 'alerts': return <AlertsPage canTriage={permissions.includes('alerts:triage')} />;
-    case 'incidents': return <IncidentsPage canManage={permissions.includes('incidents:manage')} locationSearch={locationSearch} />;
+    case 'alerts': return <AlertsPage canTriage={permissions.includes('alerts:triage')} canReadAudit={permissions.includes('audit:read')} />;
+    case 'incidents': return <IncidentsPage canManage={permissions.includes('incidents:manage')} canReadAudit={permissions.includes('audit:read')} locationSearch={locationSearch} />;
     case 'policies': return <PoliciesPage />;
     case 'simulations': return <SimulationsPage canManage={permissions.includes('simulations:manage')} />;
     case 'reports': return <ReportsPage permissions={permissions} />;

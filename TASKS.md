@@ -1435,3 +1435,10 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - Không lặp regression: lần cuối source regression ngày 2026-12-27 gồm backend 196 passed + 13 subtests, frontend 64/64, M04 46/46, lint/typecheck/build, Ruff và MyPy PASS. Không có source change trong lần cập nhật này; không ghi production DB, đổi Wazuh/firewall hoặc power state VM.
 - M07–M14 vẫn chờ owner nghiệm thu; M15 chưa mở.
 - [x] Chốt recipient contract cho incident notifications: chỉ Admin/Analyst active, theo severity preference từng user; không fan-out tới Operator/Viewer. Existing PostgreSQL recipient test PASS; không claim live WebSocket toast receipt.
+## 2026-12-28 — nối Alert, Incident và Audit bằng ID thực
+
+- [x] Thêm exact-match `entity_id` vào Audit API/repository, giới hạn 128 ký tự; giữ nguyên permission `audit:read`, không đổi schema/migration.
+- [x] Audit UI đọc deep link `entity_type`/`entity_id`, lọc các loại entity bảo mật và điều hướng an toàn từ audit row về Alert/Incident. Alert và Incident có link sang audit entity tương ứng, chỉ hiện khi có `audit:read`.
+- [x] PostgreSQL integration trên `cyberlab_test`: bộ lọc entity ID chính xác và giới hạn độ dài PASS (1 test). Frontend security page tests 20/20, ESLint PASS, full frontend typecheck PASS, Ruff cho backend/test files PASS.
+- [x] Khởi chạy runtime dự án đã dừng bằng `scripts/start.ps1`; OpenAPI có `entity_id`, frontend runtime đang phục vụ audit deep-link code.
+- [ ] Authenticated browser click-through chưa chạy trong phiên hiện tại; cần phiên user có `audit:read`. Không ghi production record để tạo bằng chứng.

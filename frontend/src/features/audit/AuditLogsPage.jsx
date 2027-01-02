@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../services/api.js';
 import { errorMessage, isAbortError } from '../../utils/errors.js';
+import { auditEntityDestination, parseAuditEntityFilter } from './auditFilters.js';
 
 /** @param {string} value */
 function displayTime(value) {
@@ -51,7 +52,9 @@ function sanitizedDetails(value) {
 /** @param {string} action */
 function actionLabel(action) { return ACTION_LABELS[action] || action.replaceAll('.', ' · ').replaceAll('_', ' '); }
 
-export default function AuditLogsPage() {
+/** @param {{locationSearch?:string}} props */
+export default function AuditLogsPage({ locationSearch = '' }) {
+  const initialEntityFilter = parseAuditEntityFilter(locationSearch);
   const [logs, setLogs] = useState(/** @type {import('../../types').AuditRecord[]} */ ([]));
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -63,7 +66,9 @@ export default function AuditLogsPage() {
   const [fromTime, setFromTime] = useState('');
   const [toInput, setToInput] = useState('');
   const [toTime, setToTime] = useState('');
-  const [entityType, setEntityType] = useState('');
+  const [entityType, setEntityType] = useState(initialEntityFilter.entityType);
+  const [entityIdInput, setEntityIdInput] = useState(initialEntityFilter.entityId);
+  const [entityId, setEntityId] = useState(initialEntityFilter.entityId);
   const [result, setResult] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(true);
@@ -74,6 +79,7 @@ export default function AuditLogsPage() {
     if (actorId) query.set('actor_id', actorId);
     if (action) query.set('action', action);
     if (entityType) query.set('entity_type', entityType);
+    if (entityId) query.set('entity_id', entityId);
     if (result) query.set('result', result);
     if (fromTime) query.set('from', fromTime);
     if (toTime) query.set('to', toTime);
@@ -87,7 +93,7 @@ export default function AuditLogsPage() {
     } finally {
       if (!signal?.aborted) setBusy(false);
     }
-  }, [action, actorId, entityType, fromTime, page, result, toTime]);
+  }, [action, actorId, entityId, entityType, fromTime, page, result, toTime]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -101,6 +107,11 @@ export default function AuditLogsPage() {
     const normalizedActor = actorInput.trim();
     if (normalizedActor && (!/^\d+$/.test(normalizedActor) || Number(normalizedActor) < 1 || Number(normalizedActor) > 2147483647)) {
       setError('Actor user ID must be a positive whole number.');
+      return;
+    }
+    const normalizedEntityId = entityIdInput.trim();
+    if (normalizedEntityId.length > 128) {
+      setError('Entity ID must be 128 characters or fewer.');
       return;
     }
     const fromDate = fromInput ? new Date(fromInput) : null;
@@ -117,6 +128,7 @@ export default function AuditLogsPage() {
     setPage(1);
     setAction(actionInput.trim());
     setActorId(normalizedActor);
+    setEntityId(normalizedEntityId);
     setFromTime(fromDate?.toISOString() || '');
     setToTime(toDate?.toISOString() || '');
   }
@@ -132,13 +144,14 @@ export default function AuditLogsPage() {
         <form className="slice-toolbar" onSubmit={applyFilters}>
           <label className="slice-filter">Actor user ID<input type="number" min="1" max="2147483647" step="1" value={actorInput} onChange={(event) => setActorInput(event.target.value)} placeholder="Any actor" /></label>
           <label className="slice-filter">Action<input value={actionInput} maxLength={100} onChange={(event) => setActionInput(event.target.value)} placeholder="Exact action, e.g. inventory.sync" /></label>
-          <label className="slice-filter">Entity type<select value={entityType} onChange={(event) => { setPage(1); setEntityType(event.target.value); }}><option value="">All entities</option>{['authentication', 'user', 'role', 'inventory', 'virtual_machine', 'network', 'network_interface', 'ip_address', 'asset', 'vm_job'].map((item) => <option key={item}>{item}</option>)}</select></label>
+          <label className="slice-filter">Entity type<select value={entityType} onChange={(event) => { setPage(1); setEntityType(event.target.value); }}><option value="">All entities</option>{['authentication', 'user', 'role', 'inventory', 'virtual_machine', 'network', 'network_interface', 'ip_address', 'asset', 'vm_job', 'security_agent', 'security_alert', 'security_policy', 'incident', 'notification', 'notification_preference', 'attack_scenario', 'simulation', 'report'].map((item) => <option key={item}>{item}</option>)}</select></label>
+          <label className="slice-filter">Entity ID<input value={entityIdInput} maxLength={128} onChange={(event) => setEntityIdInput(event.target.value)} placeholder="Exact entity identifier" /></label>
           <label className="slice-filter">Result<select value={result} onChange={(event) => { setPage(1); setResult(event.target.value); }}><option value="">All results</option>{['success', 'failure', 'partial', 'accepted', 'unchanged', 'failed', 'uncertain'].map((item) => <option key={item}>{item}</option>)}</select></label>
           <label className="slice-filter">From (local time; sent as UTC)<input type="datetime-local" value={fromInput} onChange={(event) => setFromInput(event.target.value)} /></label>
           <label className="slice-filter">To (local time; sent as UTC)<input type="datetime-local" value={toInput} onChange={(event) => setToInput(event.target.value)} /></label>
           <button className="slice-button" type="submit">Apply filters</button>
         </form>
-        {busy && !logs.length ? <div className="slice-state" role="status">Loading audit history…</div> : logs.length === 0 ? <div className="slice-state">No matching audit events.</div> : <div className="slice-table-wrap"><table className="slice-table"><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Entity</th><th>Result</th><th>Details</th></tr></thead><tbody>{logs.map((log) => { const details = sanitizedDetails(log.details_json || {}); const entries = /** @type {[string, unknown][]} */ (details && typeof details === 'object' && !Array.isArray(details) ? Object.entries(details) : [['details', details]]); return <tr key={log.id}><td>{displayTime(log.created_at)}</td><td>{log.actor_username || (log.actor_id ? `User #${log.actor_id}` : 'System')}</td><td><strong>{actionLabel(log.action)}</strong><small className="slice-subline"><code>{log.action}</code></small><small className="slice-subline">Request {log.request_id || '—'}</small></td><td>{log.entity_type}{log.entity_id ? ` · ${log.entity_id}` : ''}</td><td><span className={`slice-status ${log.result === 'success' ? 'is-active' : 'is-disabled'}`}>{log.result}</span></td><td><details className="slice-audit-details"><summary>View structured details</summary><dl className="slice-definition">{entries.map(([key, value]) => <div key={key}><dt>{key.replaceAll('_', ' ')}</dt><dd>{typeof value === 'string' ? value : JSON.stringify(value)}</dd></div>)}</dl><details><summary>Sanitized technical JSON</summary><pre>{JSON.stringify(details, null, 2).slice(0, 4000)}</pre></details></details></td></tr>;})}</tbody></table></div>}
+        {busy && !logs.length ? <div className="slice-state" role="status">Loading audit history…</div> : logs.length === 0 ? <div className="slice-state">No matching audit events.</div> : <div className="slice-table-wrap"><table className="slice-table"><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Entity</th><th>Result</th><th>Details</th></tr></thead><tbody>{logs.map((log) => { const details = sanitizedDetails(log.details_json || {}); const entries = /** @type {[string, unknown][]} */ (details && typeof details === 'object' && !Array.isArray(details) ? Object.entries(details) : [['details', details]]); const destination = auditEntityDestination(log.entity_type, log.entity_id); return <tr key={log.id}><td>{displayTime(log.created_at)}</td><td>{log.actor_username || (log.actor_id ? `User #${log.actor_id}` : 'System')}</td><td><strong>{actionLabel(log.action)}</strong><small className="slice-subline"><code>{log.action}</code></small><small className="slice-subline">Request {log.request_id || '—'}</small></td><td>{destination ? <a className="slice-link" href={destination}>{log.entity_type} · {log.entity_id}</a> : <>{log.entity_type}{log.entity_id ? ` · ${log.entity_id}` : ''}</>}</td><td><span className={`slice-status ${log.result === 'success' ? 'is-active' : 'is-disabled'}`}>{log.result}</span></td><td><details className="slice-audit-details"><summary>View structured details</summary><dl className="slice-definition">{entries.map(([key, value]) => <div key={key}><dt>{key.replaceAll('_', ' ')}</dt><dd>{typeof value === 'string' ? value : JSON.stringify(value)}</dd></div>)}</dl><details><summary>Sanitized technical JSON</summary><pre>{JSON.stringify(details, null, 2).slice(0, 4000)}</pre></details></details></td></tr>;})}</tbody></table></div>}
         <div className="slice-pagination"><span>{total} records</span><div><button className="slice-button" disabled={page <= 1 || busy} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</button><span>Page {page} of {pageCount}</span><button className="slice-button" disabled={page >= pageCount || busy} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>Next</button></div></div>
       </section>
     </div>

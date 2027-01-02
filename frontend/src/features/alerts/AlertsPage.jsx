@@ -14,8 +14,8 @@ const requestedAlertId = new URLSearchParams(window.location.search).get('alert_
 const EMPTY_FILTERS = Object.freeze({ alertId: '', severity: '', agentId: '', ruleId: '', sourceIp: '', fromAt: '', toAt: '' });
 const INITIAL_FILTERS = Object.freeze({ ...EMPTY_FILTERS, alertId: isValidPositiveId(requestedAlertId) ? requestedAlertId : '' });
 
-/** @param {{canTriage:boolean}} props */
-function AlertsPage({ canTriage }) {
+/** @param {{canTriage:boolean,canReadAudit?:boolean}} props */
+function AlertsPage({ canTriage, canReadAudit = false }) {
   const [alerts, setAlerts] = useState(/** @type {SecurityAlertRecord[]} */ ([]));
   const [source, setSource] = useState(/** @type {SecurityStatus|null} */ (null));
   const [filter, setFilter] = useState('all');
@@ -194,6 +194,7 @@ function AlertsPage({ canTriage }) {
         <div><dt>Ingested</dt><dd><time dateTime={selectedAlert.ingested_at}>{new Date(selectedAlert.ingested_at).toLocaleString()}</time></dd></div>
         <div><dt>Triage</dt><dd>{selectedAlert.triage_status}</dd></div>
       </dl>}
+      {canReadAudit && selectedAlert && <a className="slice-button" href={`/audit?entity_type=security_alert&entity_id=${selectedAlert.id}`}>View related audit events</a>}
     </Dialog>
   </div>;
 }
