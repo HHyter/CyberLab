@@ -1450,3 +1450,4 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [x] Frontend suite 67/67, ESLint, strict typecheck và Vite production build 1,622 modules PASS.
 - [x] Admin UAT click-through cho Alert → Incident → Audit PASS trên schema test; Viewer/role browser gate chưa chạy trong lượt này.
 - [ ] Cross-hypervisor lab acceptance vẫn BLOCKED theo topology đã xác minh; M07–M14 chưa được đánh dấu owner-accepted.
+- [ ] **BLOCKED — Wazuh guest unavailable:** latest read-only `vmrun list` contains only `D:\Ubuntu\Ubuntu 64-bit.vmx`; host TCP/22 and TCP/1514 to the Wazuh guest are unreachable. The approved start script returned `VM_START=BLOCKED reason=Administrator_required` before starting a VM. Owner must run the exact start command in an elevated PowerShell, then the Manager/Agent and live event chain can be rechecked.

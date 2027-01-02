@@ -151,3 +151,10 @@ No real alert/incident was created, no SQLite file was imported, no VM power sta
 - **Retest:** Targeted M07 PostgreSQL workflow 1/1, frontend 67/67, ESLint, strict typecheck and production build PASS. Source was committed and pushed as `56b063f75194d868156297b5440a25d524e65965`.
 - **Browser verification:** isolated UAT Admin followed Alert #2408 → create form → Incident #2; detail linked back to Alert #2408 and filtered Audit Logs showed one successful `security.incident.create`. Read-only DB check confirmed test target and association; no production write.
 - **Remaining:** Viewer/role browser gate, owner acceptance, and Kali-to-target isolated network remain open.
+
+## R14-52 — Wazuh guest unavailable under non-elevated session
+
+- **Observation (2027-01-02 03:03 UTC):** read-only `vmrun list` contained only the already-running Ubuntu guest; TCP/22 and TCP/1514 to the Wazuh guest were unreachable.
+- **Recovery attempt:** invoked the existing exact-VM start helper with the owner-requested RAM-gate bypass. It returned `VM_START=BLOCKED reason=Administrator_required` before starting anything.
+- **State preserved:** no VM, service, network, application database, Collector or guest configuration was changed by this attempt.
+- **Next step:** the owner must run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File D:\CyberLab\logs\uat\start-wazuh-manager-vm.ps1 -IgnoreRamGate` in PowerShell Run as Administrator. Then recheck Manager/Agent connectivity and Collector health before claiming live event-chain readiness.

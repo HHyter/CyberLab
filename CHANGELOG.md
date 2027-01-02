@@ -1158,3 +1158,7 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 
 - Alert detail cho phép user có `incidents:manage` mở form incident đã điền Alert ID; API create lưu alert association và audit trong cùng giao dịch. Form kiểm tra ID trước khi gửi.
 - Regression: PostgreSQL cô lập 1/1, frontend 67/67, lint/typecheck/build PASS. Admin Browser UAT trên `cyberlab_test` tạo Incident #2 từ Alert #2408 và xác minh audit. Không migration hoặc ghi production DB.
+
+## 2027-01-02 — kiểm tra khả dụng Wazuh guest
+
+- Kiểm tra chỉ đọc cho thấy `CyberLab-Wazuh` chưa có trong `vmrun list`, TCP/22 và TCP/1514 không reachable. Script start đã chặn tại yêu cầu Administrator trước khi tác động; không có VM, mạng, dịch vụ hoặc database nào được thay đổi.
