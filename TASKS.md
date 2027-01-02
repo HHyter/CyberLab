@@ -1451,3 +1451,10 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [x] Admin UAT click-through cho Alert → Incident → Audit PASS trên schema test; Viewer/role browser gate chưa chạy trong lượt này.
 - [ ] Cross-hypervisor lab acceptance vẫn BLOCKED theo topology đã xác minh; M07–M14 chưa được đánh dấu owner-accepted.
 - [ ] **BLOCKED — Wazuh guest unavailable:** latest read-only `vmrun list` contains only `D:\Ubuntu\Ubuntu 64-bit.vmx`; host TCP/22 and TCP/1514 to the Wazuh guest are unreachable. The approved start script returned `VM_START=BLOCKED reason=Administrator_required` before starting a VM. Owner must run the exact start command in an elevated PowerShell, then the Manager/Agent and live event chain can be rechecked.
+## 2027-01-02 03:12 UTC — khôi phục Wazuh guest, xác định blocker SFTP
+
+- [x] Khởi động đúng VM `CyberLab-Wazuh` từ VMware Workstation theo phê duyệt trước; `vmrun list` xác nhận VM Wazuh và Ubuntu đang chạy. TCP/22, 1514, 1515 và 55000 đều reachable.
+- [x] Wazuh API read-only xác nhận Agent `001` (`cyberlab-windows-host`) active, 4.14.11, last seen `2027-01-02T03:08:12Z`.
+- [x] Dùng helper production có DB target guard để tạm dừng Collector: `cyberlab/public`, `cyberlab_app`, loopback; API health vẫn `ok`, flag `false`, frontend không restart.
+- [ ] **BLOCKED — alerts SFTP mount:** production cursor read-only cho thấy `gap=true`, offset `75048`, observed size `0`; SFTP trả `FileNotFoundError`. Guest read-only inspection cho thấy mount unit `inactive`/`disabled`; không chạy cursor `--apply`, không ghi cursor hoặc bật Collector.
+- [ ] Owner cần nhập sudo tại guest để chạy `systemctl start` cho mount chỉ đọc đã được duyệt; sau đó Codex sẽ xác minh mount `ro`, SFTP `alerts.json`, chạy lại cursor preflight và chỉ áp dụng khi đủ guard. Collector hiện đang tạm dừng.

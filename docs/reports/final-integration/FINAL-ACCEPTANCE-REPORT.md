@@ -952,3 +952,19 @@ Current-source UAT is reachable on loopback `5175/8012`, health is HTTP 200 and 
 - **PASS — read-only observation:** `D:\VMware\vmrun.exe list` showed only `D:\Ubuntu\Ubuntu 64-bit.vmx`; `CyberLab-Wazuh` was not running. Host TCP/22 and TCP/1514 checks to the configured Wazuh guest address both returned unreachable.
 - **BLOCKED — approved guest start:** invoking `logs/uat/start-wazuh-manager-vm.ps1 -IgnoreRamGate` from the current non-elevated process returned `VM_START=BLOCKED reason=Administrator_required` before any VM action. No guest, service, network, database or configuration was changed.
 - **Next exact prerequisite:** run that existing helper from PowerShell **Run as Administrator**. It verifies the registered VMX, expected NAT + VMnet1 NICs and VMware signatures, and starts only `CyberLab-Wazuh`; after its output is available, recheck SSH, Manager TCP/1514, Agent heartbeat and production collector health. M07–M14 remains **NOT READY** until live acceptance evidence and owner acceptance are complete; M15 is not started.
+
+## Wazuh recovery and SFTP cursor preflight — 2027-01-02 03:12 UTC
+
+- **PASS — approved VM/Agent recovery:** started only `CyberLab-Wazuh` in VMware Workstation. Read-only `vmrun list` showed that guest plus the already-running Ubuntu guest. Host-only TCP/22, 1514, 1515 and 55000 became reachable. CA-configured Wazuh API read-only lookup reports Windows Agent 001 active on 4.14.11, last seen `2027-01-02T03:08:12Z`.
+- **PASS — Collector paused safely:** the production Collector helper passed its read-only database guard (`cyberlab/public`, `cyberlab_app`, loopback), restarted only the tracked backend, set the Collector flag false, and verified API health `ok`. Frontend was not restarted.
+- **BLOCKED — read-only source preflight:** production DB cursor showed offset `75048`, `observed_file_size=0`, `gap=true`, `initial_history_skipped=true`. SFTP stat/read returned `FileNotFoundError`; guest read-only inspection found the approved alerts bind mount `inactive` and `disabled`, with the target path on the root volume rather than a mounted read-only source.
+- **No data change:** no cursor `--apply`, migration, alert/incident insertion, source-file change, Collector re-enable, or additional policy was performed. Existing production rows remain untouched by this step.
+- **Exact owner prerequisite:** from a PowerShell host session, run the following and enter the Ubuntu sudo password only at the interactive prompt:
+
+```powershell
+$key = Join-Path $env:USERPROFILE '.ssh\cyberlab-wazuh-admin-ed25519'
+$knownHosts = Join-Path $env:USERPROFILE '.ssh\known_hosts.cyberlab-wazuh'
+ssh.exe -i $key -o IdentitiesOnly=yes -o "UserKnownHostsFile=$knownHosts" -o HostKeyAlias=cyberlab-wazuh -o StrictHostKeyChecking=yes -tt hungpham@192.168.184.130 "sudo /bin/systemctl start 'var-lib-cyberlab\x2dwazuh\x2dsftp-var-ossec-logs-alerts.mount' && sudo /bin/systemctl show 'var-lib-cyberlab\x2dwazuh\x2dsftp-var-ossec-logs-alerts.mount' -p ActiveState -p UnitFileState --no-pager && sudo /usr/bin/findmnt -no TARGET,SOURCE,FSTYPE,OPTIONS --target /var/lib/cyberlab-wazuh-sftp/var/ossec/logs/alerts"
+```
+
+- After that output, verify the SFTP file and rerun read-only cursor preflight. Apply only if every previously approved cursor guard passes; then restore the Collector and perform the single benign FIM event chain. M07–M14 remains **NOT READY**; M15 is not started.

@@ -1162,3 +1162,8 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 ## 2027-01-02 — kiểm tra khả dụng Wazuh guest
 
 - Kiểm tra chỉ đọc cho thấy `CyberLab-Wazuh` chưa có trong `vmrun list`, TCP/22 và TCP/1514 không reachable. Script start đã chặn tại yêu cầu Administrator trước khi tác động; không có VM, mạng, dịch vụ hoặc database nào được thay đổi.
+
+## 2027-01-02 — khôi phục Wazuh và khoanh vùng SFTP
+
+- Khởi động đúng guest Wazuh đã được duyệt; Agent 001 active và các cổng host-only reachable. Tạm dừng Collector bằng helper có target guard; xác minh DB production loopback và health `ok`.
+- Cursor/SFTP vẫn **BLOCKED** vì read-only bind mount inactive và `alerts.json` chưa thấy. Giữ nguyên cursor, không bật Collector lại và không ghi alert/incident.

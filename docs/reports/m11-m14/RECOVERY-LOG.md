@@ -158,3 +158,10 @@ No real alert/incident was created, no SQLite file was imported, no VM power sta
 - **Recovery attempt:** invoked the existing exact-VM start helper with the owner-requested RAM-gate bypass. It returned `VM_START=BLOCKED reason=Administrator_required` before starting anything.
 - **State preserved:** no VM, service, network, application database, Collector or guest configuration was changed by this attempt.
 - **Next step:** the owner must run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File D:\CyberLab\logs\uat\start-wazuh-manager-vm.ps1 -IgnoreRamGate` in PowerShell Run as Administrator. Then recheck Manager/Agent connectivity and Collector health before claiming live event-chain readiness.
+
+## R14-53 — Wazuh recovered; SFTP alert mount remains inactive
+
+- **Recovery:** started only the previously approved `CyberLab-Wazuh` VM using VMware Workstation. The read-only API confirmed Agent 001 active on 4.14.11; host-only ports 22/1514/1515/55000 became reachable.
+- **Containment:** the guarded production helper passed the `cyberlab/public` target check and paused the Collector; health stayed `ok`. No cursor or production data write was made.
+- **Root cause found:** source preflight returned `FileNotFoundError`; the guest reports the alerts bind mount unit `inactive`, `disabled`, and `findmnt` shows the target path still on the root filesystem. The DB checkpoint remains `gap=true` at offset 75,048.
+- **Next step:** owner sudo is required to start the already-approved read-only mount. Then verify SFTP visibility and cursor source-generation/EOF/lock guards before any `--apply`. Collector remains paused pending that evidence.
