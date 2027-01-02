@@ -1,3 +1,8 @@
+## 2027-01-02 — tách category trên Dashboard và điều hướng sang Alerts
+
+- Dashboard API bổ sung counts `security_event`, `system_status`, `unclassified`; UI giải thích severity/day totals vẫn gồm mọi Wazuh event và mở đúng bộ lọc Alerts theo category. Deep link `event_category` được khôi phục vào bộ lọc khi mở trang.
+- PostgreSQL targeted tests 5/5; frontend 70/70; ESLint, strict typecheck, Vite build (1,622 modules), Ruff và MyPy PASS. Controlled restart không migration; health `ok`, UI 200, OpenAPI xác nhận `DashboardAlerts.by_category`. Browser Admin session/live click-through vẫn chờ owner đăng nhập.
+
 ## 2027-01-02 — phân loại Wazuh security events và service status
 
 - Bổ sung phân loại an toàn dựa trên rule ID/groups, bộ lọc Alert list/CSV và correction cho ghi chú lịch sử đã gọi `5501/5502/5715` là status. Unknown metadata giữ `unclassified`.

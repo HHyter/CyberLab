@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { isValidAgentId, isValidPositiveId } from '../alerts/alertFilters.js';
+import { isValidAgentId, isValidPositiveId, parseAlertFilters } from '../alerts/alertFilters.js';
 import { auditEntityDestination, parseAuditEntityFilter } from '../audit/auditFilters.js';
 import { parseAlertId, parseIncidentId } from './incidentFilters.js';
 
@@ -89,8 +89,26 @@ test('alert filter controls use the documented bounded REST query parameters', a
   }
   assert.match(source, /type="datetime-local"/);
   assert.match(source, /maxLength=\{80\}/);
+  assert.ok(source.includes('parseAlertFilters(window.location.search)'));
+  assert.ok(source.includes('useState(() => parseAlertFilters(window.location.search))'));
   assert.match(source, /System status/);
   assert.match(source, /Unclassified/);
+});
+
+test('Dashboard separates event categories and links each category to Alerts', async () => {
+  const source = await readFile(new URL('../dashboard/OverviewPage.jsx', import.meta.url), 'utf8');
+  assert.ok(source.includes('data.alerts.by_category'));
+  assert.ok(source.includes('Wazuh event activity'));
+  assert.ok(source.includes('/alerts?event_category=${encodeURIComponent(category)}'));
+  assert.ok(source.includes('Daily persisted Wazuh event totals'));
+});
+
+test('alert deep links initialize only supported event categories and bounded alert IDs', () => {
+  assert.deepEqual(parseAlertFilters('?event_category=system_status&alert_id=12'), {
+    alertId: '12', severity: '', eventCategory: 'system_status', agentId: '', ruleId: '', sourceIp: '', fromAt: '', toAt: '',
+  });
+  assert.equal(parseAlertFilters('?event_category=untrusted&alert_id=0').eventCategory, '');
+  assert.equal(parseAlertFilters('?event_category=untrusted&alert_id=0').alertId, '');
 });
 
 test('CSV alert reports can filter event category and keep explicit severity controls', async () => {
@@ -212,5 +230,5 @@ test('incident timeline names the actor and linked alerts navigate to an exact a
   assert.match(source, /href=\{`\/alerts\?alert_id=\$\{id\}`\}/);
   assert.match(source, /canReadAudit && <p><a className="slice-link" href=\{`\/audit\?entity_type=incident&entity_id=\$\{detail\.id\}`\}/);
   assert.match(alerts, /query\.set\('alert_id', filters\.alertId\)/);
-  assert.match(alerts, /new URLSearchParams\(window\.location\.search\)/);
+  assert.match(alerts, /parseAlertFilters\(window\.location\.search\)/);
 });

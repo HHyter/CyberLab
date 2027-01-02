@@ -1,5 +1,14 @@
 # M11–M14 test and verification results
 
+## Dashboard Wazuh category summary — 2027-01-02
+
+| Case | Command / evidence | Expected result | Actual result | Status |
+|---|---|---|---|---|
+| WZ-DASHBOARD-CATEGORY-PG-01 | From `backend/`: `.\.venv\Scripts\python.exe -m pytest -q tests\test_m07_security_postgres.py::test_dashboard_uses_collector_alerts_incidents_and_source_state tests\test_m07_security_postgres.py::test_dashboard_hides_security_aggregates_without_summary_permission tests\test_security_alert_classification.py` | Dashboard counts each event category using the shared PostgreSQL JSONB classifier; restricted role receives no category data | FIM, Wazuh status and generic metadata fixtures yielded one row in each category. Summary, severity/day totals and role-restricted null response matched expectations. | PASS — 5 tests, one existing Starlette/httpx deprecation warning |
+| WZ-DASHBOARD-CATEGORY-FRONTEND-01 | `npm.cmd test --prefix frontend`; `npm.cmd run lint --prefix frontend`; `npm.cmd run typecheck --prefix frontend`; `npm.cmd run build --prefix frontend` | Dashboard exposes category counts and direct Alerts filter links; deep-link filter initializes; app compiles | 70/70 frontend tests; lint and strict typecheck exit 0; Vite transformed 1,622 modules and built successfully. | PASS |
+| WZ-DASHBOARD-CATEGORY-RUNTIME-01 | Controlled `scripts\stop.ps1` / `scripts\start.ps1`; GET health/OpenAPI/UI | Production runtime uses the new API schema and remains loopback-bound | Database target guard passed; health `ok`; UI 200; `DashboardAlerts.by_category` present in OpenAPI; listener address `127.0.0.1`. | PASS — runtime |
+| WZ-DASHBOARD-CATEGORY-BROWSER-01 | Authenticated production Dashboard at `127.0.0.1:5173` | Inspect live category counts and open each category-filtered Alerts view | UI is at the sign-in page; no Admin session was available. | NOT RUN — Admin login required |
+
 ## Wazuh event classification correction — 2027-01-02
 
 | Case | Command / evidence | Expected result | Actual result | Status |

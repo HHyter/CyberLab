@@ -210,12 +210,19 @@ class DashboardAlertDay(BaseModel):
     total: int
 
 
+class DashboardAlertCategories(BaseModel):
+    security_event: int
+    system_status: int
+    unclassified: int
+
+
 class DashboardAlerts(BaseModel):
     visible: bool = True
     open: int | None = None
     total: int | None = None
     source_status: str
     last_received_at: datetime | None
+    by_category: DashboardAlertCategories | None = None
     by_severity: dict[str, int] | None = None
     by_day: list[DashboardAlertDay] = Field(default_factory=list)
 

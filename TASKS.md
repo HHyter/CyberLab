@@ -1473,3 +1473,11 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [x] Add backend PostgreSQL filter/CSV regression and frontend category controls; 5 backend targeted tests and 68 frontend tests PASS; ESLint, strict typecheck, build, Ruff and MyPy PASS.
 - [x] Controlled restart verified production DB guard, loopback health, OpenAPI category filter and UI source. Read-only production aggregate: 9,083 security events and 4 status records; 5501/5502/5715 classified as authentication/session, 554 as FIM, 502/503 as Wazuh status.
 - [ ] Production browser assertion for Alert 9081/CSV and its downstream incident/notification/audit remains NOT RUN until Admin signs in. No policy was enabled and no manual/fixture production DB write was issued; Collector continues routine ingestion.
+
+## 2027-01-02 — Dashboard Wazuh category breakdown
+
+- [x] Add API summary counts for security events, Wazuh service status, and unclassified source metadata; preserve role restriction for users without security-summary access.
+- [x] Add Dashboard category chips and direct category links to Alerts; Alerts restores the category from its deep-link query.
+- [x] Verify mixed FIM/status/unknown fixtures on isolated PostgreSQL; 5 targeted backend tests, 70 frontend tests, lint, strict typecheck, production build, Ruff and MyPy PASS.
+- [x] Deploy with the project start/stop scripts; production health, loopback UI and OpenAPI schema pass. No schema migration or manual/fixture production database write.
+- [ ] Browser UAT with a live Admin session remains NOT RUN; the production sign-in is ready at `http://127.0.0.1:5173/login`.

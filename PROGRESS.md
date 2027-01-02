@@ -1,3 +1,10 @@
+## 2027-01-02 — Dashboard category breakdown và deep links
+
+- **PASS — implementation:** `/api/v1/dashboard` trả counts riêng cho `security_event`, `system_status`, `unclassified`; quyền summary bị giới hạn thì category counts cũng trả `null`. Dashboard nói rõ severity/ngày là tổng Wazuh event và có link lọc trực tiếp sang Alerts.
+- **PASS — isolated regression:** PostgreSQL targeted dashboard/classifier tests 5/5 trên test schema; frontend 70/70; ESLint, strict typecheck, Vite build 1,622 modules, Ruff và MyPy PASS.
+- **PASS — runtime:** Controlled project restart qua database target/least-privilege guard; health `ok`, UI HTTP 200, OpenAPI có `DashboardAlerts.by_category`; listener giữ loopback `127.0.0.1`.
+- **NOT RUN — live authenticated Dashboard:** production Admin session chưa có; không coi test fixture là dữ liệu live và chưa xác minh browser deep link.
+
 ## 2027-01-02 — sửa phân loại sự kiện Wazuh
 
 - Đính chính: các rule `5501/5502/5715` là PAM/SSH authentication hoặc session events, không phải Wazuh service status; rule `554` có `syscheck` groups là FIM evidence.

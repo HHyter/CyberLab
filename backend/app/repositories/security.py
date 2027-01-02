@@ -40,6 +40,7 @@ class DashboardSecuritySummary(TypedDict):
     total: int
     open: int
     last_received_at: datetime | None
+    by_category: dict[str, int]
     by_severity: dict[str, int]
     by_day: list[AlertDaySummary]
     incidents: IncidentStatusCounts
@@ -281,6 +282,14 @@ def dashboard_security_summary(session: Session, *, now: datetime | None = None)
         select(func.max(func.coalesce(SecurityAlert.event_at, SecurityAlert.ingested_at)))
     )
 
+    category_counts = {"security_event": 0, "system_status": 0, "unclassified": 0}
+    category_expression = security_alert_category_expression()
+    for category, count in session.execute(
+        select(category_expression, func.count()).group_by(category_expression)
+    ):
+        if category in category_counts:
+            category_counts[category] = int(count)
+
     severities = {"low": 0, "medium": 0, "high": 0, "critical": 0, "unknown": 0}
     for severity, count in session.execute(
         select(SecurityAlert.severity, func.count()).group_by(SecurityAlert.severity)
@@ -318,6 +327,7 @@ def dashboard_security_summary(session: Session, *, now: datetime | None = None)
         "total": total,
         "open": open_alerts,
         "last_received_at": last_alert_at,
+        "by_category": category_counts,
         "by_severity": severities,
         "by_day": [{"day": day, "total": count} for day, count in daily_counts.items()],
         "incidents": incident_counts,

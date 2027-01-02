@@ -192,6 +192,7 @@ export interface DashboardSummary {
     total: number | null;
     source_status: string;
     last_received_at: string | null;
+    by_category: { security_event: number; system_status: number; unclassified: number } | null;
     by_severity: { low: number; medium: number; high: number; critical: number; unknown: number } | null;
     by_day: { day: string; total: number }[];
   };

@@ -3,16 +3,12 @@ import { Bell, ShieldAlert } from 'lucide-react';
 import { Dialog } from '../../components/ui/Dialog.jsx';
 import { api } from '../../services/api.js';
 import { errorMessage, isAbortError } from '../../utils/errors.js';
-import { isValidAgentId, isValidPositiveId } from './alertFilters.js';
+import { isValidAgentId, isValidPositiveId, parseAlertFilters } from './alertFilters.js';
 
 /** @typedef {{id:number, manager_key:string, external_id:string, agent_id:number|null, agent_external_id:string|null, agent_name:string|null, rule_id:string, event_category:'security_event'|'system_status'|'unclassified', rule_level:number|null, severity:string, description:string, source_ip:string|null, target_ip:string|null, event_at:string|null, ingested_at:string, triage_status:'open'|'acknowledged'|'false_positive'}} SecurityAlertRecord */
 /** @typedef {{items:SecurityAlertRecord[],total:number,page:number,page_size:number}} AlertPage */
 /** @typedef {{manager_key:string,configuration_status:string,source_status:string,last_observed_at:string|null,last_alert_at:string|null,error_code:string|null,gap_detected:boolean,initial_history_skipped:boolean,alert_count:number,agent_count:number}} SecurityStatus */
 /** @typedef {{alertId:string,severity:string,eventCategory:string,agentId:string,ruleId:string,sourceIp:string,fromAt:string,toAt:string}} AlertFilters */
-
-const requestedAlertId = new URLSearchParams(window.location.search).get('alert_id') || '';
-const EMPTY_FILTERS = Object.freeze({ alertId: '', severity: '', eventCategory: '', agentId: '', ruleId: '', sourceIp: '', fromAt: '', toAt: '' });
-const INITIAL_FILTERS = Object.freeze({ ...EMPTY_FILTERS, alertId: isValidPositiveId(requestedAlertId) ? requestedAlertId : '' });
 
 /** @param {{canTriage:boolean,canReadAudit?:boolean,canManageIncidents?:boolean}} props */
 function AlertsPage({ canTriage, canReadAudit = false, canManageIncidents = false }) {
@@ -24,8 +20,8 @@ function AlertsPage({ canTriage, canReadAudit = false, canManageIncidents = fals
   const [busy, setBusy] = useState(/** @type {number|null} */ (null));
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
-  const [filters, setFilters] = useState(/** @type {AlertFilters} */ ({ ...INITIAL_FILTERS }));
-  const [draftFilters, setDraftFilters] = useState(/** @type {AlertFilters} */ ({ ...INITIAL_FILTERS }));
+  const [filters, setFilters] = useState(() => parseAlertFilters(window.location.search));
+  const [draftFilters, setDraftFilters] = useState(() => parseAlertFilters(window.location.search));
   const [selectedAlertId, setSelectedAlertId] = useState(/** @type {number|null} */ (null));
   const [selectedAlert, setSelectedAlert] = useState(/** @type {SecurityAlertRecord|null} */ (null));
   const [detailError, setDetailError] = useState('');

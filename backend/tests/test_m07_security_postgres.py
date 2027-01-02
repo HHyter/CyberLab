@@ -220,13 +220,18 @@ def _alert_line(
     external_id: str,
     *,
     level: int = 10,
+    rule_id: str = "fixture-rule",
+    groups: list[str] | None = None,
     description: str = "isolated M07 fixture event",
     timestamp: datetime | None = None,
 ) -> bytes:
+    rule: dict[str, object] = {"id": rule_id, "level": level, "description": description}
+    if groups is not None:
+        rule["groups"] = groups
     payload = {
         "id": external_id,
         "timestamp": (timestamp or datetime(2026, 12, 18, 10, 30, tzinfo=UTC)).isoformat().replace("+00:00", "Z"),
-        "rule": {"id": "fixture-rule", "level": level, "description": description},
+        "rule": rule,
         "agent": {"id": "007", "name": "isolated-test-agent"},
         "data": {"srcip": "192.0.2.10", "dstip": "192.0.2.20"},
     }
@@ -261,8 +266,18 @@ def test_dashboard_uses_collector_alerts_incidents_and_source_state(
         )
         assert persist_initial_checkpoint(session, manager_key, generation, 0, 0, False)
 
-    line = _alert_line(f"dashboard-alert-{uuid4().hex[:8]}", timestamp=event_at)
-    parsed = parse_json_lines(line, start_offset=0)
+    line = _alert_line(
+        f"dashboard-fim-{uuid4().hex[:8]}", rule_id="554", groups=["syscheck", "syscheck_entry_added"],
+        timestamp=event_at,
+    )
+    status_line = _alert_line(
+        f"dashboard-status-{uuid4().hex[:8]}", level=2, rule_id="502", groups=["ossec"], timestamp=event_at,
+    )
+    unknown_line = _alert_line(
+        f"dashboard-unknown-{uuid4().hex[:8]}", level=3, rule_id="7000", groups=["syslog"], timestamp=event_at,
+    )
+    source_bytes = line + status_line + unknown_line
+    parsed = parse_json_lines(source_bytes, start_offset=0)
     with m07_environment.factory() as session:
         result = persist_collector_batch(
             session,
@@ -270,11 +285,11 @@ def test_dashboard_uses_collector_alerts_incidents_and_source_state(
             expected_generation=generation,
             expected_offset=0,
             source_generation=generation,
-            file_size=len(line),
+            file_size=len(source_bytes),
             parse_result=parsed,
             gap_detected=False,
         )
-        assert result == {"alerts": 1, "quarantined": 0, "incidents": 1}
+        assert result == {"alerts": 3, "quarantined": 0, "incidents": 1}
 
     _login(m07_environment, m07_environment.admin_username)
     dashboard = m07_environment.client.get("/api/v1/dashboard")
@@ -282,16 +297,17 @@ def test_dashboard_uses_collector_alerts_incidents_and_source_state(
     source = m07_environment.client.get("/api/v1/security/status")
     assert dashboard.status_code == alerts.status_code == source.status_code == 200
     body = dashboard.json()
-    assert body["alerts_total"] == body["alerts"]["total"] == alerts.json()["total"] == 1
-    assert body["alerts_open"] == body["alerts"]["open"] == 1
+    assert body["alerts_total"] == body["alerts"]["total"] == alerts.json()["total"] == 3
+    assert body["alerts_open"] == body["alerts"]["open"] == 3
     assert body["alerts"]["visible"] is True
+    assert body["alerts"]["by_category"] == {"security_event": 1, "system_status": 1, "unclassified": 1}
     assert body["alerts"]["source_status"] == source.json()["source_status"] == "healthy"
     assert body["alerts"]["last_received_at"] == source.json()["last_alert_at"]
     severity = alerts.json()["items"][0]["severity"]
-    assert body["alerts"]["by_severity"][severity] == 1
-    assert sum(body["alerts"]["by_severity"].values()) == 1
+    assert body["alerts"]["by_severity"][severity] >= 1
+    assert sum(body["alerts"]["by_severity"].values()) == 3
     matching_day = next(item for item in body["alerts"]["by_day"] if item["day"] == event_at.date().isoformat())
-    assert matching_day["total"] == 1
+    assert matching_day["total"] == 3
     assert len(body["alerts"]["by_day"]) == 7
     assert body["incidents"] == {"total": 1, "open": 1, "investigating": 0, "resolved": 0, "closed": 0}
     assert body["incidents"]["open"] == m07_environment.client.get("/api/v1/incidents").json()["total"]
@@ -343,6 +359,7 @@ def test_dashboard_hides_security_aggregates_without_summary_permission(m07_envi
         "total": None,
         "source_status": "restricted",
         "last_received_at": None,
+        "by_category": None,
         "by_severity": None,
         "by_day": [],
     }

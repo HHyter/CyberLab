@@ -454,6 +454,7 @@ def dashboard(context: AuthContext = Depends(require_permission("inventory:read"
                 "total": security_summary["total"],
                 "source_status": source_snapshot.source_status,
                 "last_received_at": security_summary["last_received_at"],
+                "by_category": security_summary["by_category"],
                 "by_severity": security_summary["by_severity"],
                 "by_day": security_summary["by_day"],
             }
@@ -464,6 +465,7 @@ def dashboard(context: AuthContext = Depends(require_permission("inventory:read"
                 "total": None,
                 "source_status": "restricted",
                 "last_received_at": None,
+                "by_category": None,
                 "by_severity": None,
                 "by_day": [],
             }

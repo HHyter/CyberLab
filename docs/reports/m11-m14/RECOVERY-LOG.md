@@ -165,3 +165,10 @@ No real alert/incident was created, no SQLite file was imported, no VM power sta
 - **Containment:** the guarded production helper passed the `cyberlab/public` target check and paused the Collector; health stayed `ok`. No cursor or production data write was made.
 - **Root cause found:** source preflight returned `FileNotFoundError`; the guest reports the alerts bind mount unit `inactive`, `disabled`, and `findmnt` shows the target path still on the root filesystem. The DB checkpoint remains `gap=true` at offset 75,048.
 - **Next step:** owner sudo is required to start the already-approved read-only mount. Then verify SFTP visibility and cursor source-generation/EOF/lock guards before any `--apply`. Collector remains paused pending that evidence.
+
+## R14-54 — Dashboard mixed Wazuh event categories and alert deep links
+
+- **Symptom:** Dashboard's recorded-alert count and activity label combined security detections, Wazuh service-status records, and unclassified events, so the total could be mistaken for a security-alert-only count.
+- **Fix:** Added a shared PostgreSQL JSONB classifier and category counts (`security_event`, `system_status`, `unclassified`) to the Dashboard API. The UI labels the all-event totals explicitly and links each category to the matching Alerts filter. Alert URL filters now parse through a pure helper and restore the selected category and bounded alert ID.
+- **Retest:** PostgreSQL Dashboard/classification tests 5/5, frontend tests 70/70, lint, strict typecheck, production build, Ruff and targeted MyPy passed. The first frontend run exposed a stale source assertion tied to the old inline URL parser; updated that assertion and added direct parser cases before the 70/70 rerun. Production source restart passed; no migration or production data write.
+- **Remaining:** Live Admin click-through and production Dashboard category counts are pending an authenticated production browser session. Isolated test results are not counted as live UI acceptance.
