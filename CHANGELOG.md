@@ -1,7 +1,11 @@
+## 2027-01-02 — xác minh Dashboard/Alert/CSV và inventory live
+
+- Browser UAT production xác nhận phân nhóm Dashboard và deep link Alerts trên dữ liệu thật; Alert 9081 xuất hiện trong CSV 42 dòng với rule 554 và `security_event`; audit xuất báo cáo thành công. Làm mới provider qua UI xác nhận đủ 5 VM và trạng thái hiện tại. Collector đang tạm dừng; SFTP chưa thấy `alerts.json`, nên chưa áp dụng cursor hoặc tạo event mới.
+
 ## 2027-01-02 — tách category trên Dashboard và điều hướng sang Alerts
 
 - Dashboard API bổ sung counts `security_event`, `system_status`, `unclassified`; UI giải thích severity/day totals vẫn gồm mọi Wazuh event và mở đúng bộ lọc Alerts theo category. Deep link `event_category` được khôi phục vào bộ lọc khi mở trang.
-- PostgreSQL targeted tests 5/5; frontend 70/70; ESLint, strict typecheck, Vite build (1,622 modules), Ruff và MyPy PASS. Controlled restart không migration; health `ok`, UI 200, OpenAPI xác nhận `DashboardAlerts.by_category`. Browser Admin session/live click-through vẫn chờ owner đăng nhập.
+- PostgreSQL targeted tests 5/5; frontend 70/70; ESLint, strict typecheck, Vite build (1,622 modules), Ruff và MyPy PASS. Controlled restart không migration; health `ok`, UI 200, OpenAPI xác nhận `DashboardAlerts.by_category`. Phần kiểm tra trực tiếp bằng Admin được ghi ở mục production bên dưới.
 
 ## 2027-01-02 — phân loại Wazuh security events và service status
 

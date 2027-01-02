@@ -1,8 +1,16 @@
 # Kết quả tích hợp hạ tầng live
 
+## Giao diện production và làm mới provider — 2027-01-02 04:49 UTC
+
+- **PASS — Dashboard đã đăng nhập:** Admin production thấy 9.083 security event, 4 Wazuh status và 0 unclassified (tổng 9.087). Chọn “View Security events” mở `/alerts?event_category=security_event` và khôi phục filter.
+- **PASS — Alert 9081 và CSV:** chi tiết Alerts hiển thị rule 554, medium/level 5, `security_event`, “File added to the system.” CSV Security alerts lọc security-event + medium có 42 dòng, gồm Alert 9081. Audit PostgreSQL ghi `report.export` với `result=success`, `row_count=42`.
+- **HẠN CHẾ — downstream theo từng alert:** Alert 9081 chưa có incident link hay notification trực tiếp. Full chain thật đã xác minh cho Alert 8521 là riêng; lần này không tạo policy/incident. Badge Notifications có 2 unread nhưng không chứng minh liên quan Alert 9081.
+- **PASS — inventory provider hiện tại:** UI `Refresh providers` do owner cho phép hoàn tất lúc 11:49:46 giờ local. Có 5 VM và 5 asset links; 1 VM running (`CyberLab-Wazuh`), 4 stopped; VMware/VirtualBox đều available. Không đổi power state.
+- **BLOCKED — thu thập Wazuh mới:** Collector được pause bằng helper có DB guard (`cyberlab/public`, `cyberlab_app`). Manager API do owner-started báo Wazuh 4.14.11 và Windows Agent active. SFTP chỉ đọc trả missing-source sentinel cho `alerts.json` (size 0); checkpoint production `degraded`, `gap=false`. `wazuh_cursor --rebaseline-after-gap` không qua guard. Không `--apply`, bật lại Collector, policy hay event mới. Chờ output lệnh guest chỉ đọc của owner trước khi chọn đường cursor an toàn.
+
 ## Đính chính phân loại rule Wazuh — 2027-01-02
 
-Các mục cũ bên dưới gọi rule `5501/5502/5715` là Manager status; cách gọi đó sai. Metadata rule nhận diện đây là PAM/SSH authentication hoặc session events. Chúng không phải Wazuh service status và không phải FIM. Rule `554` với nhóm `syscheck` là FIM evidence. Ghi chú này đính chính các mục lịch sử nhưng không thay đổi dữ liệu/evidence gốc. Bộ phân loại API/UI hiện đã qua PostgreSQL/frontend regression và runtime guard; production browser click-through còn chờ Admin login.
+Các mục cũ bên dưới gọi rule `5501/5502/5715` là Manager status; cách gọi đó sai. Metadata rule nhận diện đây là PAM/SSH authentication hoặc session events. Chúng không phải Wazuh service status và không phải FIM. Rule `554` với nhóm `syscheck` là FIM evidence. Ghi chú này đính chính các mục lịch sử nhưng không thay đổi dữ liệu/evidence gốc. Bộ phân loại API/UI đã qua PostgreSQL/frontend regression và production browser click-through ngày 2027-01-02.
 
 ## Owner-provided UFW and post-restart recheck — 2026-12-25 11:01 UTC
 

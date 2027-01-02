@@ -1,9 +1,16 @@
+## 2027-01-02 — xác minh production UI, Alert 9081 và inventory live
+
+- **PASS — live Dashboard/deep link:** production Admin Dashboard trả 9.083 `security_event`, 4 `system_status`, 0 `unclassified` (9.087 Wazuh records tổng); nguồn đang degraded. Nút “View Security events” mở `/alerts?event_category=security_event` và bộ lọc được khôi phục.
+- **PASS — Alert/CSV/Audit:** Alert 9081 là rule 554, severity medium, category `security_event`, mô tả “File added to the system.” CSV lọc security-event + medium tải 42 dòng và có Alert 9081; PostgreSQL ghi `report.export` thành công, 42 dòng. Alert 9081 hiện chưa có incident/notification links; không gán downstream chain cho event này.
+- **PASS — inventory live:** `Refresh providers` hoàn tất qua CyberLab UI; 5 VM, 1 running (`CyberLab-Wazuh`), 4 stopped; VMware và VirtualBox đều available; 5 asset links. Không đổi power state trong refresh.
+- **BLOCKED — Wazuh source/cursor:** Collector đã pause an toàn, guest được owner bật, Manager API 4.14.11 và Windows Agent active. SFTP không thấy `alerts.json` (missing-source sentinel, size 0); checkpoint hiện `degraded`, `gap=false`. `wazuh_cursor --rebaseline-after-gap` bị guard chặn; không `--apply`, không bật Collector, không tạo thêm event/policy. Chờ output lệnh guest chỉ đọc để xác định file/mount.
+
 ## 2027-01-02 — Dashboard category breakdown và deep links
 
 - **PASS — implementation:** `/api/v1/dashboard` trả counts riêng cho `security_event`, `system_status`, `unclassified`; quyền summary bị giới hạn thì category counts cũng trả `null`. Dashboard nói rõ severity/ngày là tổng Wazuh event và có link lọc trực tiếp sang Alerts.
 - **PASS — isolated regression:** PostgreSQL targeted dashboard/classifier tests 5/5 trên test schema; frontend 70/70; ESLint, strict typecheck, Vite build 1,622 modules, Ruff và MyPy PASS.
 - **PASS — runtime:** Controlled project restart qua database target/least-privilege guard; health `ok`, UI HTTP 200, OpenAPI có `DashboardAlerts.by_category`; listener giữ loopback `127.0.0.1`.
-- **NOT RUN — live authenticated Dashboard:** production Admin session chưa có; không coi test fixture là dữ liệu live và chưa xác minh browser deep link.
+- **PASS — live authenticated Dashboard:** owner session verified real category counts and category deep link; details are in `docs/reports/final-integration/LIVE-INTEGRATION-RESULTS.md`.
 
 ## 2027-01-02 — sửa phân loại sự kiện Wazuh
 

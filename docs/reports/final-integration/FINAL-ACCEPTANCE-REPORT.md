@@ -1,5 +1,12 @@
 # Báo cáo nghiệm thu cuối M00–M14
 
+## Xác minh lại — 2027-01-02 04:49 UTC
+
+- Browser Admin production đã xác minh số category Dashboard và điều hướng category bằng dữ liệu thật; Alert 9081 là FIM rule 554 thật và xuất hiện trong CSV lọc 42 dòng có audit. Provider refresh đã xác minh 5 VM/5 asset links, không đổi power state.
+- Alert 9081 không liên kết incident/notification. Alert 8521 vẫn là full downstream chain thật đã xác minh riêng.
+- Collector được pause bằng helper có guard. Manager API do owner bật báo 4.14.11 và Agent 001 active, nhưng SFTP hiện trả missing-source sentinel cho `alerts.json`. Cursor degraded/no-gap; không `--apply`, bật Collector, policy hay event mới.
+- **Khuyến nghị hiện tại: NOT READY để nghiệm thu M07–M14.** Chờ lệnh sudo chỉ đọc kiểm tra nguồn file guest; chỉ resume sau khi EOF/cursor guards đạt. Kết nối lab cô lập xuyên hypervisor và Simulation evidence còn mở. M03–M06 vẫn accepted; M15 chưa mở.
+
 ## Đính chính phân loại Wazuh — 2027-01-02
 
 Một số ghi chú lịch sử bên dưới gọi rule `5501/5502/5715` là Manager status. Metadata Wazuh cho biết đây là PAM/SSH authentication hoặc session events; chúng không phải service status và không phải FIM evidence. Rule `554` thuộc nhóm `syscheck` và là FIM. Đính chính này không thay đổi record/evidence nguồn và không suy ra alert nào là tấn công.

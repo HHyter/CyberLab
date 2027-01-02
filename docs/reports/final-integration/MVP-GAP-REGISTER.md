@@ -1,5 +1,12 @@
 # Sổ đăng ký khoảng trống MVP M00–M14
 
+## Cập nhật production UI và Wazuh source — 2027-01-02 04:49 UTC
+
+- **PASS:** Dashboard category/deep link, chi tiết Alert 9081, CSV lọc + export audit, và inventory VMware/VirtualBox 5 VM đã được xác minh trong UI đã đăng nhập. Bằng chứng chi tiết trong `LIVE-INTEGRATION-RESULTS.md`.
+- **BLOCKED:** Manager và Agent API do owner bật đang active, nhưng SFTP chỉ đọc của Collector trả missing-source sentinel cho `alerts.json`; checkpoint DB degraded, `gap=false`. Guard cursor `--apply` chưa đạt, Collector vẫn paused và không tạo marker/event/policy mới.
+- **OPEN:** Alert 9081 chưa liên kết incident/notification; Alert 8521 là full chain đã xác minh riêng. Chưa xác minh kết nối target cô lập xuyên hypervisor và Simulation live. Không đổi network hoặc thao tác VM vulnerable.
+- **Kết luận:** M07–M14 vẫn **NOT READY** để owner nghiệm thu. M03–M06 vẫn accepted; M15 chưa mở.
+
 ## Đính chính phân loại sự kiện Wazuh — 2027-01-02
 
 Các mô tả lịch sử bên dưới gán `5501/5502/5715` thành Manager status cần được đọc là PAM/SSH authentication/session events. Chúng không phải service status và không phải FIM. Rule `554` với Wazuh `syscheck` groups là FIM event. Bộ phân loại API/UI mới sẽ dùng metadata allowlist và giữ dữ liệu không đủ căn cứ ở `unclassified`.

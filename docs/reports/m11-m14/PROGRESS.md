@@ -1,6 +1,6 @@
 # Tiến độ ticket M11–M14
 
-Current state after execution on 2026-12-20 UTC. The software, live and owner columns are separate. A software PASS does not mean live operation or owner acceptance.
+Số ticket bên dưới vẫn được đối chiếu từ từng file; bằng chứng live được cập nhật thêm ngày 2027-01-02 trong `../final-integration/LIVE-INTEGRATION-RESULTS.md`. Cột software, live và owner độc lập nhau; software PASS không đồng nghĩa toàn bộ live workflow đã đạt hoặc owner đã nghiệm thu.
 
 **37 tickets:** 30 VERIFIED, 4 IMPLEMENTED, 3 BLOCKED. **112 assertion rows:** 97 PASS, 0 FAIL, 15 BLOCKED, 0 NOT RUN, reconciled directly from ticket files. M14-007 software handover is now VERIFIED because the four final-integration reports were produced; its live gate remains BLOCKED and owner PENDING.
 

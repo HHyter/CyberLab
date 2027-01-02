@@ -1472,7 +1472,16 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [x] Add conservative `security_event` / `system_status` / `unclassified` mapping from Wazuh rule ID/groups to API and CSV without schema migration.
 - [x] Add backend PostgreSQL filter/CSV regression and frontend category controls; 5 backend targeted tests and 68 frontend tests PASS; ESLint, strict typecheck, build, Ruff and MyPy PASS.
 - [x] Controlled restart verified production DB guard, loopback health, OpenAPI category filter and UI source. Read-only production aggregate: 9,083 security events and 4 status records; 5501/5502/5715 classified as authentication/session, 554 as FIM, 502/503 as Wazuh status.
-- [ ] Production browser assertion for Alert 9081/CSV and its downstream incident/notification/audit remains NOT RUN until Admin signs in. No policy was enabled and no manual/fixture production DB write was issued; Collector continues routine ingestion.
+- [x] Production Admin verified Alert 9081 and its filtered CSV/export audit. **Still NOT RUN:** incident/notification linkage for Alert 9081; it currently has no downstream record. Collector is paused pending the verified Wazuh source path.
+
+## 2027-01-02 — Browser production và làm mới inventory
+
+- [x] Admin production xác minh số lượng category trên Dashboard và deep link category bằng dữ liệu PostgreSQL thật.
+- [x] Mở Alert 9081: Wazuh rule 554, level 5/medium, `security_event`, Windows Agent `cyberlab-windows-host`.
+- [x] Xuất CSV Security alerts với filter security-event + medium; 42 dòng, gồm Alert 9081. Audit production ghi `report.export` thành công, `row_count=42`.
+- [x] Làm mới VMware/VirtualBox inventory trong CyberLab UI: 5 bản ghi, 1 running, 4 stopped; 5 asset links. Không thao tác power VM.
+- [ ] Alert 9081 chưa liên kết incident/notification. Bằng chứng full chain của Alert 8521 là riêng biệt, không gộp hai alert.
+- [ ] Collector production vẫn paused vì SFTP của guest báo thiếu `alerts.json`; chưa chạy cursor `--apply` hoặc tạo event mới.
 
 ## 2027-01-02 — Dashboard Wazuh category breakdown
 
