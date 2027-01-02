@@ -1441,11 +1441,12 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [x] Audit UI đọc deep link `entity_type`/`entity_id`, lọc các loại entity bảo mật và điều hướng an toàn từ audit row về Alert/Incident. Alert và Incident có link sang audit entity tương ứng, chỉ hiện khi có `audit:read`.
 - [x] PostgreSQL integration trên `cyberlab_test`: bộ lọc entity ID chính xác và giới hạn độ dài PASS (1 test). Frontend security page tests 20/20, ESLint PASS, full frontend typecheck PASS, Ruff cho backend/test files PASS.
 - [x] Khởi chạy runtime dự án đã dừng bằng `scripts/start.ps1`; OpenAPI có `entity_id`, frontend runtime đang phục vụ audit deep-link code.
-- [ ] Authenticated browser click-through chưa chạy trong phiên hiện tại; cần phiên user có `audit:read`. Không ghi production record để tạo bằng chứng.
+- [x] Admin Browser UAT trên `cyberlab_test`: từ Alert #2408 mở form, tạo Incident #2, thấy liên kết Alert #2408 và Audit `security.incident.create`; read-only DB xác nhận đúng association, đúng một audit. Không ghi production DB.
 ## 2027-01-02 02:48 UTC — nối tạo incident từ alert
 
 - [x] Alert detail có liên kết tạo incident chỉ khi user có `incidents:manage`; link truyền đúng `alert_id` sang form.
 - [x] Incident form xác thực ID dương 32-bit, gửi `alert_id` trong API create và hiển thị lỗi API an toàn. Backend đã atomically tạo liên kết và audit theo contract hiện hữu; không đổi schema/migration.
 - [x] PostgreSQL regression cô lập `test_agent_asset_and_incident_api_workflow_has_rbac_audit_and_validation`: 1 passed trên `cyberlab_test`, xác minh incident detail có đúng alert và có audit `security.incident.create`.
 - [x] Frontend suite 67/67, ESLint, strict typecheck và Vite production build 1,622 modules PASS.
-- [ ] Authenticated browser click-through chưa chạy trong checkpoint này; cần phiên UAT/owner đăng nhập. Cross-hypervisor lab acceptance vẫn BLOCKED theo topology đã xác minh; M07–M14 chưa được đánh dấu owner-accepted.
+- [x] Admin UAT click-through cho Alert → Incident → Audit PASS trên schema test; Viewer/role browser gate chưa chạy trong lượt này.
+- [ ] Cross-hypervisor lab acceptance vẫn BLOCKED theo topology đã xác minh; M07–M14 chưa được đánh dấu owner-accepted.

@@ -149,4 +149,5 @@ No real alert/incident was created, no SQLite file was imported, no VM power sta
 - **Root cause:** Backend `IncidentCreate` already accepted optional `alert_id` and atomically persisted the association and audit; the UI created incidents without using that contract.
 - **Fix:** Added a permission-gated Alert detail link and bounded `alert_id` handling in the incident create form. Added PostgreSQL and frontend regression assertions; no migration or production write.
 - **Retest:** Targeted M07 PostgreSQL workflow 1/1, frontend 67/67, ESLint, strict typecheck and production build PASS. Source was committed and pushed as `56b063f75194d868156297b5440a25d524e65965`.
-- **Remaining:** Authenticated browser click-through is NOT RUN because isolated UAT listeners are unavailable; owner acceptance and Kali-to-target isolated network remain open.
+- **Browser verification:** isolated UAT Admin followed Alert #2408 → create form → Incident #2; detail linked back to Alert #2408 and filtered Audit Logs showed one successful `security.incident.create`. Read-only DB check confirmed test target and association; no production write.
+- **Remaining:** Viewer/role browser gate, owner acceptance, and Kali-to-target isolated network remain open.

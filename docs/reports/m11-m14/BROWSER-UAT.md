@@ -464,3 +464,11 @@ Owner-run elevated diagnostics found repeated host-only duplicate-IP enrollment 
 - **Historical failure preserved:** previous job `ed617857` failed with `incomplete_inventory`; it was not retried. This was an independent pre-dispatch inventory guard result, not evidence that a VM command ran.
 - **BLOCKED — safe target testing:** read-only host VM configurations show Kali VirtualBox host-only plus NAT, but Metasploitable2 VMware NAT plus private LAN Segment. No shared isolated segment is confirmed and NAT egress is enabled. Did not start Metasploitable2, modify network/firewall/routes, or run any attack/simulation. A genuine target alert and live Simulation correlation therefore remain NOT RUN.
 - **PASS — final backend regression:** 196 passed + 13 subtests after the correction; MyPy passed on 95 backend source files. One existing Starlette/httpx deprecation warning remains. Frontend source was unchanged.
+
+## Isolated Alert → Incident → Audit browser UAT — 2027-01-02 02:48–02:57 UTC
+
+- **PASS — target guard:** UAT UI/API ran on loopback ports `5177`/`8014`, against `cyberlab_test`, schema `m12_test_164f760d21a644baa506437ee4b6ab8a`, revision `20261221_03`; the runtime role was non-superuser and the Collector was disabled. Production database `cyberlab` was not targeted for writes.
+- **PASS — Admin browser flow:** from Alert `2408`, Admin opened “Create incident from this alert”; the form carried Alert ID `2408`, and the API created Incident `2`. The incident detail linked back to Alert `2408`; its audit view showed one successful `security.incident.create` entry.
+- **PASS — persistence evidence:** a read-only query in the same guarded UAT schema confirmed Incident `2` linked to Alert `2408` and exactly one create audit. This is isolated UAT data, not a genuine live Wazuh alert claim.
+- **NOT RUN — browser role denial:** a Viewer/browser session was not exercised in this pass. API/server RBAC and automated regression evidence remain separate and are not substituted for this browser assertion.
+- **Environment left available:** current-source UAT URLs are `http://127.0.0.1:5177/` and `http://127.0.0.1:8014/api/v1/health`; both returned HTTP 200 after startup. No production database write or live VM action occurred.

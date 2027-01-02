@@ -1157,4 +1157,4 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 ## 2027-01-02 — tạo incident trực tiếp từ alert
 
 - Alert detail cho phép user có `incidents:manage` mở form incident đã điền Alert ID; API create lưu alert association và audit trong cùng giao dịch. Form kiểm tra ID trước khi gửi.
-- Regression: PostgreSQL cô lập 1/1, frontend 67/67, lint/typecheck/build PASS. Không migration hoặc ghi production DB; authenticated browser UAT còn NOT RUN.
+- Regression: PostgreSQL cô lập 1/1, frontend 67/67, lint/typecheck/build PASS. Admin Browser UAT trên `cyberlab_test` tạo Incident #2 từ Alert #2408 và xác minh audit. Không migration hoặc ghi production DB.
