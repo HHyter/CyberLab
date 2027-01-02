@@ -1619,3 +1619,11 @@ The official tagged Wazuh 4.14.11 Windows Agent default file has one `<ossec_con
 - **PASS — frontend:** Node test runner 70/70, ESLint, `tsc --noEmit`, and Vite production build (1,622 modules).
 - **Unchanged live blocker:** the latest owner output shows Manager `alerts.json` present but the SFTP target unmounted. A non-interactive attempt to start the already-approved read-only mount returned `sudo: a password is required` before any state change. Cursor preflight/apply, Collector restart, policy, and production data remain untouched in this continuation.
 - M07–M14 remains NOT READY pending restored SFTP visibility, downstream live event chain, Kali-to-target isolation/correlation, and owner acceptance. M03–M06 remain ACCEPTED; M15 remains unopened.
+
+## 2027-01-02 21:36 +07 — live Collector và Alert → Incident evidence
+
+- **PASS:** Owner bật read-only SFTP mount. Cursor recovery chạy trên `cyberlab/public`/`cyberlab_app`; preflight `READY` và apply đạt guard, giữ nguyên 9.087 alert cùng 2 quarantine rows, không nhập lịch sử. Collector được bật lại qua helper có DB guard; health `ok`, checkpoint healthy.
+- **PASS:** Một benign marker mới tạo genuine Wazuh Alert 9095 (rule 554, level 5, Windows Agent `cyberlab-windows-host`). Incident #3 liên kết chính xác Alert #9095 và ghi `security.incident.auto_create`; Notification panel hiện notification mới; Dashboard hiển thị 9.095 persisted events và 3 incidents.
+- **PASS:** Filtered production alerts CSV gồm 43 dòng, có Alert 9095 và không có raw JSON. Incident CSV gồm 3 incident rows. Cả hai export có `report.export` success audit.
+- **PASS:** Temporary threshold-5 policy đã tắt lại sau một event; Collector vẫn chạy. Không migration, import history, sửa/xóa alert source hoặc thao tác VM/network.
+- **OPEN:** Kali-to-target isolated path và genuine Simulation correlation chưa chạy; exact Narrator speech và owner acceptance chưa chốt. M07–M14 vẫn **NOT READY FOR ACCEPTANCE**; M03–M06 **ACCEPTED**; M15 unopened. Evidence: `docs/reports/m11-m14/E-PROD-FIM-CHAIN-2027-01-02.md`.

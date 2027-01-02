@@ -1200,3 +1200,10 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 - Backend full PostgreSQL suite: 212 passed and 13 subtests passed; Ruff and MyPy (96 source files) passed.
 - Frontend: 70/70 tests, ESLint, whole-project TypeScript check and production build (1,622 modules) passed.
 - No source/runtime changes were made by the regression. Wazuh source visibility remains blocked because the approved SFTP bind mount needs interactive Ubuntu sudo; no cursor or production event mutation was attempted.
+
+## 2027-01-02 21:36 +07 — complete one genuine production FIM chain
+
+- Owner enabled the approved read-only Wazuh alerts mount. Guarded cursor recovery preserved existing alert/quarantine rows, skipped old source history, and allowed the production Collector to resume healthy.
+- One benign Windows FIM marker produced live Alert 9095. The approved temporary level-5 policy generated linked Incident #3 and its Admin notification; the policy was disabled immediately afterward.
+- Verified production Dashboard, incident link, auto-create audit and filtered CSV exports. Alerts CSV contains Alert 9095 in 43 rows and omits raw JSON; the incidents CSV contains Incident #3. Collector remains enabled. No database migration, historical import, alert-source edit/delete, network change or extra VM action.
+- M07–M14 remains NOT READY for owner acceptance because Kali-to-target isolation/real Simulation evidence and exact Narrator speech evidence are still open.

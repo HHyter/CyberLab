@@ -1493,3 +1493,12 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [x] Verify mixed FIM/status/unknown fixtures on isolated PostgreSQL; 5 targeted backend tests, 70 frontend tests, lint, strict typecheck, production build, Ruff and MyPy PASS.
 - [x] Deploy with the project start/stop scripts; production health, loopback UI and OpenAPI schema pass. No schema migration or manual/fixture production database write.
 - [ ] Browser UAT with a live Admin session remains NOT RUN; the production sign-in is ready at `http://127.0.0.1:5173/login`.
+
+## 2027-01-02 21:36 +07 — production Wazuh event-chain completion
+
+- [x] Owner-run SFTP bind mount is active and read-only; source visibility verified without changing the Manager file.
+- [x] Cursor rebaseline preflight returned `READY`; apply passed its production target, source-generation, stable-EOF, advisory-lock and row-preservation guards. No old alert history was imported; existing alert and quarantine rows were preserved.
+- [x] Guarded Collector enable verified `cyberlab/public`, `cyberlab_app`, loopback, health `ok`, and `COLLECTOR_FLAG=true`.
+- [x] One approved genuine benign FIM marker produced Alert **9095** (Windows Agent `cyberlab-windows-host`, rule `554`, level 5). Production Dashboard, Alert detail, Incident **#3**, notification panel, audit, and filtered CSV were verified. Alerts CSV had 43 rows, contained Alert 9095 and had no raw JSON column.
+- [x] Temporary one-shot global rule-level-5 auto-incident policy was disabled immediately after the event. Collector remains enabled. No migration, historical import, source-file edit/deletion, network change, or additional VM action.
+- [ ] Kali-to-target isolation and genuine Simulation correlation remain NOT RUN/BLOCKED; exact Narrator speech text and owner acceptance remain open. M07–M14 is NOT READY; M03–M06 are ACCEPTED; M15 has not started. See `docs/reports/m11-m14/E-PROD-FIM-CHAIN-2027-01-02.md`.

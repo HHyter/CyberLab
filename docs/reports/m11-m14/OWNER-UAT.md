@@ -1013,3 +1013,9 @@ Owner-run helper trước sửa trả `KEY_MATCH=BLOCKED reason=manager_key_read
 
 - Pinned SSH identity and host-key checks succeeded, but the ordinary `hungpham` guest account received `Permission denied` reading `/var/ossec/etc/ossec.conf` without sudo.
 - **NOT VERIFIED:** the `<ciphers>` value remains unobserved. Only an interactive sudo read can complete this; no file permissions or Wazuh settings were changed.
+
+## Production event-chain update — 2027-01-02 21:36 +07
+
+- **PASS:** the read-only Wazuh mount/cursor recovery, Collector restore, one genuine FIM alert (#9095), auto Incident #3, Admin notification, audit, Dashboard and filtered CSV are verified in `E-PROD-FIM-CHAIN-2027-01-02.md`.
+- The temporary policy used for this approved single event is disabled. The Collector remains enabled.
+- **Still open for owner acceptance:** Kali-to-target isolation and genuine Simulation evidence are unverified; exact Narrator speech strings are not recorded. M03–M06 remain accepted. M07–M14 is not owner-accepted, and M15 is not started.

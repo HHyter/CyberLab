@@ -115,3 +115,10 @@ Current-source UAT remains available only on loopback `5175/8012`: UI and `/api/
 - **Git:** `feature/final-live-integration` at `56b063f75194d868156297b5440a25d524e65965`, pushed and equal to origin feature; no merge to main.
 - **Browser PASS:** Admin used the current-source isolated UAT, created Incident #2 from Alert #2408, saw the exact association and the `security.incident.create` audit. Read-only database verification confirmed `cyberlab_test` and one audit. No production DB write.
 - **Still open:** Viewer/role browser gate for this new action, exact Narrator speech, safe Kali-to-target shared isolated network and genuine target event, and owner acceptance. M03–M06 remain ACCEPTED; M07–M14 remain pending acceptance; M15 is not started.
+
+## Production event-chain checkpoint — 2027-01-02 21:36 +07
+
+- **PASS:** owner restored the approved SFTP read-only mount; guarded cursor rebaseline skipped prior history and preserved existing alert/quarantine rows. Production Collector is enabled and the Dashboard reports a healthy source.
+- **PASS:** one approved genuine FIM marker became Alert 9095 (Agent `cyberlab-windows-host`, rule 554, level 5); auto-incident #3, unread Admin notification and successful audit are linked to it.
+- **PASS:** production Dashboard, Alert details, Incident detail, notification center and filtered alerts/incident CSV were inspected. Alert CSV contains 9095 (43 rows, no `raw_json`); Incident CSV contains #3. Policy is disabled again.
+- **Open:** safe Kali-to-target network isolation and target-side live Simulation evidence, exact Narrator spoken strings, and owner acceptance. No migration or Wazuh upgrade. M03–M06 accepted; M07–M14 not accepted; M15 unopened. See `E-PROD-FIM-CHAIN-2027-01-02.md`.

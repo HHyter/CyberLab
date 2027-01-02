@@ -472,3 +472,13 @@ Owner-run elevated diagnostics found repeated host-only duplicate-IP enrollment 
 - **PASS — persistence evidence:** a read-only query in the same guarded UAT schema confirmed Incident `2` linked to Alert `2408` and exactly one create audit. This is isolated UAT data, not a genuine live Wazuh alert claim.
 - **NOT RUN — browser role denial:** a Viewer/browser session was not exercised in this pass. API/server RBAC and automated regression evidence remain separate and are not substituted for this browser assertion.
 - **Environment left available:** current-source UAT URLs are `http://127.0.0.1:5177/` and `http://127.0.0.1:8014/api/v1/health`; both returned HTTP 200 after startup. No production database write or live VM action occurred.
+
+## Production Admin event-chain verification — 2027-01-02 21:32–21:36 +07
+
+- **PASS — Alerts:** after guarded cursor recovery and Collector restore, the authenticated production UI showed live Alert #9095, medium/rule level 5, Wazuh rule 554, `File added to the system`, Agent `cyberlab-windows-host`; source status was healthy.
+- **PASS — Incident:** Incident #3 is `auto_created`, and detail links back to Alert #9095.
+- **PASS — Notification:** panel showed the newly persisted “A security incident is ready for review” item; it was left unread.
+- **PASS — Audit:** incident auto-create and both CSV exports have successful audit entries; policy enable/disable updates were visible in recent audit activity.
+- **PASS — CSV:** Security Alerts CSV filtered to Security event + medium downloaded with 43 rows, includes 9095, and has no raw JSON column. Incidents CSV has three rows including Incident #3; the export does not include the alert link field.
+- **Containment:** the approved threshold-5 policy was disabled after the one event. No triage, incident workflow edit, notification read, source edit, migration, network/VM change or Wazuh upgrade was performed.
+- Overall M07–M14 remains **NOT READY** for acceptance; Kali-to-target simulation and owner acceptance remain open. Detailed evidence is `E-PROD-FIM-CHAIN-2027-01-02.md`.

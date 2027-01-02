@@ -186,3 +186,11 @@ No real alert/incident was created, no SQLite file was imported, no VM power sta
 - **Fix:** thêm `--rebaseline-after-source-unavailable` với DB target guard, exact checkpoint/error guard, lock Collector, hai metadata-only EOF đọc ổn định và apply-time row-count recheck. Chỉ cập nhật checkpoint; không xóa/ghi lại alert hay quarantine.
 - **Verification:** toàn bộ `test_m07_security_postgres.py` đạt 49/49 trên `cyberlab_test`, gồm giữ alert/quarantine, từ chối unsupported/partial state, changed counts/stale checkpoint và regression collector/gap hiện hữu; Ruff và targeted MyPy PASS. Lượt suite đầu phát hiện assertion gap hiện hữu bị đặt nhầm trong test mới; assertion đã chuyển về đúng test và rerun full suite đạt. Không production write.
 - **Live blocker:** guest root cho thấy `alerts.json` 104.202 byte, nhưng target SFTP không mounted/file chưa hiện. Cần owner bật lại read-only mount đã duyệt; sau đó chạy read-only preflight trước khi cân nhắc `--apply`.
+
+## R14-57 — guarded Wazuh cursor recovery and genuine downstream event
+
+- **Resolved:** owner started the exact approved alerts bind mount. Read-only `findmnt` showed the Manager source mounted at the SFTP target with `ro`; `UnitFileState=disabled` remains intentional, so the mount is not persistent across boot.
+- **Cursor recovery:** preflight was `READY` on `cyberlab/public`/`cyberlab_app`; apply rechecked source generation/EOF and acquired the advisory lock. It preserved 9,087 alerts and 2 quarantine rows and skipped source bytes to the fresh EOF. The source was not modified and old history was not imported.
+- **Collector:** enabled through the existing guarded helper; target `cyberlab/public`, loopback runtime, API health `ok`, flag `true`. Dashboard later showed a healthy checkpoint.
+- **Genuine chain:** one approved benign Windows marker produced Alert 9095 (rule 554/level 5). The short-lived owner-approved policy created Incident #3 and an Admin notification; policy was disabled immediately after. Alert/incident CSVs and audit were verified in the production browser.
+- **Remaining:** this does not establish Kali-to-target isolation or Simulation correlation. No migration, Manager upgrade, real network change or VM power-state change occurred. Full evidence is in `E-PROD-FIM-CHAIN-2027-01-02.md`.
