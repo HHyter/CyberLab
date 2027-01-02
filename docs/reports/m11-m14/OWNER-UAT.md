@@ -1,5 +1,9 @@
 # Unified M07–M14 owner UAT checklist
 
+## Classification correction — 2027-01-02
+
+Earlier entries below called Wazuh rules `5501/5502/5715` “Manager status”. That wording was incorrect. Their rule metadata identifies PAM/SSH authentication or session events; they are not Wazuh service status and are not FIM evidence. Rule `554` with `syscheck` groups is a FIM event. The current API/UI implements explicit `security_event` / `system_status` / `unclassified` output and filtering; PostgreSQL/frontend regressions and local production runtime verification passed. Authenticated production browser assertions remain pending.
+
 ## Latest operational update — 2026-12-27 18:43 UTC
 
 - **PASS — Kali lifecycle:** VirtualBox saved-state resume was corrected to start a saved VM with `startvm`; the paused-state command remains `controlvm resume`. M04 hypervisor regressions passed 46/46 and Ruff passed. Production UI job `ef40994a` resumed Kali from Suspended to Running in 25.9s; provider observation and a successful audit event match. Kali remains running for owner use.

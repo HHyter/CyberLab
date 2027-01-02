@@ -1,9 +1,14 @@
 # Evidence index — M11–M14
 
+## Classification correction — 2027-01-02
+
+Historical rows that call Wazuh rules `5501/5502/5715` “Manager status” are corrected: these are PAM/SSH authentication or session events, not service status and not FIM. Rule `554` with `syscheck` groups is FIM. The correction preserves original evidence while superseding its inaccurate category label.
+
 All paths are relative to the repository root. Files in the local `logs/` directory are ignored by Git and are not part of the source diff. Fixture/test evidence is explicitly not live security evidence.
 
 | Evidence ID | Ticket/test | UTC | Environment | Artifact / evidence | Integrity/check |
 |---|---|---|---|---|---|
+| E-WAZUH-CATEGORY-2027-01-02 | M09/M12/M14 | 2027-01-02 | `cyberlab_test` targeted PostgreSQL fixtures; production read-only | `TEST-RESULTS.md`, `PROGRESS.md`, `backend/tests/test_m07_security_postgres.py`, `frontend/src/features/alerts/AlertsPage.jsx` | 5 backend tests and 68 frontend tests; lint/typecheck/build/Ruff/MyPy PASS. Production target guard classified 9,083 security events and 4 Wazuh service-status records without selecting raw payloads. No migration/manual production write. |
 | E-WAZUH-UFW-RESTART-2026-12-25T11:01 | M07/M08/M14 | 2026-12-25 11:01 | Owner-provided Ubuntu guest console screenshot plus read-only production DB/API checks | `LIVE-INTEGRATION-RESULTS.md`, `FINAL-ACCEPTANCE-REPORT.md`, `OWNER-UAT.md` | Manager active; 1514 host-only queue 0/128; UFW active, default deny inbound/allow outbound, only host-only inbound ports 22/55000/1514/1515. Agent active; production DB target and cursor verified; 8,958 alerts. Egress isolation remains unverified. |
 | E-PROD-COLLECTOR-QUIET-WINDOW-2026-12-25T10:52 | M07/M09/M10/M14 | 2026-12-25 10:52 | Read-only production PostgreSQL using loopback runtime role; Alembic verification CLI | `LIVE-INTEGRATION-RESULTS.md`, `FINAL-ACCEPTANCE-REPORT.md`, `PROGRESS.md` | Exact target `cyberlab/public`, supported head `20261221_03`; checkpoint healthy/no-gap; Agent active; 8,949 alert rows unchanged over 35 sec. No write/migration. |
 | E-WAZUH-GUEST-READONLY-2026-12-25T10:47 | M07/M09/M14 | 2026-12-25 10:47 | Pinned SSH and host-to-guest TCP probes; no sudo or mutation | `LIVE-INTEGRATION-RESULTS.md`, `M07-WAZUH-DEDICATED-VM.md`, `FINAL-ACCEPTANCE-REPORT.md` | Ubuntu 24.04.5, Manager active, 43 GiB Manager-volume free; host-only 22/1514/1515/55000 reachable, NAT-address probes fail; mount `ro`. NAT is still the default route; current UFW active rules need interactive sudo. Host has 2.54 GiB free, below lifecycle gate. |

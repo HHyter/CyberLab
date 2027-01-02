@@ -1,3 +1,8 @@
+## 2027-01-02 — phân loại Wazuh security events và service status
+
+- Bổ sung phân loại an toàn dựa trên rule ID/groups, bộ lọc Alert list/CSV và correction cho ghi chú lịch sử đã gọi `5501/5502/5715` là status. Unknown metadata giữ `unclassified`.
+- PostgreSQL targeted regression 5/5, frontend 68/68, ESLint, strict typecheck, Vite build (1,622 modules), Ruff và MyPy đều PASS. Production read-only guard phân loại 9,083 security events và 4 service-status records; rule 5501/5502/5715 là security/authentication events. Backend/frontend được controlled restart; health `ok`, OpenAPI có `event_category`, UI root 200. Browser click-through vẫn chờ Admin login; không migration, policy change hoặc manual/fixture production DB write nào được thực hiện. Collector tiếp tục hoạt động theo cấu hình đã bật.
+
 ## 2026-12-28 — ghi nhận blocker kết nối Kali–Ubuntu
 
 - Ghi lại phép thử liên kết VirtualBox host-only sang VMware VMnet1 và kết quả không tương thích interface. Đã rollback NIC phụ Kali về NAT cable-off, xác minh trạng thái trước đó được giữ nguyên.
@@ -1070,7 +1075,7 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 - CA-verified Manager API trả Agent 001 active; pinned SSH xác nhận Manager 4.14.11-1 và alert SFTP mount read-only.
 - Không tạo marker/policy, không migrate hoặc thay đổi database, Wazuh, network hay VM. Alert tăng thêm chưa được phân loại là FIM.
 - Ghi lại headroom của host: 15,19 GiB RAM nhìn thấy, 2,71 GiB trống, CPU load 43%, D: còn 111,04 GiB. Không khởi động thêm VM Wazuh 5.0 vì thiếu RAM trống theo mức tối thiểu 8 GB.
-- Read-only follow-up xác nhận Collector production tự bắt kịp hai source records và cursor về EOF; 12 alert mới nhất là Manager status, không có `syscheck`. Không tạo FIM event/policy mới.
+- Read-only follow-up xác nhận Collector production tự bắt kịp hai source records và cursor về EOF; 12 alert mới nhất là PAM/SSH authentication/session events, không phải service status hoặc FIM. Không tạo FIM event/policy mới.
 ## 2026-12-25 17:34 UTC — cập nhật bằng chứng Manager và UAT
 
 - Ghi nhận ảnh owner gửi: Manager active sau restart; 1514 nghe trên host-only; UFW deny inbound mặc định và giới hạn 22/55000/1514/1515 theo host-only trên ens193. Không sửa firewall/listener.

@@ -1,5 +1,9 @@
 # Báo cáo nghiệm thu cuối M00–M14
 
+## Đính chính phân loại Wazuh — 2027-01-02
+
+Một số ghi chú lịch sử bên dưới gọi rule `5501/5502/5715` là Manager status. Metadata Wazuh cho biết đây là PAM/SSH authentication hoặc session events; chúng không phải service status và không phải FIM evidence. Rule `554` thuộc nhóm `syscheck` và là FIM. Đính chính này không thay đổi record/evidence nguồn và không suy ra alert nào là tấn công.
+
 ## Cập nhật bằng chứng guest sau restart — 2026-12-25 11:01 UTC
 
 - Ảnh console do owner gửi xác nhận `wazuh-manager` active sau restart, TCP/1514 listen trên host-only với queue `0/128`; UFW active và chỉ có inbound allow từ host-only Windows đến guest trên TCP/22, 55000, 1514, 1515.

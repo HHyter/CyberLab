@@ -3,7 +3,7 @@
 from datetime import UTC, date, datetime, time, timedelta
 from typing import TypedDict
 
-from sqlalchemy import Date, cast, func, select
+from sqlalchemy import Date, case, cast, func, literal, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from ..models.identity import Role, User
@@ -21,6 +21,7 @@ from ..models.security import (
     SecurityPolicy,
     SecurityQuarantine,
 )
+from ..services.security_alert_classification import SECURITY_EVENT_GROUPS, SYSTEM_STATUS_RULE_IDS
 
 
 class AlertDaySummary(TypedDict):
@@ -115,6 +116,7 @@ def alerts_page(
     from_at: datetime | None = None,
     to_at: datetime | None = None,
     source_ip: str | None = None,
+    event_category: str | None = None,
 ):
     statement = select(SecurityAlert).order_by(SecurityAlert.event_at.desc().nullslast(), SecurityAlert.id.desc())
     count_statement = select(func.count()).select_from(SecurityAlert)
@@ -135,12 +137,26 @@ def alerts_page(
         filters.append(SecurityAlert.event_at <= to_at)
     if source_ip:
         filters.append(SecurityAlert.source_ip == source_ip)
+    if event_category:
+        filters.append(security_alert_category_expression() == event_category)
     if filters:
         statement = statement.where(*filters)
         count_statement = count_statement.where(*filters)
     rows = session.scalars(statement.offset(offset).limit(limit)).all()
     total = int(session.scalar(count_statement) or 0)
     return list(rows), total
+
+
+def security_alert_category_expression():
+    """Return the PostgreSQL JSONB expression matching Python event classification."""
+    groups = SecurityAlert.raw_json["rule"]["groups"]
+    is_system_status = SecurityAlert.rule_id.in_(SYSTEM_STATUS_RULE_IDS) & groups.contains(["ossec"])
+    is_security_event = or_(*(groups.contains([group]) for group in sorted(SECURITY_EVENT_GROUPS)))
+    return case(
+        (is_system_status, literal("system_status")),
+        (is_security_event, literal("security_event")),
+        else_=literal("unclassified"),
+    )
 
 
 def alert_by_id(session: Session, alert_id: int, *, for_update: bool = False) -> SecurityAlert | None:

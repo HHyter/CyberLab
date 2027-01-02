@@ -1,5 +1,9 @@
 # Sổ đăng ký khoảng trống MVP M00–M14
 
+## Đính chính phân loại sự kiện Wazuh — 2027-01-02
+
+Các mô tả lịch sử bên dưới gán `5501/5502/5715` thành Manager status cần được đọc là PAM/SSH authentication/session events. Chúng không phải service status và không phải FIM. Rule `554` với Wazuh `syscheck` groups là FIM event. Bộ phân loại API/UI mới sẽ dùng metadata allowlist và giữ dữ liệu không đủ căn cứ ở `unclassified`.
+
 ## App availability and resource gate — 2026-12-25 18:04 UTC
 
 - **PASS — read-only availability:** production and isolated UAT UI roots and API health endpoints returned HTTP 200; listeners are bound to loopback.

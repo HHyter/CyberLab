@@ -1321,14 +1321,14 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [ ] **NOT RUN:** app-mediated lifecycle job. Exact safe VM/action is not selected and the latest one-sample RAM value is below the active three-sample ≥4 GiB start gate.
 - [ ] **OPEN:** owner acceptance for M07–M14; no acceptance inferred and M15 remains unopened.
 - [x] Refresh production read-only cursor/aggregate and CA-verified Agent status at 11:23 UTC; record the new EOF and active heartbeat without creating a marker.
-- [x] **RESOLVED at 11:24 UTC:** metadata review shows the latest 12 alerts are Manager status rules `5501/5502/5715`, with zero `syscheck`; do not count them as a new FIM event.
+- [x] **CORRECTED at 2027-01-02:** rules `5501/5502/5715` are PAM/SSH authentication or session events, not Manager status. They are not FIM evidence. Rule `554` with Wazuh `syscheck` groups is FIM evidence. See the current event classification slice and correction note in the live integration report.
 - [x] Record host RAM/CPU/D: capacity for the future Wazuh 5.0 alternative; mark the additional guest infeasible at the current 2.71 GiB free-memory snapshot.
 - [x] Verify the already-running Collector advanced to EOF and drained the observed source tail after the two-record read-only preflight.
 - [x] Refresh read-only production cursor, Agent heartbeat, Manager/listener state and loopback health at 11:35 UTC; record the wildcard bind on 1515 separately from the host-only UFW rule.
 - [x] Record Chrome activation failure without sending UI input; preserve earlier dated Browser UAT PASS evidence.
-- [x] Classify the latest production alert window using a read-only target guard and safe metadata only; confirm Manager status records are not FIM.
+- [x] Classify the latest production alert window using a read-only target guard and safe metadata only; correct rule labels so PAM/SSH session events are distinct from Wazuh service status and FIM.
 - [x] Recheck production cursor EOF and source tail without applying/resetting the cursor.
-- [x] Verify current live-source catch-up and classify the latest six production alert rows as Manager status telemetry, not FIM.
+- [x] Verify current live-source catch-up; latest rows `5501/5502/5715` were authentication/session signals, not Wazuh service status or FIM.
 - [x] Revalidate persisted genuine alert 8521 relationships and existing filtered CSV audit using read-only production queries; preserve the previous browser evidence without exporting again.
 - [ ] **NOT RUN:** owner Narrator speech and app-mediated lifecycle; exact safe VM/action and the ≥4 GiB three-sample host gate remain required.
 - [ ] **OPEN:** M07–M14 owner acceptance; do not start M15.
@@ -1466,3 +1466,10 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [x] Production Collector re-enabled through the guarded helper; current cursor is healthy/no-gap at source EOF and 9,087 genuine alerts are stored.
 - [x] One approved FIM marker generated genuine Alert `9081` (Windows Agent `001`, rule `554`, level `5`). No fixture or synthetic alert was used.
 - [ ] New alert Dashboard/CSV browser evidence and its downstream Incident/Notification/Audit are not complete. The owner-approved temporary global level-5 auto-incident policy has not yet been activated because production browser is at `/login`; keep its enabled window limited to one new FIM event and disable it immediately. Do not infer these assertions from UAT or the older Alert `8521` evidence.
+
+## 2027-01-02 — Wazuh event category correction and integration
+
+- [x] Add conservative `security_event` / `system_status` / `unclassified` mapping from Wazuh rule ID/groups to API and CSV without schema migration.
+- [x] Add backend PostgreSQL filter/CSV regression and frontend category controls; 5 backend targeted tests and 68 frontend tests PASS; ESLint, strict typecheck, build, Ruff and MyPy PASS.
+- [x] Controlled restart verified production DB guard, loopback health, OpenAPI category filter and UI source. Read-only production aggregate: 9,083 security events and 4 status records; 5501/5502/5715 classified as authentication/session, 554 as FIM, 502/503 as Wazuh status.
+- [ ] Production browser assertion for Alert 9081/CSV and its downstream incident/notification/audit remains NOT RUN until Admin signs in. No policy was enabled and no manual/fixture production DB write was issued; Collector continues routine ingestion.

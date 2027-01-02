@@ -41,6 +41,7 @@ from ...schemas.security import (
 )
 from ...services import security as service
 from ...services.auth import permission_codes
+from ...services.security_alert_classification import classify_wazuh_event
 from ...services.security_source import security_source_snapshot
 from .dependencies import AuthAPIError, AuthContext, get_auth_context, request_id, require_csrf, require_permission
 
@@ -72,6 +73,7 @@ def _alert_read(alert: SecurityAlert) -> SecurityAlertRead:
         agent_external_id=alert.agent_external_id,
         agent_name=alert.agent_name,
         rule_id=alert.rule_id,
+        event_category=classify_wazuh_event(alert.rule_id, alert.raw_json),
         rule_level=alert.rule_level,
         severity=alert.severity,  # type: ignore[arg-type]
         description=alert.description,
@@ -199,6 +201,7 @@ def list_security_alerts(
     from_at: datetime | None = Query(default=None, alias="from"),
     to_at: datetime | None = Query(default=None, alias="to"),
     source_ip: str | None = Query(default=None, min_length=1, max_length=45),
+    event_category: str | None = Query(default=None, pattern="^(security_event|system_status|unclassified)$"),
     _: AuthContext = Depends(require_permission("security:raw:read")),
     db: Session = Depends(get_session),
 ) -> SecurityAlertPage:
@@ -233,6 +236,7 @@ def list_security_alerts(
         from_at=from_utc,
         to_at=to_utc,
         source_ip=normalized_source_ip,
+        event_category=event_category,
     )
     return SecurityAlertPage(items=[_alert_read(item) for item in rows], total=total, page=page, page_size=page_size)
 

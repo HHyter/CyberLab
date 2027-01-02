@@ -84,11 +84,20 @@ test('alert triage guards against duplicate in-flight mutations per alert', asyn
 
 test('alert filter controls use the documented bounded REST query parameters', async () => {
   const source = await readFile(new URL('../alerts/AlertsPage.jsx', import.meta.url), 'utf8');
-  for (const parameter of ['triage_status', 'alert_id', 'severity', 'agent_id', 'rule_id', 'source_ip', 'from', 'to']) {
+  for (const parameter of ['triage_status', 'alert_id', 'severity', 'event_category', 'agent_id', 'rule_id', 'source_ip', 'from', 'to']) {
     assert.ok(source.includes(`query.set('${parameter}'`), `missing ${parameter} filter mapping`);
   }
   assert.match(source, /type="datetime-local"/);
   assert.match(source, /maxLength=\{80\}/);
+  assert.match(source, /System status/);
+  assert.match(source, /Unclassified/);
+});
+
+test('CSV alert reports can filter event category and keep explicit severity controls', async () => {
+  const source = await readFile(new URL('../reports/ReportsPage.jsx', import.meta.url), 'utf8');
+  assert.match(source, /params\.set\('event_category', alertCategory\)/);
+  assert.match(source, /aria-label="Event category"/);
+  assert.match(source, /aria-label="Alert severity"/);
 });
 
 test('agent alert filter accepts only positive 32-bit integer IDs', () => {

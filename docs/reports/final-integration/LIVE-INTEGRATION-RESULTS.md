@@ -1,5 +1,9 @@
 # Kết quả tích hợp hạ tầng live
 
+## Đính chính phân loại rule Wazuh — 2027-01-02
+
+Các mục cũ bên dưới gọi rule `5501/5502/5715` là Manager status; cách gọi đó sai. Metadata rule nhận diện đây là PAM/SSH authentication hoặc session events. Chúng không phải Wazuh service status và không phải FIM. Rule `554` với nhóm `syscheck` là FIM evidence. Ghi chú này đính chính các mục lịch sử nhưng không thay đổi dữ liệu/evidence gốc. Bộ phân loại API/UI hiện đã qua PostgreSQL/frontend regression và runtime guard; production browser click-through còn chờ Admin login.
+
 ## Owner-provided UFW and post-restart recheck — 2026-12-25 11:01 UTC
 
 - **PASS — Manager/firewall evidence:** ảnh console owner gửi sau lần restart hiển thị `wazuh-manager` active và listener TCP/1514 trên địa chỉ host-only của guest với hàng đợi `0/128`. UFW đang active, mặc định deny inbound, allow outbound, không forward. Bốn luật inbound được liệt kê chỉ cho nguồn host-only Windows vào guest trên `ens193`, TCP/22, 55000, 1514 và 1515.
@@ -1465,14 +1469,14 @@ The release check found Wazuh 4.14.12 released 2026-12-21 and Wazuh 5.0.0 releas
 - **PASS — production target and cursor:** the reviewed preflight sets the transaction read-only and reports `cyberlab/public`, role `cyberlab_app`, server loopback. Current aggregates are 8,979 alerts / 1 incident / 1 notification / 0 enabled policies. Cursor is healthy/no-gap/history-skipped at byte offset and observed EOF `8,161,940`; pending bytes 0; SFTP returned 0 bytes after the cursor.
 - **PASS — Manager API/Agent:** the TLS client using the configured CA returned two agents; Windows Agent 001 is active, Wazuh 4.14.11, last keepalive `2026-12-25T11:23:00Z`. `CONFIG_STATUS=configured_unverified` is the static completeness status returned by `WazuhSettings.from_env()` before a live probe; it does not contradict the successful CA-verified API call.
 - **PASS — current guest/host facts:** strict pinned SSH reports Manager package `4.14.11-1` active and the alerts SFTP mount `ro`. Host RAM sample is 2.71 GiB free; the active goal's three-sample 4 GiB gate remains unmet. One VMware VM (`CyberLab-Wazuh`) is running; VirtualBox Kali is stopped. No lifecycle command was issued.
-- The 11:23 preflight itself was read-only and created no marker/policy/migration. The already-running background Collector continued normal source processing; its later catch-up and the three persisted Manager-status alerts are described below. Existing genuine event-chain evidence remains separate from this status telemetry.
+- The 11:23 preflight itself was read-only and created no marker/policy/migration. The already-running background Collector continued normal source processing; its later catch-up and the three persisted PAM/SSH authentication/session alerts are described below. Existing genuine event-chain evidence remains separate from these records.
 - **Host capacity for the 5.0 alternative:** the latest host snapshot reports 15.19 GiB visible RAM, 2.71 GiB available, 43% CPU load and D: 111.04 GiB free. Current RAM headroom is below the 8 GiB Manager minimum; do not start a second Wazuh guest in this state. Disk capacity alone is not sufficient evidence of deployability.
 
 ### Collector catch-up and safe alert classification — 2026-12-25 11:24 UTC
 
 - **PASS — production Collector observed:** read-only preflight first found two complete source records (2,066 bytes) after cursor EOF `8,164,753`. Five seconds later the read-only check found cursor `8,167,567`, source size equal to the cursor and zero pending bytes; aggregate alert count moved from 8,982 to 8,985. This verifies the already-running production collector advanced its real source checkpoint; no enable/restart command was run.
 - **PASS — metadata-only classification:** a transaction guarded to `cyberlab/public`, runtime `cyberlab_app` and loopback inspected only safe columns/operators. The latest 12 alerts are Manager agent `000`, rule IDs `5501`, `5502`, `5715`, and none has a `syscheck` field. This is real status telemetry, not new FIM evidence; no raw payload or file path was selected.
-- Existing genuine FIM event-chain evidence remains the prior approved test. No new marker, policy or explicit production write was issued by this recheck; the already-running Collector persisted three genuine Manager-status alerts while catching up.
+- Existing genuine FIM event-chain evidence remains the prior approved test. No new marker, policy or explicit production write was issued by this recheck; the already-running Collector persisted three genuine PAM/SSH authentication/session alerts while catching up.
 
 ### Wazuh/production revalidation and browser access retry — 2026-12-25 11:35 UTC
 

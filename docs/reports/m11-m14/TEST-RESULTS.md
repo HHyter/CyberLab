@@ -1,5 +1,16 @@
 # M11–M14 test and verification results
 
+## Wazuh event classification correction — 2027-01-02
+
+| Case | Command / evidence | Expected result | Actual result | Status |
+|---|---|---|---|---|
+| WZ-CLASSIFY-PG-01 | From `backend/`: `.\.venv\Scripts\python.exe -m pytest -q tests\test_security_alert_classification.py tests\test_m07_security_postgres.py::test_security_alert_filters_match_allowlisted_fields_and_reject_invalid_ranges tests\test_m07_security_postgres.py::test_report_exports_are_filtered_bounded_role_scoped_and_formula_safe` | PostgreSQL JSONB category expression and API/CSV filters agree; unsupported category is rejected; raw payload remains excluded | Unit cases covered rules 502/505, 554, 5715, 5502 and generic/malformed metadata. Disposable PostgreSQL tests covered status/FIM/auth/unknown groups, filtering, CSV category, formula escaping and RBAC. | PASS — 5 tests, one existing Starlette/httpx deprecation warning |
+| WZ-CLASSIFY-FRONTEND-01 | `npm.cmd test --prefix frontend`; `npm.cmd run lint --prefix frontend`; `npm.cmd run typecheck --prefix frontend`; `npm.cmd run build --prefix frontend` | Alert and CSV category controls use API contract and compile | 68/68 tests; lint and strict typecheck exit 0; Vite transformed 1,622 modules and built successfully. | PASS |
+| WZ-CLASSIFY-RUNTIME-01 | Controlled `scripts\\stop.ps1` / `scripts\\start.ps1`; GET health/OpenAPI/UI; target-guarded read-only PostgreSQL aggregate | Production stays on loopback/cyberlab, new filter is loaded, and status/auth/FIM categories use stored rule metadata | Start guard passed; health `ok`; UI 200; OpenAPI contains `event_category`; DB read-only aggregate is 9,083 security events and 4 status records. Rule 502/503 are status; 5501/5502/5715 are auth/session; rule 554 is security/FIM. | PASS — runtime/read-only |
+| WZ-CLASSIFY-BROWSER-01 | Authenticated production browser at `127.0.0.1:5173` | Review category labels/filter and Alert 9081 CSV on real DB | No Admin browser session was available. No policy or data was changed to make this assertion pass. | NOT RUN — Admin login required |
+
+No migration or manual/fixture write to the production DB ran. The preconfigured Collector was left in normal operation; its routine ingestion may continue independently. The category aggregation itself was a target-guarded read-only query that selected only rule/category/count metadata and no raw alert payloads.
+
 ## Simulation latency correction — 2026-12-27 16:33 UTC
 
 | Case | Command / evidence | Actual result | Status |

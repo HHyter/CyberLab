@@ -11,6 +11,7 @@ AlertTriage = Literal["open", "acknowledged", "false_positive"]
 IncidentStatus = Literal["open", "investigating", "resolved", "closed"]
 IncidentPriority = Literal["low", "medium", "high", "critical", "unknown"]
 SourceStatus = Literal["not_configured", "configured_unverified", "healthy", "degraded", "stale", "gap", "unknown"]
+AlertEventCategory = Literal["security_event", "system_status", "unclassified"]
 
 
 class SecuritySourceStatusRead(BaseModel):
@@ -60,6 +61,7 @@ class SecurityAlertRead(BaseModel):
     agent_external_id: str | None
     agent_name: str | None
     rule_id: str
+    event_category: AlertEventCategory
     rule_level: int | None
     severity: AlertSeverity
     description: str

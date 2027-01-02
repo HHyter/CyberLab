@@ -16,6 +16,7 @@ from ...database.engine import get_session
 from ...models.inventory import Asset
 from ...models.security import Incident, SecurityAlert
 from ...repositories.auth import write_auth_audit
+from ...repositories.security import security_alert_category_expression
 from ...services.auth import permission_codes
 from .dependencies import AuthAPIError, AuthContext, get_auth_context, request_id
 
@@ -25,7 +26,7 @@ _SAFE_KIND = re.compile(r"^(assets|alerts|incidents)$")
 _FORMULA_PREFIX = re.compile(r"^[\s\x00-\x1f]*[=+\-@]")
 _FILTERS = {
     "assets": {"search", "asset_type"},
-    "alerts": {"severity", "triage_status", "from", "to"},
+    "alerts": {"severity", "triage_status", "event_category", "from", "to"},
     "incidents": {"status"},
 }
 
@@ -67,6 +68,7 @@ def export_csv(
     search: str | None = Query(default=None, max_length=128),
     asset_type: str | None = Query(default=None, pattern="^(server|workstation|network_device|security_appliance|other)$"),
     severity: str | None = Query(default=None, pattern="^(low|medium|high|critical|unknown)$"),
+    event_category: str | None = Query(default=None, pattern="^(security_event|system_status|unclassified)$"),
     triage_status: str | None = Query(default=None, pattern="^(open|acknowledged|false_positive)$"),
     from_at: datetime | None = Query(default=None, alias="from"),
     to_at: datetime | None = Query(default=None, alias="to"),
@@ -98,8 +100,11 @@ def export_csv(
         count_query = select(func.count()).select_from(Asset).where(*filters)
         rows = db.execute(query.limit(MAX_EXPORT_ROWS + 1)).all()
     elif kind == "alerts":
+        category_expression = security_alert_category_expression()
         if severity:
             filters.append(SecurityAlert.severity == severity)
+        if event_category:
+            filters.append(category_expression == event_category)
         if triage_status:
             filters.append(SecurityAlert.triage_status == triage_status)
         if (from_at is not None and (from_at.tzinfo is None or from_at.utcoffset() is None)) or (
@@ -113,10 +118,15 @@ def export_csv(
         if from_at and to_at and from_at > to_at:
             raise AuthAPIError(422, "invalid_time_range", "The start time must not be later than the end time.")
         fields = (
-            "id", "agent_name", "rule_id", "rule_level", "severity", "description", "source_ip", "target_ip",
+            "id", "agent_name", "rule_id", "event_category", "rule_level", "severity", "description", "source_ip", "target_ip",
             "event_at", "ingested_at", "triage_status",
         )
-        columns = [func.left(SecurityAlert.description, 4096).label("description") if field == "description" else getattr(SecurityAlert, field) for field in fields]
+        columns = [
+            category_expression.label("event_category") if field == "event_category"
+            else func.left(SecurityAlert.description, 4096).label("description") if field == "description"
+            else getattr(SecurityAlert, field)
+            for field in fields
+        ]
         query = select(*columns).where(*filters).order_by(
             SecurityAlert.event_at.desc().nullslast(), SecurityAlert.id.desc()
         )

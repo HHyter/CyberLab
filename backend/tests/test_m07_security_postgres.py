@@ -1563,7 +1563,13 @@ def test_security_alert_filters_match_allowlisted_fields_and_reject_invalid_rang
             name="Filter fixture agent two",
             status="active",
         )
-        session.add_all((first_agent, second_agent))
+        category_agent = SecurityAgent(
+            manager_key=manager_key,
+            external_id=f"category-agent-{suffix}",
+            name="Classification fixture agent",
+            status="active",
+        )
+        session.add_all((first_agent, second_agent, category_agent))
         session.flush()
 
         def alert(
@@ -1575,6 +1581,7 @@ def test_security_alert_filters_match_allowlisted_fields_and_reject_invalid_rang
             source_ip: str,
             event_at: datetime | None,
             triage_status: str,
+            raw_json: dict | None = None,
         ) -> SecurityAlert:
             return SecurityAlert(
                 manager_key=manager_key,
@@ -1589,7 +1596,7 @@ def test_security_alert_filters_match_allowlisted_fields_and_reject_invalid_rang
                 source_ip=source_ip,
                 event_at=event_at,
                 triage_status=triage_status,
-                raw_json={"test_fixture": True},
+                raw_json=raw_json if raw_json is not None else {"test_fixture": True},
                 raw_sha256="c" * 64,
                 source_generation="filter-fixture-generation",
                 source_offset_start=0,
@@ -1625,11 +1632,35 @@ def test_security_alert_filters_match_allowlisted_fields_and_reject_invalid_rang
                 triage_status="false_positive",
             ),
         ]
-        session.add_all(rows)
+        category_rows = [
+            alert(
+                f"category-status-{suffix}", agent=category_agent, rule_id="502", severity="low",
+                source_ip="192.0.2.21", event_at=event_one, triage_status="open",
+                raw_json={"rule": {"groups": ["ossec"]}},
+            ),
+            alert(
+                f"category-fim-{suffix}", agent=category_agent, rule_id="554", severity="medium",
+                source_ip="192.0.2.22", event_at=event_two, triage_status="open",
+                raw_json={"rule": {"groups": ["ossec", "syscheck", "syscheck_entry_added"]}},
+            ),
+            alert(
+                f"category-auth-{suffix}", agent=category_agent, rule_id="5715", severity="low",
+                source_ip="192.0.2.23", event_at=event_two, triage_status="open",
+                raw_json={"rule": {"groups": ["sshd", "authentication_success", "syslog"]}},
+            ),
+            alert(
+                f"category-unknown-{suffix}", agent=category_agent, rule_id="custom-telemetry", severity="unknown",
+                source_ip="192.0.2.24", event_at=None, triage_status="open",
+                raw_json={"rule": {"groups": ["syslog"]}},
+            ),
+        ]
+        session.add_all([*rows, *category_rows])
         session.flush()
         first_id, second_id, unknown_time_id = (item.id for item in rows)
         first_agent_id = first_agent.id
         second_agent_id = second_agent.id
+        category_agent_id = category_agent.id
+        category_ids = {item.rule_id: item.id for item in category_rows}
 
     def result_ids(**params: str | int) -> set[int]:
         response = m07_environment.client.get("/api/v1/security/alerts", headers=headers, params=params)
@@ -1648,6 +1679,27 @@ def test_security_alert_filters_match_allowlisted_fields_and_reject_invalid_rang
         agent_id=first_agent_id,
         **{"from": "2026-01-01T10:00:00Z", "to": "2026-01-01T10:00:00Z"},
     ) == {first_id}
+    assert result_ids(agent_id=category_agent_id, event_category="system_status") == {category_ids["502"]}
+    assert result_ids(agent_id=category_agent_id, event_category="security_event") == {
+        category_ids["554"], category_ids["5715"]
+    }
+    assert result_ids(agent_id=category_agent_id, event_category="unclassified") == {category_ids["custom-telemetry"]}
+    status_item_response = m07_environment.client.get(
+        "/api/v1/security/alerts", headers=headers, params={"alert_id": category_ids["502"]}
+    )
+    assert status_item_response.status_code == 200, status_item_response.text
+    status_item = status_item_response.json()["items"][0]
+    assert status_item["event_category"] == "system_status"
+    fim_item_response = m07_environment.client.get(
+        "/api/v1/security/alerts", headers=headers, params={"alert_id": category_ids["554"]}
+    )
+    assert fim_item_response.status_code == 200, fim_item_response.text
+    assert fim_item_response.json()["items"][0]["event_category"] == "security_event"
+    auth_item_response = m07_environment.client.get(
+        "/api/v1/security/alerts", headers=headers, params={"alert_id": category_ids["5715"]}
+    )
+    assert auth_item_response.status_code == 200, auth_item_response.text
+    assert auth_item_response.json()["items"][0]["event_category"] == "security_event"
     assert result_ids(
         agent_id=first_agent_id,
         severity="high",
@@ -1664,6 +1716,7 @@ def test_security_alert_filters_match_allowlisted_fields_and_reject_invalid_rang
         {"from": "2026-01-01T10:00:00", "to": "2026-01-02T10:00:00Z"},
         {"from": "2026-01-03T10:00:00Z", "to": "2026-01-02T10:00:00Z"},
         {"status": "open", "triage_status": "acknowledged"},
+        {"event_category": "security_unknown"},
     )
     for query in invalid_queries:
         response = m07_environment.client.get("/api/v1/security/alerts", headers=headers, params=query)
@@ -3006,7 +3059,7 @@ def test_report_exports_are_filtered_bounded_role_scoped_and_formula_safe(
         alert = SecurityAlert(
             manager_key=f"report-fixture-{suffix}", external_id=f"alert-{suffix}", agent_name="fixture-agent",
             rule_id="fixture-rule", rule_level=7, severity="high", description="=HYPERLINK(\"x\")",
-            raw_json={"private": "must-not-export"}, raw_sha256="d" * 64, source_generation="fixture",
+            raw_json={"private": "must-not-export", "rule": {"groups": ["syscheck", "syscheck_entry_added"]}}, raw_sha256="d" * 64, source_generation="fixture",
             source_offset_start=0, source_offset_end=1,
         )
         incident = Incident(title=f"Fixture incident {suffix}", priority="high", status="open", creator_id=admin.id)
@@ -3045,7 +3098,15 @@ def test_report_exports_are_filtered_bounded_role_scoped_and_formula_safe(
     assert alert_response.status_code == 200, alert_response.text
     alert_rows = list(csv.reader(io.StringIO(alert_response.content.decode("utf-8-sig"))))
     fixture_alert_row = next(row for row in alert_rows[1:] if row[0] == str(alert_id))
-    assert fixture_alert_row[5].startswith("'=HYPERLINK")
+    assert alert_rows[0][3] == "event_category"
+    assert fixture_alert_row[3] == "security_event"
+    assert fixture_alert_row[6].startswith("'=HYPERLINK")
+    status_export = m07_environment.client.get(
+        "/api/v1/reports/alerts.csv?event_category=system_status", headers=admin_headers
+    )
+    assert status_export.status_code == 200, status_export.text
+    status_rows = list(csv.reader(io.StringIO(status_export.content.decode("utf-8-sig"))))
+    assert all(row[3] == "system_status" for row in status_rows[1:])
     assert "raw_json" not in alert_rows[0] and "raw_sha256" not in alert_rows[0]
     assert m07_environment.client.get("/api/v1/reports/alerts.csv?search=unexpected", headers=admin_headers).status_code == 422
 
