@@ -1458,3 +1458,11 @@ This supersedes the earlier checklist line saying the pinned key had not been ac
 - [x] Dùng helper production có DB target guard để tạm dừng Collector: `cyberlab/public`, `cyberlab_app`, loopback; API health vẫn `ok`, flag `false`, frontend không restart.
 - [ ] **BLOCKED — alerts SFTP mount:** production cursor read-only cho thấy `gap=true`, offset `75048`, observed size `0`; SFTP trả `FileNotFoundError`. Guest read-only inspection cho thấy mount unit `inactive`/`disabled`; không chạy cursor `--apply`, không ghi cursor hoặc bật Collector.
 - [ ] Owner cần nhập sudo tại guest để chạy `systemctl start` cho mount chỉ đọc đã được duyệt; sau đó Codex sẽ xác minh mount `ro`, SFTP `alerts.json`, chạy lại cursor preflight và chỉ áp dụng khi đủ guard. Collector hiện đang tạm dừng.
+
+## 2027-01-02 03:25 UTC — Wazuh recovery follow-up
+
+- [x] Read-only SFTP bind mount is active and `ro`; boot auto-start remains disabled.
+- [x] Gap rebaseline preflight and apply passed on the guarded production target. Existing 9,067 alerts and 2 quarantine rows were preserved; no historic source rows were imported. The Collector advisory lock was acquired during apply.
+- [x] Production Collector re-enabled through the guarded helper; current cursor is healthy/no-gap at source EOF and 9,087 genuine alerts are stored.
+- [x] One approved FIM marker generated genuine Alert `9081` (Windows Agent `001`, rule `554`, level `5`). No fixture or synthetic alert was used.
+- [ ] New alert Dashboard/CSV browser evidence and its downstream Incident/Notification/Audit are not complete. The owner-approved temporary global level-5 auto-incident policy has not yet been activated because production browser is at `/login`; keep its enabled window limited to one new FIM event and disable it immediately. Do not infer these assertions from UAT or the older Alert `8521` evidence.

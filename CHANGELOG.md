@@ -1167,3 +1167,10 @@ Snapshot này đã được supersede bởi phần “Final integration gap clos
 
 - Khởi động đúng guest Wazuh đã được duyệt; Agent 001 active và các cổng host-only reachable. Tạm dừng Collector bằng helper có target guard; xác minh DB production loopback và health `ok`.
 - Cursor/SFTP vẫn **BLOCKED** vì read-only bind mount inactive và `alerts.json` chưa thấy. Giữ nguyên cursor, không bật Collector lại và không ghi alert/incident.
+
+## 2027-01-02 03:25 UTC — khôi phục source Wazuh và alert FIM thật
+
+- Owner đã bật one-time read-only bind mount tới `alerts.json`; giữ `UnitFileState=disabled`. Cursor gap preflight và apply PASS trên production target, bảo toàn 9.067 alert/2 quarantine, không nhập lịch sử; apply dưới advisory lock.
+- Bật lại Collector có DB target guard. Health `ok`; cursor healthy/no-gap ở EOF. Production alert count đạt 9.087 sau khi nhập dữ liệu thật mới.
+- Marker lành tính duy nhất tạo alert FIM thật `9081` từ Windows Agent `001`, rule `554`, level 5. Policy level-5 tự động tạo incident đã được owner phê duyệt trước nhưng chưa bật vì production browser chưa có session Admin; do vậy chưa có incident/notification mới cho `9081`. Dashboard/CSV production click-through chưa xác minh; evidence cũ của alert `8521` vẫn riêng.
+- Không migrate DB, không xóa/sửa `alerts.json`, không thay Wazuh/network/VM, không tạo fixture. M07–M14 vẫn chờ nghiệm thu; M15 chưa mở.
