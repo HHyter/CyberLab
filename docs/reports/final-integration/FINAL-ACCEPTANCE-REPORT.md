@@ -939,3 +939,10 @@ Current-source UAT is reachable on loopback `5175/8012`, health is HTTP 200 and 
 ### Manager cipher verification — 2026-12-25 18:12 UTC
 
 - **BLOCKED — read-only ACL:** pinned SSH as the ordinary guest user received `Permission denied` for the Manager configuration file. The requested `<ciphers>` value is **NOT VERIFIED** pending interactive sudo. No configuration or permissions were changed.
+
+## Incremental integration addendum — 2027-01-02 02:48 UTC
+
+- **PASS — software integration:** added the permission-gated Alert-to-Incident creation path, using existing `alert_id` API support. The isolated PostgreSQL regression verifies exact alert association and `security.incident.create` audit. Frontend 67/67, ESLint, strict typecheck, Vite build (1,622 modules), and touched-file Ruff pass.
+- **NOT RUN — new browser assertion:** loopback UAT ports 5177/8014 were unavailable and the open Chrome window was not on CyberLab; no login or production write was attempted.
+- **Still not ready for final acceptance:** the real Kali-to-target path lacks a verified shared isolated network and a genuine target event; exact screen-reader speech and project-owner acceptance remain open. M03–M06 stay ACCEPTED. M07–M14 remains NOT READY; M15 is not started.
+- Source checkpoint `56b063f75194d868156297b5440a25d524e65965` is pushed to `feature/final-live-integration`; no merge to `main` was performed.

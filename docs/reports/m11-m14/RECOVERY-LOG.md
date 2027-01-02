@@ -142,3 +142,11 @@ No real alert/incident was created, no SQLite file was imported, no VM power sta
 - **Verification:** 46/46 `tests/test_m04_hypervisors.py`; Ruff passed. Project-tracked Backend/Frontend were restarted with `scripts/stop.ps1` and `scripts/start.ps1`; only tracked processes were stopped, and the guarded production database plus loopback UI/API startup passed. A fresh provider refresh preceded one new live action. Job `ef40994a` succeeded `suspended → running` in 25.9s; provider observation and successful `vm.job.complete` audit verified the result. Kali remains running for the owner’s manual lab work.
 - **Lab boundary:** read-only Windows configurations show Kali uses VirtualBox host-only #2 plus NAT, while Metasploitable2 uses VMware NAT plus a private LAN Segment. These do not establish a shared isolated target network; NAT egress is enabled. No network, route, firewall, VM config or vulnerable target power state changed, and no attack/simulation ran. Genuine target alert and live Simulation correlation remain NOT RUN until the safe lab topology is established.
 - **Final regression:** full backend suite 196 passed + 13 subtests, one existing Starlette/httpx deprecation warning; MyPy passed on 95 files. No frontend source changed.
+
+## R14-51 — direct incident creation from an alert
+
+- **Symptom:** Alert detail exposed the audit link but did not provide the supported direct incident-create path.
+- **Root cause:** Backend `IncidentCreate` already accepted optional `alert_id` and atomically persisted the association and audit; the UI created incidents without using that contract.
+- **Fix:** Added a permission-gated Alert detail link and bounded `alert_id` handling in the incident create form. Added PostgreSQL and frontend regression assertions; no migration or production write.
+- **Retest:** Targeted M07 PostgreSQL workflow 1/1, frontend 67/67, ESLint, strict typecheck and production build PASS. Source was committed and pushed as `56b063f75194d868156297b5440a25d524e65965`.
+- **Remaining:** Authenticated browser click-through is NOT RUN because isolated UAT listeners are unavailable; owner acceptance and Kali-to-target isolated network remain open.

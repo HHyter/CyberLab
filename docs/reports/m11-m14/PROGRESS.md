@@ -107,3 +107,10 @@ Current-source UAT remains available only on loopback `5175/8012`: UI and `/api/
 - **PASS:** one global level-5 auto-incident policy was created, audited, then disabled. One benign FIM marker was created and retained. Windows Agent service/enrollment/FIM config and required standalone Manager daemons were verified by owner-run diagnostics.
 - **FAIL:** the genuine marker did not produce a Manager `alerts.json` source record after about eight minutes; production alert, incident and notification counts remain zero.
 - **NOT RUN:** downstream dashboard/notification/incident/CSV acceptance, Narrator listening, and a real app-mediated VM lifecycle action. No synthetic event or Git publication occurred.
+
+## Incremental checkpoint — 2027-01-02 02:48 UTC
+
+- **Software PASS:** Alert detail now offers direct incident creation only with `incidents:manage`; the validated existing alert ID is submitted to the current PostgreSQL API contract and saved with the incident/audit transaction. No schema or production data change.
+- **Tests PASS:** targeted PostgreSQL M07 workflow 1/1 on `cyberlab_test`; frontend suite 67/67; ESLint, strict typecheck, and Vite production build (1,622 modules) pass. Local Vite serves the changed component.
+- **Git:** `feature/final-live-integration` at `56b063f75194d868156297b5440a25d524e65965`, pushed and equal to origin feature; no merge to main.
+- **Still open:** authenticated browser verification of this new UI, exact Narrator speech, safe Kali-to-target shared isolated network and genuine target event, and owner acceptance. M03–M06 remain ACCEPTED; M07–M14 remain pending acceptance; M15 is not started.

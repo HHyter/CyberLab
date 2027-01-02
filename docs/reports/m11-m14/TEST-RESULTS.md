@@ -351,3 +351,11 @@ This does not replace or invalidate earlier browser evidence. No fresh browser r
 - **PASS:** Backend Wazuh parser/SFTP suite **32/32** and PostgreSQL security/RBAC integration suite **29/29** on the guarded test database. One existing Starlette/httpx deprecation warning was emitted.
 - **PASS:** Frontend tests **62/62**, ESLint, full TypeScript typecheck and Vite production build.
 - These checks do not resolve the live source event gap: Manager `alerts.json` is still absent; Dashboard/Notification/Incident/Audit/CSV checks for a real alert remain **NOT RUN**. No production event or VM action was created during this regression run.
+
+## Alert-to-incident integration refresh — 2027-01-02 02:48 UTC
+
+| Case | Command / evidence | Expected result | Actual result | Status |
+|---|---|---|---|---|
+| SEC-INCIDENT-FROM-ALERT-01 | From `backend/`: `.venv\Scripts\python.exe -m pytest -q tests/test_m07_security_postgres.py::test_agent_asset_and_incident_api_workflow_has_rbac_audit_and_validation` | Create an incident with one existing `alert_id`; exact alert association is returned by detail and creation has a success audit | 1 passed on guarded disposable `cyberlab_test`; no production DB write. Existing Starlette/httpx deprecation warning only. | PASS |
+| UI-INCIDENT-FROM-ALERT-01 | `npm.cmd test`; `npm.cmd run lint`; `npm.cmd run typecheck`; `npm.cmd run build` from `frontend/` | Role-gated Alert action carries a bounded ID into incident create; frontend regression, lint, typecheck and production build pass | 67/67 tests; lint/typecheck exit 0; Vite transformed 1,622 modules and built successfully. Live dev source endpoint returned HTTP 200 with the new action. | PASS |
+| UI-INCIDENT-FROM-ALERT-BROWSER | Authenticated UAT browser at loopback | Admin/Analyst can create from Alert; unauthorized roles do not get the action; verify visible link and persisted result in test DB | UAT listeners 5177/8014 are unavailable. Current Chrome is not on CyberLab. No credential entry or application write was attempted. | NOT RUN |
